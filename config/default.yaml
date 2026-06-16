@@ -1,0 +1,24 @@
+# Configuracion por defecto de Horizonte de Gol.
+# Todos los parametros de RNF-005 viven aca: 0 cambios de codigo para
+# modificar parametros o togglear capas/factores.
+
+pipeline:
+  nivel_maximo_capa: 3   # 0-3, acumulativo (ADR-002 S1, RF-014)
+  seed: 42
+  n_simulaciones: 100000
+
+capa0_elo:
+  rating_inicial: 1500
+  k: 32
+  ventaja_local: 100
+
+capa1_dixon_coles:
+  xi: 0.0019
+  min_partidos_para_estimacion: 5
+
+capa2_factores:
+  activos:
+    - forma
+    - h2h
+    - descanso
+    # plantel omitido: RF-008 requiere Transfermarkt (no configurado en MVP)

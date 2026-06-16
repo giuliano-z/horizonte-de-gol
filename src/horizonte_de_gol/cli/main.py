@@ -1,0 +1,20 @@
+"""CLI principal de Horizonte de Gol. RF-013/014, RNF-007, ADR-003 S5."""
+
+import typer
+
+from horizonte_de_gol.cli.comandos import backtest, elo, pipeline, predecir, simular
+
+app = typer.Typer(
+    name="horizonte-de-gol",
+    help="Motor de prediccion de resultados deportivos (Elo + Dixon-Coles + Monte Carlo).",
+)
+
+app.add_typer(elo.app, name="elo")
+app.add_typer(predecir.app, name="predecir")
+app.add_typer(pipeline.app, name="pipeline")
+app.add_typer(backtest.app, name="backtest")
+app.add_typer(simular.app, name="simular")
+
+
+if __name__ == "__main__":
+    app()
