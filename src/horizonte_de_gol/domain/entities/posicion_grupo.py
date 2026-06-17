@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-import numpy as np
 
 from horizonte_de_gol.domain.entities.equipo import Equipo
 

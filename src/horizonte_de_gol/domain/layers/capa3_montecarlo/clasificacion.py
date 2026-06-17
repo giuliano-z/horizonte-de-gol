@@ -12,9 +12,6 @@ from horizonte_de_gol.domain.entities.posicion_grupo import (
     PosicionGrupo,
     ResultadoClasificacion,
 )
-from horizonte_de_gol.domain.interfaces.clasificacion import (
-    ProtocoloSeleccionClasificados,
-)
 
 
 class ClassificationEngine:

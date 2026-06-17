@@ -1,11 +1,9 @@
 """Tests unitarios del EstimadorElo (RF-001)."""
 
-import math
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
 from horizonte_de_gol.domain.layers.capa0_elo.estimador import EstimadorElo

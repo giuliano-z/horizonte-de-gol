@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_historico

@@ -3,15 +3,13 @@
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 
-from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
+from horizonte_de_gol.domain.entities import ConfiguracionCapa0
 from horizonte_de_gol.domain.layers.capa0_elo.estimador import EstimadorElo
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_historico
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
     cargar_ratings,
-    rating_de,
 )
 
 
