@@ -13,6 +13,7 @@ RATING_INICIAL_DEFAULT = 1500.0
 
 def guardar_ratings(path: Path, ratings: dict[Equipo, float], d_calibrado: float) -> None:
     """Persiste equipo->rating y el parametro d calibrado (RF-002) como JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     data = {
         "d_calibrado": d_calibrado,
         "ratings": {equipo.nombre: rating for equipo, rating in ratings.items()},

@@ -13,12 +13,118 @@ COLUMNAS_REQUERIDAS = [
     "tipo_sede",
 ]
 
+# Columnas esperadas en el CSV de Kaggle (formato internacional)
+_COLUMNAS_KAGGLE = [
+    "date",
+    "home_team",
+    "away_team",
+    "home_score",
+    "away_score",
+    "tournament",
+    "city",
+    "country",
+    "neutral",
+]
 
-def cargar_historico(path: Path) -> pd.DataFrame:
+# Mapeo de columnas Kaggle -> columnas requeridas
+_MAPEO_COLUMNAS = {
+    "date": "fecha",
+    "home_team": "equipo_local",
+    "away_team": "equipo_visitante",
+    "home_score": "goles_local",
+    "away_score": "goles_visitante",
+}
+
+# Columnas críticas que no pueden tener nulos (RNF-009)
+_COLUMNAS_CRITICAS = ["date", "home_team", "away_team", "home_score", "away_score", "neutral"]
+
+
+def cargar_historico(path: Path, incluir_sin_resultado: bool = False) -> pd.DataFrame:
     """Carga un CSV de partidos historicos y valida su esquema (RNF-009).
 
-    TODO: validar tipos y nulos en campos clave; si el esquema no coincide
-    con COLUMNAS_REQUERIDAS, rechazar con un mensaje de error especifico
-    (no fallar silenciosamente - criterio de aceptacion de RNF-009).
+    El CSV debe tener las columnas del formato Kaggle:
+      date, home_team, away_team, home_score, away_score,
+      tournament, city, country, neutral
+
+    Por default valida que TODAS las columnas criticas esten pobladas
+    (RNF-009). Si el dataset incluye partidos futuros aun no jugados
+    (ej. fixtures del Mundial 2026), pasar incluir_sin_resultado=True
+    para aceptar nulos solo en home_score/away_score.
+
+    Args:
+        path: ruta al CSV.
+        incluir_sin_resultado: si True, acepta filas con score nulo
+            (partidos futuros). Si False (default), rechaza cualquier
+            fila con nulos en columnas criticas.
+
+    Devuelve un DataFrame con las columnas renombradas segun COLUMNAS_REQUERIDAS
+    y ordenado cronologicamente por fecha ascendente (stable sort).
+
+    Lanza ValueError si:
+      - Faltan columnas esperadas en el CSV (RNF-009).
+      - Hay valores nulos en columnas criticas (RNF-009), a menos que
+        incluir_sin_resultado=True, en cuyo caso solo se rechazan nulos
+        en (date, home_team, away_team, neutral).
     """
-    raise NotImplementedError
+    # --- Validacion de columnas ---
+    try:
+        raw = pd.read_csv(path, nrows=0)  # solo header
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Archivo no encontrado: {path}")
+
+    columnas_presentes = set(raw.columns)
+    columnas_esperadas = set(_COLUMNAS_KAGGLE)
+    columnas_faltantes = columnas_esperadas - columnas_presentes
+    if columnas_faltantes:
+        raise ValueError(
+            f"Columnas faltantes en el dataset: {sorted(columnas_faltantes)}. "
+            f"Esperadas: {sorted(_COLUMNAS_KAGGLE)}"
+        )
+
+    # --- Carga completa ---
+    df = pd.read_csv(path)
+
+    # --- Validacion de nulos en columnas criticas (RNF-009) ---
+    if incluir_sin_resultado:
+        # Solo rechazar nulos en columnas siempre obligatorias
+        columnas_siempre_obligatorias = ["date", "home_team", "away_team", "neutral"]
+        nulos = df[columnas_siempre_obligatorias].isnull()
+        if nulos.any().any():
+            filas_con_nulos = nulos.any(axis=1)
+            indices = df.index[filas_con_nulos].tolist()
+            raise ValueError(
+                f"Valores nulos encontrados en columnas obligatorias del dataset "
+                f"({', '.join(columnas_siempre_obligatorias)}). Filas afectadas: {indices}"
+            )
+    else:
+        nulos = df[_COLUMNAS_CRITICAS].isnull()
+        if nulos.any().any():
+            filas_con_nulos = nulos.any(axis=1)
+            indices = df.index[filas_con_nulos].tolist()
+            raise ValueError(
+                f"Valores nulos encontrados en columnas criticas del dataset "
+                f"({', '.join(_COLUMNAS_CRITICAS)}). Filas afectadas: {indices}"
+            )
+
+    # --- Parseo de neutral -> tipo_sede ---
+    # El CSV viene con TRUE/FALSE (bool). Lo mapeamos a "neutral"/"local".
+    df["tipo_sede"] = df["neutral"].apply(
+        lambda x: "neutral" if x is True or str(x).upper() == "TRUE" else "local"
+    )
+
+    # --- Parseo de date -> datetime.date ---
+    df["fecha"] = pd.to_datetime(df["date"]).dt.date
+
+    # --- Renombrar columnas restantes ---
+    df["equipo_local"] = df["home_team"]
+    df["equipo_visitante"] = df["away_team"]
+    df["goles_local"] = df["home_score"].astype(float)
+    df["goles_visitante"] = df["away_score"].astype(float)
+
+    # --- Seleccionar solo las columnas requeridas ---
+    resultado = df[COLUMNAS_REQUERIDAS].copy()
+
+    # --- Ordenar cronologicamente (stable sort) ---
+    resultado = resultado.sort_values("fecha", kind="stable", ignore_index=True)
+
+    return resultado
