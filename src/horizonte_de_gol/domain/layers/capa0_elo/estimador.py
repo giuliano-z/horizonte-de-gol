@@ -5,7 +5,17 @@ from pathlib import Path
 import pandas as pd
 
 from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
+from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
 from horizonte_de_gol.infrastructure.persistence.ratings_store import guardar_ratings
+
+
+def _goles_a_score(goles_a: int, goles_b: int) -> float:
+    """Mapea (goles_a, goles_b) a score_a (1.0 = gana A, 0.5 = empate, 0.0 = gana B)."""
+    if goles_a > goles_b:
+        return 1.0
+    if goles_a < goles_b:
+        return 0.0
+    return 0.5
 
 
 class EstimadorElo:
@@ -42,22 +52,14 @@ class EstimadorElo:
             R_B = self._ratings.get(visitante, self._config.rating_inicial)
 
             # Ajuste de sede: solo para el calculo de E, no se persiste
-            ajuste = 0 if tipo_sede == "neutral" else self._config.ventaja_local
-            R_A_ajust = R_A + ajuste
-            R_B_ajust = R_B
+            ventaja = 0.0 if tipo_sede == "neutral" else self._config.ventaja_local
+            score_a = _goles_a_score(goles_l, goles_v)
 
-            E_A = 1.0 / (1.0 + 10.0 ** ((R_B_ajust - R_A_ajust) / 400.0))
-            E_B = 1.0 - E_A
-
-            if goles_l > goles_v:
-                S_A, S_B = 1.0, 0.0
-            elif goles_l < goles_v:
-                S_A, S_B = 0.0, 1.0
-            else:
-                S_A, S_B = 0.5, 0.5
-
-            self._ratings[local] = R_A + self._config.k * (S_A - E_A)
-            self._ratings[visitante] = R_B + self._config.k * (S_B - E_B)
+            nuevo_a, nuevo_b = actualizar_elo(
+                R_A, R_B, score_a, self._config.k, ventaja_local=ventaja
+            )
+            self._ratings[local] = nuevo_a
+            self._ratings[visitante] = nuevo_b
 
         # TODO RF-002: calibrar parametro d sobre el dataset de entrenamiento.
         d_calibrado = 0.0  # placeholder, se calibra en RF-002
