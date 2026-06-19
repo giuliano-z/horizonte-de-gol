@@ -7,7 +7,6 @@ Recibe parametros escalares y devuelve escalares.
 RF-001/002.
 """
 
-import math
 
 
 def expected_score(

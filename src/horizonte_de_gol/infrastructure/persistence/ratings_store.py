@@ -4,7 +4,9 @@ RF-001/002, ADR-003 S6.
 """
 
 import json
+import tempfile
 from pathlib import Path
+from typing import Any
 
 from horizonte_de_gol.domain.entities import Equipo
 
@@ -31,3 +33,25 @@ def cargar_ratings(path: Path) -> tuple[dict[Equipo, float], float]:
 def rating_de(ratings: dict[Equipo, float], equipo: Equipo) -> float:
     """RF-001: un equipo sin partidos devuelve el rating inicial (1500), sin error."""
     return ratings.get(equipo, RATING_INICIAL_DEFAULT)
+
+
+def actualizar_d_calibrado(path: Path, d_calibrado: float) -> None:
+    """Actualiza solo el campo d_calibrado del JSON, preservando el resto.
+
+    Escritura atomica (tempfile + rename) para evitar corrupcion.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["d_calibrado"] = d_calibrado
+    _escribir_json_atomico(path, data)
+
+
+def _escribir_json_atomico(path: Path, data: dict[str, Any]) -> None:
+    """Escribe JSON con escritura atomica."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False,
+        suffix=".tmp",
+    ) as tmp:
+        json.dump(data, tmp, indent=2, ensure_ascii=False)
+        tmp_path = Path(tmp.name)
+    tmp_path.replace(path)

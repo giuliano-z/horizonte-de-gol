@@ -1,10 +1,14 @@
-"""Comando `elo` - RF-001 (estimacion de ratings Elo)."""
+"""Comando `elo` - RF-001 (estimacion de ratings Elo) y RF-002 (calibracion de d)."""
 
+import json
+import sys
 import time
+from datetime import date
 from pathlib import Path
 
 import typer
 
+from horizonte_de_gol.domain.layers.capa0_elo.calibrador import calibrar as _calibrar
 from horizonte_de_gol.domain.layers.capa0_elo.estimador import EstimadorElo
 from horizonte_de_gol.infrastructure.config.loader import cargar_configuracion
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_historico
@@ -65,3 +69,55 @@ def calcular(
 
     typer.echo(f"Ratings persistidos en {salida} ({equipos_unicos} entradas).")
     typer.echo(f"Tiempo total: {dt:.2f}s")
+
+
+@app.command()
+def calibrar(
+    ratings: Path = typer.Option(
+        ..., "--ratings", help="JSON con ratings Elo (output de 'elo calcular')."
+    ),
+    dataset: Path = typer.Option(
+        ..., "--dataset", help="CSV con el historico de partidos (formato Kaggle)."
+    ),
+    fecha_corte: str = typer.Option(
+        ..., "--fecha-corte", help="Fecha de corte para training (YYYY-MM-DD)."
+    ),
+) -> None:
+    """Calibra el parametro d (draw propensity) sobre el training set.
+
+    Usa calibracion rolling: los ratings usados para evaluar cada partido
+    del training son los vigentes ANTES de ese partido, no los finales.
+
+    Ejemplo:
+
+        horizonte-de-gol elo calibrar --ratings data/processed/ratings.json --dataset data/raw/international_results.csv --fecha-corte 2022-01-01
+    """
+    if not ratings.exists():
+        typer.echo(f"Error: el archivo '{ratings}' no existe.", err=True)
+        raise typer.Exit(code=1)
+    if not dataset.exists():
+        typer.echo(f"Error: el archivo '{dataset}' no existe.", err=True)
+        raise typer.Exit(code=1)
+
+    try:
+        fecha = date.fromisoformat(fecha_corte)
+    except ValueError:
+        typer.echo(
+            f"Error: fecha-corte debe ser YYYY-MM-DD, recibido '{fecha_corte}'.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    try:
+        metadata = _calibrar(
+            path_csv=dataset,
+            path_ratings=ratings,
+            fecha_corte=fecha,
+        )
+    except (ValueError, RuntimeError) as e:
+        typer.echo(f"Error de calibracion: {e}", err=True)
+        raise typer.Exit(code=1)
+
+    # Stdout exclusivo para JSON
+    json.dump(metadata, sys.stdout, indent=2, ensure_ascii=False)
+    sys.stdout.write("\n")
