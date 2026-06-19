@@ -1,11 +1,17 @@
 """Tests unitarios del predictor Elo + Davidson (RF-002)."""
 
+from datetime import date
+from typing import cast
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from horizonte_de_gol.domain.entities import ContextoPrediccion, Equipo, Partido
+from horizonte_de_gol.domain.entities.partido import TipoSede as TipoSedeEnum
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import (
+    Capa0Predictor,
+    TipoSede,
     predecir,
     predecir_con_diagnostico,
 )
@@ -13,7 +19,7 @@ from horizonte_de_gol.domain.layers.capa0_elo.predictor import (
 # Estrategias Hypothesis
 _ratings = st.floats(min_value=1.0, max_value=3000.0, allow_nan=False, allow_infinity=False)
 _d_valido = st.floats(min_value=0.001, max_value=0.999, allow_nan=False, allow_infinity=False)
-_sedes = st.sampled_from(["local-visitante", "neutral"])
+_sedes: st.SearchStrategy[TipoSede] = st.sampled_from(["local-visitante", "neutral"])
 
 
 class TestPredictorElo:
@@ -55,7 +61,7 @@ class TestPredictorElo:
         """Barrido deterministico: suma siempre 1.0."""
         for r_a in [800, 1200, 1500, 1800, 2200]:
             for r_b in [800, 1200, 1500, 1800, 2200]:
-                for sede in ("local-visitante", "neutral"):
+                for sede in cast(list[TipoSede], ["local-visitante", "neutral"]):
                     for d in [0.05, 0.15, 0.30, 0.50, 0.80]:
                         pred = predecir(float(r_a), float(r_b), sede, d)
                         assert abs(pred.p_w + pred.p_d + pred.p_l - 1.0) < 1e-6
@@ -64,7 +70,7 @@ class TestPredictorElo:
         """Todas las probabilidades son >= 0."""
         for r_a in [800, 1500, 2400]:
             for r_b in [800, 1500, 2400]:
-                for sede in ("local-visitante", "neutral"):
+                for sede in cast(list[TipoSede], ["local-visitante", "neutral"]):
                     for d in [0.01, 0.30, 0.99]:
                         pred = predecir(float(r_a), float(r_b), sede, d)
                         assert pred.p_w >= 0.0
@@ -75,7 +81,7 @@ class TestPredictorElo:
 
     @given(r_a=_ratings, r_b=_ratings, d=_d_valido, sede=_sedes)
     @settings(max_examples=200)
-    def test_property_suma_uno(self, r_a: float, r_b: float, d: float, sede: str) -> None:
+    def test_property_suma_uno(self, r_a: float, r_b: float, d: float, sede: TipoSede) -> None:
         """Post-renormalizacion la suma esta a < 1e-6 de 1.0."""
         pred = predecir(r_a, r_b, sede, d)
         assert abs(pred.p_w + pred.p_d + pred.p_l - 1.0) < 1e-6
@@ -93,7 +99,7 @@ class TestPredictorElo:
     @given(r_a=_ratings, r_b=_ratings, d=_d_valido, sede=_sedes)
     @settings(max_examples=100)
     def test_property_monotonia_en_rating(
-        self, r_a: float, r_b: float, d: float, sede: str
+        self, r_a: float, r_b: float, d: float, sede: TipoSede
     ) -> None:
         """Subir rating_a no baja P_local."""
         pred_base = predecir(r_a, r_b, sede, d)
@@ -120,7 +126,7 @@ class TestPredictorElo:
     @given(r_a=_ratings, r_b=_ratings, d=_d_valido, sede=_sedes)
     @settings(max_examples=200)
     def test_invariante_suma_post_clamp(
-        self, r_a: float, r_b: float, d: float, sede: str
+        self, r_a: float, r_b: float, d: float, sede: TipoSede
     ) -> None:
         """Post-renormalizacion la suma esta a < 1e-6 de 1.0 (property-based)."""
         pred = predecir(r_a, r_b, sede, d)
@@ -152,3 +158,67 @@ class TestPredictorElo:
         """predecir_con_diagnostico no detecta clamp en partido equilibrado."""
         _, fue_clampeado = predecir_con_diagnostico(1500.0, 1500.0, "neutral", 0.3)
         assert not fue_clampeado
+
+
+# ── Tests del adapter Capa0Predictor ────────────────────────────────
+
+
+class TestCapa0PredictorAdapter:
+    """4 tests del adapter Capa0Predictor (CapaPredictiva)."""
+
+    def test_capa0_predictor_implementa_capa_predictiva(self) -> None:
+        """Capa0Predictor es compatible con CapaPredictiva (Protocol)."""
+        predictor = Capa0Predictor(ratings={"A": 1500.0}, d=0.3)
+        # Verificacion estructural del Protocol: tiene el metodo predecir
+        # con la firma esperada (no podemos usar isinstance con Protocol
+        # sin @runtime_checkable)
+        assert hasattr(predictor, "predecir")
+        assert callable(predictor.predecir)
+
+    def test_capa0_predictor_predice_correctamente_desde_contexto(self) -> None:
+        """Capa0Predictor con contexto devuelve misma prediccion que predecir()."""
+        ratings = {"Argentina": 2000.0, "Brazil": 1800.0}
+        predictor = Capa0Predictor(ratings=ratings, d=0.3)
+
+        contexto = ContextoPrediccion(
+            partido=Partido(
+                equipo_local=Equipo(nombre="Argentina"),
+                equipo_visitante=Equipo(nombre="Brazil"),
+                fecha=date(2022, 6, 1),
+                tipo_sede=TipoSedeEnum.LOCAL,
+            ),
+        )
+
+        pred_adapter = predictor.predecir(contexto)
+        pred_funcion = predecir(2000.0, 1800.0, "local-visitante", 0.3)
+
+        assert pred_adapter.p_w == pytest.approx(pred_funcion.p_w, rel=1e-6)
+        assert pred_adapter.p_d == pytest.approx(pred_funcion.p_d, rel=1e-6)
+        assert pred_adapter.p_l == pytest.approx(pred_funcion.p_l, rel=1e-6)
+
+    def test_capa0_predictor_equipo_no_en_ratings_usa_default_1500(self) -> None:
+        """Equipo sin rating → usa 1500."""
+        predictor = Capa0Predictor(ratings={"Argentina": 2000.0}, d=0.3)
+
+        contexto = ContextoPrediccion(
+            partido=Partido(
+                equipo_local=Equipo(nombre="Argentina"),
+                equipo_visitante=Equipo(nombre="Desconocido"),
+                fecha=date(2022, 6, 1),
+                tipo_sede=TipoSedeEnum.NEUTRAL,
+            ),
+        )
+
+        pred = predictor.predecir(contexto)
+        pred_esperado = predecir(2000.0, 1500.0, "neutral", 0.3)
+
+        assert pred.p_w == pytest.approx(pred_esperado.p_w, rel=1e-6)
+
+    def test_capa0_predictor_rechaza_d_invalido(self) -> None:
+        """d ≤ 0 o d ≥ 1 → ValueError."""
+        with pytest.raises(ValueError, match="d debe estar en"):
+            Capa0Predictor(ratings={}, d=0.0)
+        with pytest.raises(ValueError, match="d debe estar en"):
+            Capa0Predictor(ratings={}, d=1.0)
+        with pytest.raises(ValueError, match="d debe estar en"):
+            Capa0Predictor(ratings={}, d=-0.1)

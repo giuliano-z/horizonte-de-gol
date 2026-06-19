@@ -23,7 +23,8 @@
 - `iteraciones`: 23
 
 ### Cambios estructurales
-- `Capa0Predictor` como clase reemplazada por función `predecir()`.
-  Se mantiene stub `Capa0Predictor` para compatibilidad con PipelineBuilder
-  (será implementado en RF-004/009).
-- `expected_score` y `actualizar_elo` extraídas a `_formulas.py` (módulo privado).
+- `Capa0Predictor` como adapter sobre `predecir()`: implementa `CapaPredictiva`
+  (Protocol) para compatibilidad con PipelineBuilder. Toma ratings y d en el
+  constructor, mapea `ContextoPrediccion` → parámetros de `predecir()`.
+- `expected_score` y `actualizar_elo` extraídas a `_formulas.py` (módulo privado)
+  para reuso entre estimador y calibrador.

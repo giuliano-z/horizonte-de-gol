@@ -46,6 +46,48 @@ def _sede_a_tipo_sede(tipo_sede: str) -> TipoSede:
     return "neutral" if tipo_sede == "neutral" else "local-visitante"
 
 
+def _reconstruir_rolling(
+    training: pd.DataFrame,
+) -> list[tuple[float, float, TipoSede, str]]:
+    """Reconstruye ratings rolling partido a partido.
+
+    Para cada partido en orden cronologico, toma los ratings VIGENTES antes
+    del partido (default 1500 si el equipo no aparecio antes), guarda la tupla
+    (r_A, r_B, tipo_sede, resultado), y actualiza los ratings con el resultado
+    real del partido.
+
+    Esto permite testear la logica rolling sin invocar la optimizacion de d.
+    """
+    ratings_vigentes: dict[str, float] = {}
+    tuplas: list[tuple[float, float, TipoSede, str]] = []
+
+    for _, row in training.iterrows():
+        local = str(row["home_team"])
+        visitante = str(row["away_team"])
+        goles_l = int(row["home_score"])
+        goles_v = int(row["away_score"])
+        sede_raw = str(row["neutral"]).upper()
+        sede = "neutral" if sede_raw == "TRUE" else "local"
+
+        r_A = ratings_vigentes.get(local, _RATING_INICIAL)
+        r_B = ratings_vigentes.get(visitante, _RATING_INICIAL)
+        resultado = _mapear_resultado(goles_l, goles_v)
+        tipo_sede = _sede_a_tipo_sede(sede)
+
+        tuplas.append((r_A, r_B, tipo_sede, resultado))
+
+        # Actualizar Elo para el siguiente partido
+        score_a = 1.0 if resultado == "W" else 0.5 if resultado == "D" else 0.0
+        ventaja = _VENTAJA_LOCAL if sede == "local" else 0.0
+        nuevo_a, nuevo_b = actualizar_elo(
+            r_A, r_B, score_a, _K, ventaja_local=ventaja
+        )
+        ratings_vigentes[local] = nuevo_a
+        ratings_vigentes[visitante] = nuevo_b
+
+    return tuplas
+
+
 def calibrar(
     path_csv: Path,
     path_ratings: Path,
@@ -85,37 +127,10 @@ def calibrar(
         )
     training = training.sort_values("fecha", kind="stable", ignore_index=True)
 
-    # 3. Reconstruccion rolling de ratings
-    ratings_vigentes: dict[str, float] = {}
-    tuplas: list[tuple[float, float, TipoSede, str]] = []
-
+    # 3. Reconstruccion rolling de ratings (helper compartido con tests)
     print(f"Reconstruyendo ratings rolling sobre {len(training)} partidos...",
           file=sys.stderr)
-
-    for _, row in training.iterrows():
-        local = str(row["home_team"])
-        visitante = str(row["away_team"])
-        goles_l = int(row["home_score"])
-        goles_v = int(row["away_score"])
-        sede_raw = str(row["neutral"]).upper()
-        sede = "neutral" if sede_raw == "TRUE" else "local"
-
-        r_A = ratings_vigentes.get(local, _RATING_INICIAL)
-        r_B = ratings_vigentes.get(visitante, _RATING_INICIAL)
-        resultado = _mapear_resultado(goles_l, goles_v)
-        tipo_sede = _sede_a_tipo_sede(sede)
-
-        tuplas.append((r_A, r_B, tipo_sede, resultado))
-
-        # Actualizar Elo para el siguiente partido
-        score_a = 1.0 if resultado == "W" else 0.5 if resultado == "D" else 0.0
-        ventaja = _VENTAJA_LOCAL if sede == "local" else 0.0
-        nuevo_a, nuevo_b = actualizar_elo(
-            r_A, r_B, score_a, _K, ventaja_local=ventaja
-        )
-        ratings_vigentes[local] = nuevo_a
-        ratings_vigentes[visitante] = nuevo_b
-
+    tuplas = _reconstruir_rolling(training)
     print(f"Generadas {len(tuplas)} tuplas para optimizacion.", file=sys.stderr)
 
     # 4. Funcion objetivo
@@ -141,12 +156,12 @@ def calibrar(
         )
     d_optimo = result.x
 
-    if not 0.15 <= d_optimo <= 0.50:
-        print(
-            f"Advertencia: d_optimo={d_optimo:.4f} fuera del rango esperado "
-            f"[0.15, 0.50]. Con datasets pequenos (< ~1000 partidos) esto "
-            f"es esperable. Con datasets grandes (> 10000) indicaria un bug.",
-            file=sys.stderr,
+    if not (0.15 <= d_optimo <= 0.50):
+        raise RuntimeError(
+            f"d_optimo={d_optimo:.4f} fuera del rango esperado [0.15, 0.50]. "
+            f"Posible bug en el pipeline de calibracion. "
+            f"Si el training set tiene < 500 partidos, no usar calibrar() directamente: "
+            f"testear componentes en aislamiento."
         )
 
     print(f"d_optimo={d_optimo:.6f}, log_loss={result.fun:.6f}, "

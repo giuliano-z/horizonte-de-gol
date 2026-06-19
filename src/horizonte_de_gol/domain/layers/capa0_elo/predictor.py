@@ -16,19 +16,27 @@ TipoSede = Literal["local-visitante", "neutral"]
 
 
 class Capa0Predictor:
-    """Stub de compatibilidad para PipelineBuilder (RF-004/009).
+    """Predictor de Capa 0 (Elo + Davidson). Implementa CapaPredictiva.
 
-    Mantiene la interfaz CapaPredictiva del ADR-002. En RF-002 la logica
-    paso a ser funcional (predecir()), pero PipelineBuilder aun espera
-    una clase con metodo predecir(contexto).
+    Esta clase es un adapter sobre la funcion pura `predecir()`. Toma `d` y los
+    ratings en el constructor (cargados una vez del JSON) y expone la interfaz
+    `predecir(contexto)` que consume el PipelineBuilder.
     """
 
+    def __init__(self, ratings: dict[str, float] | None = None, d: float = 0.3) -> None:
+        if not 0.0 < d < 1.0:
+            raise ValueError(f"d debe estar en (0, 1), recibido {d}")
+        self._ratings = ratings or {}
+        self._d = d
+
     def predecir(self, contexto: ContextoPrediccion) -> PrediccionWDL:
-        """TODO RF-004/009: implementar wrapper que use predecir() funcional."""
-        raise NotImplementedError(
-            "Capa0Predictor como clase sera implementado en RF-004/009. "
-            "Usar predecir() funcional directamente."
+        rating_a = self._ratings.get(contexto.partido.equipo_local.nombre, 1500.0)
+        rating_b = self._ratings.get(contexto.partido.equipo_visitante.nombre, 1500.0)
+        tipo_sede: TipoSede = (
+            "neutral" if contexto.partido.tipo_sede.name == "NEUTRAL"
+            else "local-visitante"
         )
+        return predecir(rating_a, rating_b, tipo_sede, self._d)
 
 
 def predecir(
