@@ -1,9 +1,12 @@
 # SRS — Horizonte de Gol
 
-**Versión:** 1.1 · **Fecha:** 2026-06-16
+**Versión:** 1.2 · **Fecha:** 2026-12-10
 **Metodología:** GZSM v1.0 — Fase F1 (Ingeniería de Requerimientos)
 **Modo GZSM:** A — Estratégico
 **Estado:** Cerrado. Secciones 1-7 completas (ver "Estado del documento" al pie).
+**Cambios v1.2:** web pública de solo lectura (§3.2, RF-015 a RF-019), RNF-010 a RNF-013,
+§5 OWASP revisado para un servicio expuesto, alcance ampliado a cualquier partido de
+selecciones. Ver ADR-011.
 **Cambios v1.1:** RF-010 ampliado (selección de mejores terceros, formato 48 equipos);
 RF-014 ampliado (validación zero-probability); sección 1 con definición "Mejores
 Terceros"; sección 7 con Won't Have explícito para MVP (margen de victoria,
@@ -15,7 +18,7 @@ cuotas de apuestas, actualización en tiempo real). Ver ADR-004.
 
 **Propósito:** especificar el motor de predicción de resultados deportivos de Horizonte de Gol — un sistema que combina ratings Elo, un modelo Dixon-Coles de goles, factores circunstanciales (forma, H2H, descanso, valor de plantel) y simulación Monte Carlo de torneos, operable completamente por CLI.
 
-**Alcance de esta versión (MVP):** el motor completo (Capas 0 a 3) corriendo por CLI sobre datasets históricos offline, sin frontend, sin dependencia de API keys, validable mediante un modo de backtesting por capas.
+**Alcance de esta versión (MVP):** el motor completo (Capas 0 a 3) corriendo por CLI sobre datasets históricos offline, sin dependencia de API keys, validable mediante un modo de backtesting por capas. Desde la v1.2, además, una web pública gratuita y de solo lectura (§3.2) que muestra predicciones de cualquier partido de selecciones (fechas FIFA, amistosos, eliminatorias, Copa América, Eurocopa, Mundial), el ranking, la retro del Mundial 2026 y el backtest.
 
 **Definiciones:**
 - **Capa 0:** predicción basada en ratings Elo.
@@ -29,7 +32,7 @@ cuotas de apuestas, actualización en tiempo real). Ver ADR-004.
 
 ## 2. Descripción general
 
-**Perspectiva del producto:** herramienta personal de backend, ejecutable por línea de comandos, sin interfaz gráfica en esta versión. Es la base de un producto futuro ("Horizonte de Gol") pero el MVP se valida exclusivamente como motor predictivo.
+**Perspectiva del producto:** motor predictivo ejecutable por línea de comandos y, desde la v1.2, expuesto en una web pública de solo lectura. Proyecto personal de portfolio: sin apuestas ni monetización.
 
 **Funciones principales:**
 - Calcular y mantener ratings Elo de equipos a partir de históricos.
@@ -39,9 +42,9 @@ cuotas de apuestas, actualización en tiempo real). Ver ADR-004.
 - Simular torneos completos vía Monte Carlo y producir probabilidades de avance/campeón.
 - Evaluar el desempeño del sistema por capas mediante backtesting (accuracy, Brier Score, Log-Loss).
 
-**Usuarios:** Giuliano (desarrollador y usuario único en esta etapa).
+**Usuarios:** Giuliano (desarrollador, usa el CLI) y visitantes anónimos de la web (v1.2), sin cuentas.
 
-**Restricciones generales:** sin frontend; sin integraciones en vivo (API keys) en esta versión; datasets de entrada son históricos y offline.
+**Restricciones generales:** sin integraciones en vivo (API keys) en esta versión; datasets de entrada son históricos y offline; la web es HTML renderizado en el servidor, sin base de datos ni cuentas.
 
 ---
 
@@ -486,6 +489,165 @@ Dependencias:   RF-001 a RF-012 según la configuración de capas a evaluar.
 
 ---
 
+## 3.2 Web pública (v1.2)
+
+**Contexto:** desde la v1.2 el motor se expone en una web pública, gratuita y de solo
+lectura, para que cualquiera pueda "jugar" con las predicciones. La web no agrega modelos:
+muestra lo que ya calculan las Capas 0 a 3 y el backtesting (RF-001 a RF-014). Sin cuentas,
+sin base de datos, sin apuestas y sin publicidad. Ver [ADR-011](F2_adr/ADR-011-web-fastapi-ssr-snapshots.md).
+
+**Dos modelos, dos fechas:**
+- **Modelo actual:** artefactos entrenados con todos los partidos del dataset. Lo usan
+  Partido, Ranking y Próximos partidos.
+- **Modelo retro:** artefactos con corte 2026-06-11 (el día del partido inaugural del
+  Mundial 2026). Lo usan Torneos ("¿lo vio venir?") y el historial de aciertos, para que
+  todo lo que se muestre como acierto haya sido predicho sin ver el resultado.
+
+Toda página muestra la fecha "datos hasta" del modelo que usa.
+
+### RF-015: Página "Partido"
+
+```
+Descripción:    La web debe permitir elegir dos selecciones (A y B) y la sede
+                (`neutral`, `a` si juega de local A, `b` si juega de local B) y
+                mostrar P(W), P(D), P(L), los goles esperados de cada una, los
+                marcadores más probables, la probabilidad por nivel (0, 0+1,
+                0+1+2) y el desglose de Capa 2 por factor.
+                "Selección conocida" = tiene rating Elo en el modelo actual.
+Actor:          Visitante (navegador)
+Precondición:   El modelo actual está cargado.
+Postcondición:  Se muestra la predicción con la fecha "datos hasta" del modelo.
+Criterio (EARS):
+  - CUANDO el visitante elige dos selecciones conocidas distintas y una sede,
+    el sistema mostrará P(W)+P(D)+P(L) = 100 % (±0,1 pp) con porcentajes
+    redondeados a un decimal, los goles esperados, los 5 marcadores más
+    probables (código nuevo sobre la matriz de goles de Capa 1), P(W/D/L)
+    de cada nivel y el desglose de Capa 2 (aporte de cada factor en puntos
+    porcentuales).
+  - El sistema mostrará la predicción con el mismo resultado para la misma
+    consulta y el mismo modelo (determinismo, RNF-003).
+  - DONDE una selección tenga menos partidos que el umbral del prior Elo
+    (ADR-007), el sistema mostrará un aviso de "pocos datos".
+Comportamiento no deseado:
+  - SI una selección no está en la lista conocida, ENTONCES el sistema responde
+    400 con un mensaje en castellano y sin eco del texto recibido.
+  - SI las dos selecciones son la misma, ENTONCES el sistema responde 400.
+  - SI la sede no es `neutral`, `a` ni `b`, ENTONCES el sistema responde 400.
+Prioridad:      Must Have
+Dependencias:   RF-002, RF-004, RF-009
+```
+
+### RF-016: Página "Ranking"
+
+```
+Descripción:    La web debe mostrar el ranking de selecciones por rating Elo,
+                con su ataque y defensa de Dixon-Coles y la cantidad de partidos
+                que respaldan la estimación.
+Actor:          Visitante
+Precondición:   El modelo actual está cargado.
+Criterio (EARS):
+  - CUANDO el visitante abre el ranking, el sistema mostrará todas las
+    selecciones ordenadas por Elo descendente, con posición, Elo, ataque,
+    defensa, partidos en la ventana de Dixon-Coles y fecha "datos hasta".
+  - DONDE una selección no tenga parámetros Dixon-Coles propios o sean de
+    baja confianza, el sistema mostrará "estimado desde Elo" en lugar de
+    ataque, defensa y partidos.
+  - DONDE el visitante filtre por texto (hasta 40 caracteres: letras,
+    espacios, guiones, apóstrofos y puntos), el sistema mostrará solo las
+    filas cuyo nombre lo contiene, sin JavaScript obligatorio.
+Comportamiento no deseado:
+  - SI el filtro de texto excede el largo o tiene caracteres no permitidos,
+    ENTONCES el sistema responde 400 sin eco del texto recibido.
+Prioridad:      Must Have
+Dependencias:   RF-001, RF-003
+```
+
+### RF-017: Página "Torneos" — retro "¿lo vio venir?" del Mundial 2026
+
+```
+Descripción:    La web debe mostrar la simulación Monte Carlo del Mundial 2026
+                hecha con el modelo retro (corte 2026-06-11) por nivel (0, 0+1,
+                0+1+2), comparada con lo que pasó: campeón real, final real,
+                recorrido real de cada selección y métricas de backtest de
+                torneo (RF-014).
+Actor:          Visitante
+Precondición:   El resumen del torneo y la evaluación contra la llave real
+                están precalculados al arrancar (RNF-010).
+Criterio (EARS):
+  - CUANDO el visitante abre la retro, el sistema mostrará por selección la
+    probabilidad de clasificar, llegar a cada ronda y salir campeona, y
+    marcará la ronda que alcanzó en la realidad.
+  - El sistema mostrará la probabilidad y el puesto que el modelo le dio al
+    campeón real y a la final real, y la log-loss de campeón contra la
+    referencia uniforme.
+  - DONDE el visitante elija un nivel, el sistema mostrará los números de ese
+    nivel.
+  - El sistema mostrará el N de simulaciones y la semilla usados.
+Comportamiento no deseado:
+  - SI se pide un torneo o nivel que no existe, ENTONCES el sistema responde 404.
+Prioridad:      Must Have
+Dependencias:   RF-010 a RF-014
+```
+
+### RF-018: Página "Próximos partidos" e historial de aciertos
+
+```
+Descripción:    La web debe mostrar la predicción del modelo actual para los
+                próximos partidos de selecciones conocidos y un historial de
+                aciertos ("acertamos X de Y") calculado solo sobre partidos que
+                el modelo no vio al entrenarse.
+Actor:          Visitante
+Precondición:   Existe un fixture de próximos partidos versionado en el repo
+                (YAML mantenido a mano hasta que se decida una fuente de datos).
+Criterio (EARS):
+  - CUANDO el visitante abre la página, el sistema mostrará los próximos
+    partidos con P(W/D/L) y el marcador más probable.
+  - El sistema mostrará "acertamos X de Y" donde Y son los partidos jugados
+    después de la fecha de corte del modelo retro y X los que el resultado más
+    probable del modelo retro (nivel 0+1+2) acertó, junto con la log-loss de
+    ese conjunto y la de la referencia uniforme. La página aclara que esas
+    predicciones son del modelo retro, no del actual.
+  - El sistema mostrará los últimos partidos evaluados con la predicción del
+    modelo retro y el resultado real.
+Comportamiento no deseado:
+  - SI un partido del fixture tiene fecha anterior a hoy, ENTONCES el sistema
+    no lo muestra entre los próximos.
+  - SI el fixture de próximos partidos está vacío o todas sus fechas ya
+    pasaron, ENTONCES el sistema muestra "no hay partidos cargados" y el
+    historial igual.
+  - SI un partido del fixture tiene una selección desconocida, ENTONCES el
+    sistema falla al arrancar con un error que nombra el partido (no se omite
+    en silencio).
+Prioridad:      Should Have
+Dependencias:   RF-013, RF-014, RF-015
+```
+
+### RF-019: Página "Cómo funciona"
+
+```
+Descripción:    La web debe explicar en castellano llano las cuatro capas, cómo
+                se validó el modelo y sus límites, con la tabla de backtest por
+                nivel (accuracy, Brier, log-loss y referencia uniforme).
+Actor:          Visitante
+Criterio (EARS):
+  - CUANDO el visitante abre la página, el sistema mostrará la tabla de
+    backtest de partidos por nivel con el período y la cantidad de partidos.
+  - El sistema aclarará que la tabla usa el modelo retro (corte 2026-06-11)
+    sobre partidos posteriores al corte, que el modelo no vio.
+  - El sistema citará la fuente del dataset (martj42/international_results,
+    CC0) y la fecha "datos hasta" de cada modelo.
+  - El sistema mostrará el aviso "no es consejo de apuestas" y el enlace al
+    código fuente cuando el repo sea público.
+Comportamiento no deseado:
+  - SI al arrancar no se puede calcular el backtest (falta un artefacto o el
+    dataset), ENTONCES la web no arranca y el error nombra lo que falta; no
+    se sirve una página con la tabla vacía.
+Prioridad:      Must Have
+Dependencias:   RF-014
+```
+
+---
+
 ## 4. Requerimientos No Funcionales (RNF)
 
 ### RNF-001 — Eficiencia de rendimiento: simulación Monte Carlo
@@ -593,21 +755,66 @@ Prioridad:    Should Have
 Relacionado:  RF-013, RF-014
 ```
 
+### RNF-010 — Eficiencia de rendimiento: web
+
+```
+Atributo:     Eficiencia de rendimiento
+Descripción:  La web no corre Monte Carlo ni recalibra modelos por request.
+              Los resultados de torneo y backtest se precalculan al arrancar;
+              por request solo se calcula la predicción de un partido.
+Métrica:      p95 ≤ 300 ms por página medido en el servidor sin red, con
+              1 vCPU; arranque completo (carga de artefactos + precálculo)
+              ≤ 60 s; memoria residente ≤ 512 MB. Son metas: se miden y se
+              registran en el PR que construye la web.
+Prioridad:    Must Have
+Relacionado:  RF-015 a RF-019, RNF-001
+```
+
+### RNF-011 — Usabilidad y accesibilidad de la web
+
+```
+Atributo:     Usabilidad / accesibilidad
+Descripción:  La web es usable desde el celular y sin JavaScript.
+Métrica:      Todas las páginas funcionan con JavaScript deshabilitado
+              (formularios GET, HTML renderizado en el servidor); diseño
+              mobile-first legible a 360 px de ancho; contraste WCAG 2.1 AA;
+              textos en castellano rioplatense; probabilidades en porcentaje
+              con un decimal.
+Prioridad:    Must Have
+Relacionado:  RF-015 a RF-019
+```
+
+### RNF-012 — Portabilidad y despliegue de la web
+
+```
+Atributo:     Portabilidad
+Descripción:  La web se empaqueta en una imagen de contenedor que genera los
+              artefactos (modelo actual y modelo retro) en el build a partir
+              del dataset versionado, sin descargar nada en tiempo de
+              ejecución.
+Métrica:      `docker build` + `docker run` levantan la web sin pasos
+              manuales; `GET /salud` responde 200 cuando los modelos están
+              cargados; la imagen corre como usuario no root. Ningún deploy ni
+              publicación se hace sin el OK de Giuliano.
+Prioridad:    Must Have
+Relacionado:  RNF-006
+```
+
 ## 5. Requerimientos de Seguridad
 
-**Contexto:** en esta versión, Horizonte de Gol es un CLI mono-usuario, sin exposición de red, sin autenticación ni almacenamiento de datos de terceros. Por eso, la mayoría de las categorías OWASP Top 10 (2021) no aplican directamente al MVP — se documentan igual, con la acción correspondiente para cuando el sistema evolucione (F2+, integración con APIs/dashboard).
+**Contexto:** el CLI es mono-usuario y sin red. Desde la v1.2 hay además una web pública, anónima y de solo lectura (sin cuentas, cookies ni base de datos), así que la tabla se revisó para un servicio expuesto a internet. Las acciones de la web se formalizan en RNF-013.
 
 | Categoría OWASP | ¿Aplica al MVP? | Justificación / Acción |
 |---|---|---|
-| A01 — Control de acceso roto | No | CLI mono-usuario local, sin gestión de usuarios ni permisos. Revisar en F2 si el sistema se expone como API/dashboard. |
+| A01 — Control de acceso roto | No | Ni el CLI ni la web tienen usuarios, permisos ni datos privados: todo lo que muestra la web es público. Solo se aceptan GET/HEAD (RNF-013). |
 | A02 — Fallas criptográficas | No (hoy) | No se manejan credenciales ni datos sensibles en esta versión (sin API keys, ver §6). Requisito anticipado: cuando se incorporen credenciales (F3, football-data.org), deben vivir en variables de entorno, nunca en el repositorio ni en código fuente. |
-| A03 — Inyección | No | No hay queries a bases de datos ni ejecución de input externo como código; los datasets son archivos locales controlados por el usuario. |
+| A03 — Inyección | **Sí (web)** | Sin base de datos ni ejecución de input. En la web, riesgo de XSS: toda entrada se valida contra listas cerradas y las plantillas usan autoescape. → RNF-013. |
 | A04 — Diseño inseguro | Mitigado por diseño | La arquitectura en capas (RF-001 a RF-014) con responsabilidades separadas y parámetros configurables (RNF-005) aísla cada componente y reduce el riesgo de diseño inseguro. |
-| A05 — Configuración de seguridad incorrecta | Bajo | Sin servidores ni paneles de administración en el MVP. Se revisará cuando exista despliegue (F2/F3). |
+| A05 — Configuración de seguridad incorrecta | **Sí (web)** | Cabeceras de seguridad (CSP, nosniff, frame-ancestors, HSTS), sin /docs ni stack traces, contenedor no root. → RNF-012, RNF-013. |
 | A06 — Componentes vulnerables y desactualizados | **Sí** | Las dependencias Python (numpy, scipy, pandas, etc.) deben auditarse contra CVEs conocidos. → RNF-008. |
-| A07 — Fallas de identificación y autenticación | No | No hay autenticación en el CLI MVP. |
+| A07 — Fallas de identificación y autenticación | No | No hay autenticación ni en el CLI ni en la web (no hay cuentas). |
 | A08 — Fallas de integridad de software y datos | Parcial | Los datasets de entrada (históricos, test set de RF-014) deben validarse estructuralmente antes de procesarse, para que datos corruptos no generen predicciones o métricas inválidas sin aviso. → RNF-009. |
-| A09 — Fallas de registro y monitoreo | No | Fuera de alcance para un CLI personal sin operación continua. Relevante si en el futuro hay un servicio en producción (F2+). |
+| A09 — Fallas de registro y monitoreo | Parcial (web) | Log de acceso mínimo (método, ruta, código, duración) y `/salud` para el monitoreo del hosting; sin datos personales. → RNF-013. |
 | A10 — SSRF | No | El sistema no realiza requests salientes basados en input de usuario en esta versión (sin red). |
 
 ### RNF-008 — Seguridad: auditoría de dependencias
@@ -640,6 +847,44 @@ Prioridad:    Must Have
 Relacionado:  RF-001, RF-003, RF-014
 ```
 
+### RNF-013 — Seguridad de la web pública
+
+```
+Atributo:     Seguridad (OWASP A03, A04, A05, A06, A09)
+Descripción:  La web es pública, anónima y de solo lectura: sin cuentas,
+              cookies, formularios que guarden datos ni base de datos.
+Métrica:      - Selecciones, sede y nivel se validan contra listas cerradas;
+                el filtro de texto del ranking se acota en largo y caracteres
+                (RF-016). Un valor inválido da 400/404, nunca 500 ni eco del
+                texto recibido. URL de más de 2.048 caracteres: 414.
+              - Plantillas con autoescape activo; ningún HTML se arma
+                concatenando texto de entrada.
+              - Cabeceras en toda respuesta: Content-Security-Policy
+                `default-src 'self'; script-src 'none'; style-src 'self';
+                img-src 'self' data:; object-src 'none'; base-uri 'none';
+                form-action 'self'; frame-ancestors 'none'` (sin estilos
+                inline), X-Content-Type-Options: nosniff, Referrer-Policy:
+                strict-origin-when-cross-origin, Permissions-Policy mínima y
+                HSTS cuando la request llegó por HTTPS (directo o
+                `X-Forwarded-Proto: https` de un proxy de confianza).
+              - Cache-Control: estáticos con caché larga; páginas con caché
+                corta pública (no hay nada privado).
+              - Hosts permitidos configurables; un Host fuera de la lista da 400.
+              - Solo métodos GET y HEAD; el resto da 405.
+              - Límite de tasa por IP en memoria (60 requests/minuto por
+                defecto) que responde 429, con tabla acotada que descarta las
+                IPs más viejas; `/salud` queda exento. Detrás de un proxy de
+                confianza la IP es la que agregó ese proxy (último salto de
+                `X-Forwarded-For`), nunca la primera de la lista.
+              - Errores 400/404/405/429/500 con página genérica, sin stack
+                trace ni rutas internas; /docs y /openapi.json deshabilitados.
+              - Log de acceso con método, ruta, código y duración; sin IP,
+                sin query string y sin cabeceras.
+              - pip-audit sin vulnerabilidades conocidas (RNF-008).
+Prioridad:    Must Have
+Relacionado:  RF-015 a RF-019, RNF-008
+```
+
 ## 6. Restricciones y supuestos
 
 - Desarrollo y validación con datasets históricos offline (Kaggle/OpenFootball/EloRatings.net); no se requiere API key para el MVP.
@@ -668,12 +913,17 @@ Relacionado:  RF-001, RF-003, RF-014
 | RF-012 | Probabilidades agregadas por equipo (avance, semis, campeón) | 3 | Must Have |
 | RF-013 | Comando CLI: pipeline completo para un fixture | — | Must Have |
 | RF-014 | Modo de evaluación/backtesting por capas (accuracy, Brier, log-loss, zero-prob) | — | Must Have |
+| RF-015 | Web: página Partido | web | Must Have |
+| RF-016 | Web: página Ranking | web | Must Have |
+| RF-017 | Web: retro "¿lo vio venir?" del Mundial 2026 | web | Must Have |
+| RF-019 | Web: página Cómo funciona (backtest) | web | Must Have |
 
 ### Should Have (post-MVP)
 
 | RF | Nombre | Capa | Prioridad |
 |----|--------|------|-----------|
 | RF-008 | Factor "valor de plantel / lesiones" (Transfermarkt) | 2 | Should Have |
+| RF-018 | Web: próximos partidos e historial de aciertos | web | Should Have (falta decidir la fuente del fixture) |
 
 ### Won't Have — MVP (candidatos a versiones futuras)
 
@@ -689,9 +939,9 @@ Relacionado:  RF-001, RF-003, RF-014
 
 - ☑ Todos los RF (001-014) tienen criterio de aceptación testeable (Given/When/Then).
 - ☑ La priorización MoSCoW está definida y el MVP está claro (todos Must Have salvo RF-008 y RF-W01/02/03).
-- ☑ Todos los RNF (001-009) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009).
+- ☑ Todos los RNF (001-013) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009, RNF-013).
 - ☑ Los requerimientos de seguridad están analizados contra OWASP Top 10 (§5) — formalizados como RNF-008/009; el resto justificado como no aplicable al CLI offline del MVP.
-- ☑ El documento tiene número de versión (1.1) y fecha (2026-06-16).
+- ☑ El documento tiene número de versión (1.2) y fecha (2026-12-10).
 - ☑ Ubicación destino definida: `docs/F1_srs.md`.
 - ☑ Formato 48 equipos del Mundial 2026 cubierto en RF-010 (selección de mejores terceros con criterios configurables).
 - ☑ Validación zero-probability incorporada en RF-014.
@@ -699,3 +949,7 @@ Relacionado:  RF-001, RF-003, RF-014
 
 **F1 cerrado (v1.1).** Cambios respecto a v1.0: RF-010 ampliado (mejores terceros + ADR-004),
 RF-014 ampliado (zero-probability), Won't Have explícito, RNF-003/005 actualizados.
+
+**v1.2 (2026-12-10):** web pública de solo lectura (RF-015 a RF-019, EARS con
+comportamiento no deseado), RNF-010 a RNF-013 y §5 OWASP revisado para un servicio
+expuesto. Fuente de datos de próximos partidos pendiente de decisión (RF-018).
