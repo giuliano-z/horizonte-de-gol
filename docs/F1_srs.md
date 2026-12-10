@@ -508,10 +508,12 @@ Toda página muestra la fecha "datos hasta" del modelo que usa.
 ### RF-015: Página "Partido"
 
 ```
-Descripción:    La web debe permitir elegir dos selecciones y la sede (neutral o
-                local de una de ellas) y mostrar P(W), P(D), P(L), los goles
-                esperados de cada una, los marcadores más probables y el
-                desglose por capa y por factor.
+Descripción:    La web debe permitir elegir dos selecciones (A y B) y la sede
+                (`neutral`, `a` si juega de local A, `b` si juega de local B) y
+                mostrar P(W), P(D), P(L), los goles esperados de cada una, los
+                marcadores más probables, la probabilidad por nivel (0, 0+1,
+                0+1+2) y el desglose de Capa 2 por factor.
+                "Selección conocida" = tiene rating Elo en el modelo actual.
 Actor:          Visitante (navegador)
 Precondición:   El modelo actual está cargado.
 Postcondición:  Se muestra la predicción con la fecha "datos hasta" del modelo.
@@ -519,7 +521,8 @@ Criterio (EARS):
   - CUANDO el visitante elige dos selecciones conocidas distintas y una sede,
     el sistema mostrará P(W)+P(D)+P(L) = 100 % (±0,1 pp) con porcentajes
     redondeados a un decimal, los goles esperados, los 5 marcadores más
-    probables y el desglose de Capa 2 (aporte de cada factor en puntos
+    probables (código nuevo sobre la matriz de goles de Capa 1), P(W/D/L)
+    de cada nivel y el desglose de Capa 2 (aporte de cada factor en puntos
     porcentuales).
   - El sistema mostrará la predicción con el mismo resultado para la misma
     consulta y el mismo modelo (determinismo, RNF-003).
@@ -529,8 +532,7 @@ Comportamiento no deseado:
   - SI una selección no está en la lista conocida, ENTONCES el sistema responde
     400 con un mensaje en castellano y sin eco del texto recibido.
   - SI las dos selecciones son la misma, ENTONCES el sistema responde 400.
-  - SI la sede no es "neutral" ni una de las dos selecciones, ENTONCES el
-    sistema responde 400.
+  - SI la sede no es `neutral`, `a` ni `b`, ENTONCES el sistema responde 400.
 Prioridad:      Must Have
 Dependencias:   RF-002, RF-004, RF-009
 ```
@@ -546,12 +548,16 @@ Precondición:   El modelo actual está cargado.
 Criterio (EARS):
   - CUANDO el visitante abre el ranking, el sistema mostrará todas las
     selecciones ordenadas por Elo descendente, con posición, Elo, ataque,
-    defensa y fecha "datos hasta".
-  - DONDE el visitante filtre por texto, el sistema mostrará solo las filas
-    cuyo nombre lo contiene, sin JavaScript obligatorio.
+    defensa, partidos en la ventana de Dixon-Coles y fecha "datos hasta".
+  - DONDE una selección no tenga parámetros Dixon-Coles propios o sean de
+    baja confianza, el sistema mostrará "estimado desde Elo" en lugar de
+    ataque, defensa y partidos.
+  - DONDE el visitante filtre por texto (hasta 40 caracteres: letras,
+    espacios, guiones, apóstrofos y puntos), el sistema mostrará solo las
+    filas cuyo nombre lo contiene, sin JavaScript obligatorio.
 Comportamiento no deseado:
-  - SI un parámetro de filtro u orden no es un valor permitido, ENTONCES el
-    sistema lo ignora y muestra el ranking completo, sin error 500.
+  - SI el filtro de texto excede el largo o tiene caracteres no permitidos,
+    ENTONCES el sistema responde 400 sin eco del texto recibido.
 Prioridad:      Must Have
 Dependencias:   RF-001, RF-003
 ```
@@ -598,11 +604,14 @@ Criterio (EARS):
     partidos con P(W/D/L) y el marcador más probable.
   - El sistema mostrará "acertamos X de Y" donde Y son los partidos jugados
     después de la fecha de corte del modelo retro y X los que el resultado más
-    probable acertó, junto con la log-loss de ese conjunto y la de la
-    referencia uniforme.
-  - El sistema mostrará los últimos partidos evaluados con la predicción y el
-    resultado real.
+    probable del modelo retro (nivel 0+1+2) acertó, junto con la log-loss de
+    ese conjunto y la de la referencia uniforme. La página aclara que esas
+    predicciones son del modelo retro, no del actual.
+  - El sistema mostrará los últimos partidos evaluados con la predicción del
+    modelo retro y el resultado real.
 Comportamiento no deseado:
+  - SI un partido del fixture tiene fecha anterior a hoy, ENTONCES el sistema
+    no lo muestra entre los próximos.
   - SI el fixture de próximos partidos está vacío o todas sus fechas ya
     pasaron, ENTONCES el sistema muestra "no hay partidos cargados" y el
     historial igual.
@@ -610,7 +619,7 @@ Comportamiento no deseado:
     sistema falla al arrancar con un error que nombra el partido (no se omite
     en silencio).
 Prioridad:      Should Have
-Dependencias:   RF-013, RF-014
+Dependencias:   RF-013, RF-014, RF-015
 ```
 
 ### RF-019: Página "Cómo funciona"
@@ -623,8 +632,16 @@ Actor:          Visitante
 Criterio (EARS):
   - CUANDO el visitante abre la página, el sistema mostrará la tabla de
     backtest de partidos por nivel con el período y la cantidad de partidos.
+  - El sistema aclarará que la tabla usa el modelo retro (corte 2026-06-11)
+    sobre partidos posteriores al corte, que el modelo no vio.
+  - El sistema citará la fuente del dataset (martj42/international_results,
+    CC0) y la fecha "datos hasta" de cada modelo.
   - El sistema mostrará el aviso "no es consejo de apuestas" y el enlace al
     código fuente cuando el repo sea público.
+Comportamiento no deseado:
+  - SI al arrancar no se puede calcular el backtest (falta un artefacto o el
+    dataset), ENTONCES la web no arranca y el error nombra lo que falta; no
+    se sirve una página con la tabla vacía.
 Prioridad:      Must Have
 Dependencias:   RF-014
 ```
@@ -747,7 +764,8 @@ Descripción:  La web no corre Monte Carlo ni recalibra modelos por request.
               por request solo se calcula la predicción de un partido.
 Métrica:      p95 ≤ 300 ms por página medido en el servidor sin red, con
               1 vCPU; arranque completo (carga de artefactos + precálculo)
-              ≤ 60 s; memoria residente ≤ 512 MB.
+              ≤ 60 s; memoria residente ≤ 512 MB. Son metas: se miden y se
+              registran en el PR que construye la web.
 Prioridad:    Must Have
 Relacionado:  RF-015 a RF-019, RNF-001
 ```
@@ -835,23 +853,33 @@ Relacionado:  RF-001, RF-003, RF-014
 Atributo:     Seguridad (OWASP A03, A04, A05, A06, A09)
 Descripción:  La web es pública, anónima y de solo lectura: sin cuentas,
               cookies, formularios que guarden datos ni base de datos.
-Métrica:      - Toda entrada (selecciones, sede, nivel, filtros) se valida
-                contra listas cerradas; un valor fuera de la lista da 400/404,
-                nunca 500 ni eco del texto recibido.
+Métrica:      - Selecciones, sede y nivel se validan contra listas cerradas;
+                el filtro de texto del ranking se acota en largo y caracteres
+                (RF-016). Un valor inválido da 400/404, nunca 500 ni eco del
+                texto recibido. URL de más de 2.048 caracteres: 414.
               - Plantillas con autoescape activo; ningún HTML se arma
                 concatenando texto de entrada.
-              - Cabeceras en toda respuesta: Content-Security-Policy sin
-                'unsafe-inline' para scripts, X-Content-Type-Options: nosniff,
-                Referrer-Policy: strict-origin-when-cross-origin,
-                frame-ancestors 'none', Permissions-Policy mínima y HSTS
-                cuando se sirve por HTTPS.
+              - Cabeceras en toda respuesta: Content-Security-Policy
+                `default-src 'self'; script-src 'none'; style-src 'self';
+                img-src 'self' data:; object-src 'none'; base-uri 'none';
+                form-action 'self'; frame-ancestors 'none'` (sin estilos
+                inline), X-Content-Type-Options: nosniff, Referrer-Policy:
+                strict-origin-when-cross-origin, Permissions-Policy mínima y
+                HSTS cuando la request llegó por HTTPS (directo o
+                `X-Forwarded-Proto: https` de un proxy de confianza).
+              - Cache-Control: estáticos con caché larga; páginas con caché
+                corta pública (no hay nada privado).
+              - Hosts permitidos configurables; un Host fuera de la lista da 400.
               - Solo métodos GET y HEAD; el resto da 405.
               - Límite de tasa por IP en memoria (60 requests/minuto por
-                defecto) que responde 429.
-              - Errores sin stack trace ni rutas internas; /docs y /openapi.json
-                deshabilitados.
-              - Log de acceso sin cuerpo ni query completos de terceros más
-                allá de método, ruta, código y duración.
+                defecto) que responde 429, con tabla acotada que descarta las
+                IPs más viejas; `/salud` queda exento. Detrás de un proxy de
+                confianza la IP es la que agregó ese proxy (último salto de
+                `X-Forwarded-For`), nunca la primera de la lista.
+              - Errores 400/404/405/429/500 con página genérica, sin stack
+                trace ni rutas internas; /docs y /openapi.json deshabilitados.
+              - Log de acceso con método, ruta, código y duración; sin IP,
+                sin query string y sin cabeceras.
               - pip-audit sin vulnerabilidades conocidas (RNF-008).
 Prioridad:    Must Have
 Relacionado:  RF-015 a RF-019, RNF-008
@@ -911,7 +939,7 @@ Relacionado:  RF-015 a RF-019, RNF-008
 
 - ☑ Todos los RF (001-014) tienen criterio de aceptación testeable (Given/When/Then).
 - ☑ La priorización MoSCoW está definida y el MVP está claro (todos Must Have salvo RF-008 y RF-W01/02/03).
-- ☑ Todos los RNF (001-009) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009).
+- ☑ Todos los RNF (001-013) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009, RNF-013).
 - ☑ Los requerimientos de seguridad están analizados contra OWASP Top 10 (§5) — formalizados como RNF-008/009; el resto justificado como no aplicable al CLI offline del MVP.
 - ☑ El documento tiene número de versión (1.2) y fecha (2026-12-10).
 - ☑ Ubicación destino definida: `docs/F1_srs.md`.

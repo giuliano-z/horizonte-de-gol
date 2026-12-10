@@ -12,7 +12,7 @@ para el motor; acá la pregunta es cómo exponerlo sin contaminar el dominio.
 
 ## Decisión
 - **FastAPI + Jinja2, HTML renderizado en el servidor.** Formularios GET, sin JavaScript
-  obligatorio y un solo CSS propio. Las URLs son compartibles (`/partido?local=Argentina&visitante=Brasil&sede=neutral`),
+  obligatorio y un solo CSS propio. Las URLs son compartibles (`/partido?a=Argentina&b=Brasil&sede=neutral`),
   que es lo que se pega en LinkedIn.
 - **`horizonte_de_gol/web/` es otro composition root**, al lado de `cli/`: carga
   artefactos con `infrastructure/`, arma el dominio y no tiene lógica de modelo. El test de
@@ -33,8 +33,10 @@ para el motor; acá la pregunta es cómo exponerlo sin contaminar el dominio.
   niveles), autoescape, middleware de cabeceras (CSP con `script-src 'none'`, nosniff,
   frame-ancestors, Referrer-Policy, HSTS bajo HTTPS), solo GET/HEAD, `/docs` y
   `/openapi.json` apagados, errores genéricos sin stack trace, límite de tasa por IP en
-  memoria. La IP sale de `X-Forwarded-For` solo si se configura que hay un proxy de
-  confianza delante (Railway); si no, se usa la del socket.
+  memoria con tabla acotada. Si se configura que hay un proxy de confianza delante
+  (Railway), la IP es el último salto de `X-Forwarded-For` (el que agregó ese proxy, que
+  el cliente no puede falsificar); si no, la del socket. `/salud` queda exento y el log
+  no guarda IPs.
 - **Un proceso uvicorn, un worker.** El límite de tasa y el snapshot viven en memoria; con
   un worker son consistentes.
 
