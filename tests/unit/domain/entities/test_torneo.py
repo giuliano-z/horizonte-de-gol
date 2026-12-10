@@ -69,6 +69,7 @@ def test_torneo_valido() -> None:
         ({"partidos_grupo": _partidos(_grupos())[:-1]}, "se esperaban 3"),
         ({"criterios_grupo": ("puntos", "goles")}, "invalido"),
         ({"criterios_grupo": ("puntos",)}, "sorteo"),
+        ({"criterios_grupo": ("sorteo", "puntos")}, "ultimo"),
         ({"llave": ()}, "sin llave|no tiene llave"),
         (
             {"llave": (*_LLAVE[:2], CruceEliminatorio(3, "final", "W1", "W9"))},

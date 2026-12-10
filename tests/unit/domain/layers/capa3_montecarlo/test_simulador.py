@@ -7,11 +7,15 @@ import numpy as np
 import pytest
 
 from horizonte_de_gol.domain.entities import (
+    ContextoPrediccion,
     CriterioClasificacion,
     Equipo,
+    Partido,
     ResultadoTorneo,
+    TipoSede,
 )
 from horizonte_de_gol.domain.interfaces import SimuladorTorneo as ProtocoloSimulador
+from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import wdl_tiempo_extra
 from horizonte_de_gol.domain.layers.capa3_montecarlo.simulador import SimuladorTorneo
 
 from .conftest import (
@@ -141,3 +145,18 @@ def test_n_simulaciones_invalido() -> None:
 def test_probabilidades_de_cruce_son_complementarias() -> None:
     p = _simulador().probabilidades_cruce.neutral
     np.testing.assert_allclose(p + p.T, 1.0)
+
+
+def test_p_elimina_sigue_la_formula_r6() -> None:
+    """R6: P(G) + P(E) * (P(G alargue) + P(E alargue) / 2), alargue DC con tasas a 1/3."""
+    predictor = PredictorFuerza(_FUERZA)
+    simulador = _simulador(predictor=predictor)
+    a1, b2 = Equipo("A1"), Equipo("B2")
+    contexto_partido = ContextoPrediccion(partido=Partido(a1, b2, INICIO, TipoSede.NEUTRAL))
+    p = predictor.predecir(contexto_partido)
+    w, d, _ = wdl_tiempo_extra(parametros_dc(), contexto_partido, 1 / 3)
+    equipos = list(torneo_chico().equipos)
+    i, j = equipos.index(a1), equipos.index(b2)
+    assert simulador.probabilidades_cruce.neutral[i, j] == pytest.approx(
+        p.p_w + p.p_d * (w + d / 2)
+    )

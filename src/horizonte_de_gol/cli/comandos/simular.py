@@ -90,6 +90,7 @@ def torneo(
         salir_con_error(str(e))
     _avisar_fuga(torneo_def, artefactos, dc)
     _avisar_desconocidos(torneo_def, dc)
+    _avisar_sedes(torneo_def)
 
     jugados = cargar_partidos_jugados(dataset)
     historial = HistorialPartidos(
@@ -128,6 +129,17 @@ def _avisar_fuga(
                 "prediccion previa honesta.",
                 err=True,
             )
+
+
+def _avisar_sedes(torneo_def: DefinicionTorneo) -> None:
+    equipos = {e.nombre for e in torneo_def.equipos}
+    sedes = sorted({c.pais_sede for c in torneo_def.llave if c.pais_sede} - equipos)
+    if sedes:
+        typer.echo(
+            "Aviso: estos paises sede no juegan el torneo, sus cruces son neutrales: "
+            + ", ".join(sedes),
+            err=True,
+        )
 
 
 def _avisar_desconocidos(torneo_def: DefinicionTorneo, dc: ParametrosCapa1) -> None:

@@ -84,7 +84,7 @@ class DefinicionTorneo:
         for nombre in self.criterios_grupo:
             if nombre not in CriterioClasificacion.CRITERIOS_VALIDOS:
                 raise ValueError(f"Criterio de grupo invalido: {nombre}")
-        if "sorteo" not in self.criterios_grupo:
+        if not self.criterios_grupo or self.criterios_grupo[-1] != "sorteo":
             raise ValueError("'sorteo' tiene que ser el ultimo criterio de grupo (determinismo).")
 
     def _validar_llave(self) -> None:

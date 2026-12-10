@@ -133,6 +133,10 @@ def test_criterio_invalido_lanza_excepcion() -> None:
         CriterioClasificacion(
             primeros=12, segundos=12, mejores_terceros=8, criterios_desempate=("puntos",)
         )
+    with pytest.raises(ValueError, match="último"):
+        CriterioClasificacion(
+            primeros=12, segundos=12, mejores_terceros=8, criterios_desempate=("sorteo", "puntos")
+        )
 
 
 def test_tabla_desordenada_falla() -> None:

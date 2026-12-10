@@ -147,7 +147,11 @@ def _contexto(partido: Partido) -> ContextoPrediccion:
 
 
 def test_100k_simulaciones_del_mundial_en_tiempo() -> None:
-    """RNF: 100k simulaciones en menos de 5 minutos sin GPU (aca, con margen enorme)."""
+    """RNF: 100k simulaciones en menos de 5 minutos sin GPU.
+
+    El test exige 60 s a proposito, mas estricto que el SRS: una regresion de performance
+    se ve mucho antes de romper el requisito (hoy tarda ~1,5 s).
+    """
     inicio = time.perf_counter()
     simulador = SimuladorTorneo(_TORNEO, _PredictorRating(), _dc(), _contexto)
     resultado = simulador.simular(100_000, 42)
