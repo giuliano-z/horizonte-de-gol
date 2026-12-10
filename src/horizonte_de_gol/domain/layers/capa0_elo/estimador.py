@@ -9,8 +9,9 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
+from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo, TipoSede
 from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
+from horizonte_de_gol.domain.layers.capa0_elo.predictor import ventaja_por_sede
 
 
 def _goles_a_score(goles_a: int, goles_b: int) -> float:
@@ -50,6 +51,8 @@ def recorrer_historico(
     equipo_local, equipo_visitante, goles_local, goles_visitante, tipo_sede),
     solo partidos jugados y en orden cronologico.
     """
+    if not historico["fecha"].is_monotonic_increasing:
+        raise ValueError("El historico debe venir en orden cronologico (Elo depende del orden).")
     columnas = ("equipo_local", "equipo_visitante", "goles_local", "goles_visitante", "tipo_sede")
     for local_nombre, visitante_nombre, goles_l, goles_v, tipo_sede in historico[
         list(columnas)
@@ -59,7 +62,14 @@ def recorrer_historico(
         r_a = ratings.get(local, config.rating_inicial)
         r_b = ratings.get(visitante, config.rating_inicial)
         # Ajuste de sede: solo para el calculo de E, no se persiste
-        ventaja = 0.0 if tipo_sede == "neutral" else config.ventaja_local
+        try:
+            sede = TipoSede(tipo_sede)
+        except ValueError:
+            raise ValueError(
+                f"tipo_sede invalido {tipo_sede!r} en {local.nombre} vs {visitante.nombre}; "
+                f"esperado uno de {[s.value for s in TipoSede]}"
+            ) from None
+        ventaja = ventaja_por_sede(sede, config.ventaja_local)
         score_a = _goles_a_score(int(goles_l), int(goles_v))
 
         yield PasoElo(local, visitante, r_a, r_b, ventaja, score_a)

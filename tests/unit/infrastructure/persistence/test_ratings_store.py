@@ -6,14 +6,18 @@ from pathlib import Path
 
 import pytest
 
-from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo, ResultadoCalibracionD
+from horizonte_de_gol.domain.entities import (
+    ConfiguracionCapa0,
+    Equipo,
+    ParametrosCapa0,
+    ResultadoCalibracionD,
+)
 from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
     cargar_parametros_capa0,
     cargar_ratings,
     guardar_calibracion,
     guardar_ratings,
-    rating_de,
 )
 
 
@@ -46,12 +50,12 @@ class TestRatingsStore:
 
 
 class TestRatingDe:
-    """Tests para rating_de() (RF-001)."""
+    """rating_de vive en ParametrosCapa0 desde ADR-006 (RF-001)."""
 
     def test_rating_de_devuelve_inicial_si_no_existe(self) -> None:
         """Devuelve 1500.0 si el equipo no esta en el dict."""
-        ratings: dict[Equipo, float] = {}
-        assert rating_de(ratings, Equipo("Chile")) == 1500.0
+        parametros = ParametrosCapa0(ratings={}, d=0.3, ventaja_local=100.0, rating_inicial=1500.0)
+        assert parametros.rating_de(Equipo("Chile")) == 1500.0
 
 
 class TestArtefactoCapa0:

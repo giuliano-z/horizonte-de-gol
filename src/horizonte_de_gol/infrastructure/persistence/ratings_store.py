@@ -23,8 +23,6 @@ from horizonte_de_gol.infrastructure.persistence._json_atomico import (
 )
 from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 
-RATING_INICIAL_DEFAULT = 1500.0
-
 COMANDO_CALCULAR = "horizonte-de-gol elo calcular"
 COMANDO_CALIBRAR = "horizonte-de-gol elo calibrar --fecha-corte AAAA-MM-DD"
 
@@ -53,11 +51,6 @@ def cargar_ratings(path: Path) -> tuple[dict[Equipo, float], float | None]:
     return ratings, d
 
 
-def rating_de(ratings: dict[Equipo, float], equipo: Equipo) -> float:
-    """RF-001: un equipo sin partidos devuelve el rating inicial (1500), sin error."""
-    return ratings.get(equipo, RATING_INICIAL_DEFAULT)
-
-
 def guardar_calibracion(path: Path, resultado: ResultadoCalibracionD) -> None:
     """Actualiza solo d_calibrado y la metadata de calibracion, preservando el resto."""
     data = leer_json(path)
@@ -78,7 +71,7 @@ def cargar_parametros_capa0(path: Path, config: ConfiguracionCapa0) -> Parametro
         )
     try:
         ratings, d = cargar_ratings(path)
-    except (KeyError, TypeError, ValueError) as e:
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise ArtefactoNoDisponibleError(
             f"{path} esta corrupto o tiene un formato inesperado ({e!r}). "
             f"Regeneralo con: {COMANDO_CALCULAR}"
@@ -87,9 +80,15 @@ def cargar_parametros_capa0(path: Path, config: ConfiguracionCapa0) -> Parametro
         raise ArtefactoNoDisponibleError(
             f"Los ratings de {path} no tienen d calibrado. Corré primero: {COMANDO_CALIBRAR}"
         )
-    return ParametrosCapa0(
-        ratings=ratings,
-        d=d,
-        ventaja_local=config.ventaja_local,
-        rating_inicial=config.rating_inicial,
-    )
+    try:
+        return ParametrosCapa0(
+            ratings=ratings,
+            d=d,
+            ventaja_local=config.ventaja_local,
+            rating_inicial=config.rating_inicial,
+        )
+    except ValueError as e:
+        raise ArtefactoNoDisponibleError(
+            f"{path} tiene valores invalidos ({e}). Regeneralo con: {COMANDO_CALCULAR} "
+            f"y {COMANDO_CALIBRAR}"
+        ) from e

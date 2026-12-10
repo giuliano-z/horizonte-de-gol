@@ -29,10 +29,14 @@ valida, y que el composition root (CLI o web) le pasa a `PipelineBuilder`.
   `ArtefactoNoDisponibleError`, con el comando que hay que correr.
 - **Predict:** cada predictor exige sus parámetros en el constructor, sin defaults.
   `PipelineBuilder(config, artefactos)` falla con un error explícito si el nivel pedido
-  necesita un artefacto que no está.
+  necesita un artefacto que no está. Con RF-002 solo existe el artefacto de la Capa 0;
+  el builder sigue armando el stub de la Capa 1 hasta que RF-004 agregue
+  `ParametrosCapa1` a `ArtefactosModelo` y el chequeo correspondiente.
 - Un test de arquitectura recorre `domain/` y falla si encuentra imports de
   `infrastructure`, `cli`, Pydantic, YAML, Typer o FastAPI, o llamadas de I/O
-  (`open`, `read_csv`, `read_text`, `write_text`, `to_csv`, `json.dump`/`json.load`).
+  (`open`, `print`, `read_csv`, `read_text`, `write_text`, `to_csv`, `load`/`save` y
+  similares). Los imports relativos se resuelven antes de chequear, y también quedan
+  prohibidos `sys`, `os`, `io`, `pickle`, `shutil` y `subprocess`.
 
 ## Alternativas consideradas
 - **Que cada predictor cargue su JSON (repositorio inyectado):** agrega un puerto por capa
@@ -43,7 +47,9 @@ valida, y que el composition root (CLI o web) le pasa a `PipelineBuilder`.
 ## Consecuencias
 - El dominio se testea sin `tmp_path` ni archivos; los tests de RF-001 cambian el arnés
   (leen lo que devuelve `estimar` en vez de releer el JSON) pero mantienen todas sus aserciones.
-- La CLI y la web comparten un único punto de armado (`cargar_artefactos` + `PipelineBuilder`).
+- La CLI y la web van a compartir un único punto de armado (`cargar_artefactos` +
+  `PipelineBuilder`), que llega con RF-013 (pipeline completo por CLI). Hasta entonces cada
+  comando carga el artefacto que necesita con el store de infraestructura.
 - Hay un paso más en la CLI: cargar artefactos antes de construir el pipeline.
 
 ## Señal de cambio

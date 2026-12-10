@@ -169,6 +169,23 @@ class TestPredictorElo:
         assert not fue_clampeado
 
 
+class TestFormulaDavidson:
+    """R1: la prediccion es exactamente la formula de Davidson sobre E_A."""
+
+    @pytest.mark.parametrize(
+        ("r_a", "r_b", "ventaja", "d"),
+        [(1700.0, 1500.0, 0.0, 0.25), (1450.0, 1620.0, 100.0, 0.31), (1800.0, 1800.0, 0.0, 0.2)],
+    )
+    def test_r1_formula_exacta(self, r_a: float, r_b: float, ventaja: float, d: float) -> None:
+        e_a = 1.0 / (1.0 + 10.0 ** ((r_b - (r_a + ventaja)) / 400.0))
+        e_b = 1.0 - e_a
+        p_e = 2.0 * d * (e_a * e_b) ** 0.5
+        pred = predecir(r_a, r_b, ventaja=ventaja, d=d)
+        assert pred.p_d == pytest.approx(p_e, rel=1e-9)
+        assert pred.p_w == pytest.approx(e_a - p_e / 2.0, rel=1e-9)
+        assert pred.p_l == pytest.approx(e_b - p_e / 2.0, rel=1e-9)
+
+
 # ── Tests del adapter Capa0Predictor ────────────────────────────────
 
 

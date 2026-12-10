@@ -102,3 +102,34 @@ def test_sede_invalida_falla_con_mensaje() -> None:
     )
     assert r.exit_code == 1
     assert "--sede" in r.stderr
+
+
+def test_calibrar_d_fuera_de_rango_no_toca_el_artefacto(tmp_path: Path) -> None:
+    """N2 por CLI: si d sale del rango esperado, exit 1 y el JSON queda igual."""
+    dataset = tmp_path / "empates.csv"
+    filas = ["date,home_team,away_team,home_score,away_score,tournament,city,country,neutral"]
+    filas += [
+        f"{2000 + i // 300}-{1 + (i // 25) % 12:02d}-{1 + i % 25:02d},A,B,1,1,Friendly,X,Y,TRUE"
+        for i in range(600)
+    ]
+    dataset.write_text("\n".join(filas), encoding="utf-8")
+    ratings = tmp_path / "ratings.json"
+    original = '{"d_calibrado": null, "ratings": {"A": 1500.0, "B": 1500.0}}'
+    ratings.write_text(original, encoding="utf-8")
+
+    r = runner.invoke(
+        app,
+        [
+            "elo",
+            "calibrar",
+            "--ratings",
+            str(ratings),
+            "--dataset",
+            str(dataset),
+            "--fecha-corte",
+            "2030-01-01",
+        ],
+    )
+    assert r.exit_code == 1
+    assert "fuera del rango esperado" in r.stderr
+    assert ratings.read_text(encoding="utf-8") == original

@@ -4,12 +4,14 @@ Dominio puro (ADR-006): los tests construyen DataFrames en memoria, sin archivos
 """
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from horizonte_de_gol.domain.entities import ConfiguracionCapa0
+from horizonte_de_gol.domain.layers.capa0_elo import calibrador
 from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
 from horizonte_de_gol.domain.layers.capa0_elo.calibrador import (
     EMPATE,
@@ -32,7 +34,9 @@ def _df(filas: list[tuple[date, str, str, int, int, bool]]) -> pd.DataFrame:
     return df
 
 
-def _sinteticos(n_partidos: int, d_real: float, seed: int = 42) -> pd.DataFrame:
+def _sinteticos(
+    n_partidos: int, d_real: float, seed: int = 42, separacion: float = 40.0
+) -> pd.DataFrame:
     """Simula partidos con el MISMO proceso que el modelo asume.
 
     Para cada partido: P(G/E/P) = Davidson(ratings vigentes, d_real), se sortea
@@ -41,7 +45,7 @@ def _sinteticos(n_partidos: int, d_real: float, seed: int = 42) -> pd.DataFrame:
     """
     rng = np.random.default_rng(seed)
     equipos = [f"E{i}" for i in range(12)]
-    ratings: dict[str, float] = {e: 1500.0 + 40.0 * i for i, e in enumerate(equipos)}
+    ratings: dict[str, float] = {e: 1500.0 + separacion * i for i, e in enumerate(equipos)}
     filas: list[tuple[date, str, str, int, int, bool]] = []
     inicio = date(2000, 1, 1)
     for i in range(n_partidos):
@@ -143,3 +147,23 @@ class TestComportamientoNoDeseado:
         filas = [(date(2000, 1, 1) + timedelta(days=i), "A", "B", 1, 0, True) for i in range(600)]
         with pytest.raises(RuntimeError, match="fuera del rango esperado"):
             calibrar_d(_df(filas), _CONFIG, date(2030, 1, 1))
+
+    def test_n5_optimizador_que_no_converge_lanza_runtime_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """N5: success=False del optimizador se propaga como RuntimeError."""
+
+        def _no_converge(*_args: object, **_kwargs: object) -> SimpleNamespace:
+            return SimpleNamespace(x=0.3, fun=1.0, success=False, message="max iter", nfev=500)
+
+        monkeypatch.setattr(calibrador, "minimize_scalar", _no_converge)
+        with pytest.raises(RuntimeError, match="no convergio"):
+            calibrar_d(_sinteticos(300, 0.30), _CONFIG, date(2030, 1, 1))
+
+    def test_n6_mismatches_extremos_se_cuentan_como_clamps(self) -> None:
+        """N6: con diferencias de rating enormes hay clamps y se reportan, sin error."""
+        resultado = calibrar_d(_sinteticos(2000, 0.30, separacion=150.0), _CONFIG, date(2030, 1, 1))
+        assert resultado.n_partidos_clampeados > 0
+        assert resultado.porcentaje_clampeados == pytest.approx(
+            resultado.n_partidos_clampeados / resultado.n_partidos_training * 100, abs=0.01
+        )

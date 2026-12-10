@@ -98,7 +98,10 @@ def calibrar(
         resultado = calibrar_d(cargar_partidos_jugados(dataset), cfg, fecha)
     except (ValueError, RuntimeError) as e:
         salir_con_error(f"calibracion: {e}")
-    guardar_calibracion(ratings, resultado)
+    try:
+        guardar_calibracion(ratings, resultado)
+    except (OSError, ValueError, KeyError) as e:
+        salir_con_error(f"no se pudo guardar la calibracion en '{ratings}': {e}")
 
     json.dump(resultado.como_dict(), sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

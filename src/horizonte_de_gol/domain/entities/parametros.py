@@ -9,6 +9,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from types import MappingProxyType
 
 from horizonte_de_gol.domain.entities.equipo import Equipo
 
@@ -30,6 +31,8 @@ class ParametrosCapa0:
     rating_inicial: float
 
     def __post_init__(self) -> None:
+        # Copia de solo lectura: validado una vez, no se puede mutar despues.
+        object.__setattr__(self, "ratings", MappingProxyType(dict(self.ratings)))
         if not 0.0 < self.d < 1.0:
             raise ValueError(f"d debe estar en (0, 1), recibido {self.d!r}")
         if not math.isfinite(self.ventaja_local) or self.ventaja_local < 0:

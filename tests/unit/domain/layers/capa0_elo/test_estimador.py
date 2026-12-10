@@ -7,10 +7,10 @@ cambio (se lee lo que devuelve `estimar`), las aserciones son las mismas.
 from datetime import date
 
 import pandas as pd
+import pytest
 
-from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
+from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo, ParametrosCapa0
 from horizonte_de_gol.domain.layers.capa0_elo.estimador import EstimadorElo
-from horizonte_de_gol.infrastructure.persistence.ratings_store import rating_de
 
 # ── helpers ──────────────────────────────────────────────────────────
 
@@ -66,7 +66,10 @@ class TestEstimadorElo:
         ratings = _estimador().estimar(_df([]))
 
         assert len(ratings) == 0
-        assert rating_de(ratings, Equipo("Brasil")) == 1500.0
+        parametros = ParametrosCapa0(
+            ratings=ratings, d=0.3, ventaja_local=100.0, rating_inicial=1500.0
+        )
+        assert parametros.rating_de(Equipo("Brasil")) == 1500.0
 
     def test_un_partido_local_actualiza_ambos_ratings(self) -> None:
         """Un partido local A 2-1 B: A sube, B baja respecto a 1500."""
@@ -173,3 +176,18 @@ class TestEstimadorElo:
         previos = {Equipo("A"): 1600.0, Equipo("B"): 1400.0}
         _estimador().estimar(_df([_fila("A", "B", 0, 1)]), ratings_iniciales=previos)
         assert previos == {Equipo("A"): 1600.0, Equipo("B"): 1400.0}
+
+
+class TestEstimadorEntradaInvalida:
+    """El estimador rechaza entradas que romperian Elo en silencio."""
+
+    def test_historico_desordenado_lanza_value_error(self) -> None:
+        df = _df([_fila("A", "B", 1, 0, fecha="2024-02-01"), _fila("B", "C", 1, 0)])
+        with pytest.raises(ValueError, match="orden cronologico"):
+            _estimador().estimar(df)
+
+    def test_tipo_sede_invalido_lanza_value_error(self) -> None:
+        df = _df([_fila("A", "B", 1, 0)])
+        df["tipo_sede"] = "marte"
+        with pytest.raises(ValueError, match="tipo_sede invalido"):
+            _estimador().estimar(df)

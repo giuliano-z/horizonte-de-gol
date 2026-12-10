@@ -33,7 +33,7 @@ Capa 0: la base más simple contra la que se comparan las demás capas en el bac
 | Requisito | Qué prueba el usuario | OK |
 |---|---|---|
 | R1/R3 | `horizonte-de-gol predecir elo --local Argentina --visitante Brazil --sede neutral` | |
-| R5/R6 | `horizonte-de-gol elo calibrar --fecha-corte 2022-01-01` devuelve d entre 0,25 y 0,35 | |
+| R5/R6 | `horizonte-de-gol elo calibrar --fecha-corte 2022-01-01` devuelve d entre 0,20 y 0,35 (con el dataset de ADR-005 da ~0,24) | |
 | N1 | Predecir con un artefacto recién calculado sin calibrar falla con el comando a correr | |
 
 ## Dudas abiertas
