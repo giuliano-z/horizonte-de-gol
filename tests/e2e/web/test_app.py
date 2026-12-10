@@ -1,0 +1,147 @@
+"""Paginas de la web (RF-015 a RF-019) y seguridad de punta a punta (RNF-011, RNF-013)."""
+
+import re
+
+import pytest
+from starlette.testclient import TestClient
+
+from horizonte_de_gol.domain.entities import Equipo
+from horizonte_de_gol.web.snapshot import SnapshotWeb
+
+PAGINAS = [
+    "/",
+    "/partido",
+    "/partido?a=Argentina&b=Brazil&sede=neutral",
+    "/ranking",
+    "/ranking?q=arg",
+    "/torneos",
+    "/torneos/mundial-2026",
+    "/torneos/mundial-2026?nivel=0",
+    "/aciertos",
+    "/como-funciona",
+]
+
+
+@pytest.mark.parametrize("url", PAGINAS)
+def test_paginas_responden_html_sin_scripts(cliente: TestClient, url: str) -> None:
+    """RNF-011: todo funciona sin JavaScript; RNF-013: CSP en toda respuesta."""
+    r = cliente.get(url)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "<script" not in r.text
+    assert " style=" not in r.text  # la CSP no permite estilos inline
+    assert "script-src 'none'" in r.headers["content-security-policy"]
+    assert "No es consejo de apuestas" in r.text
+    assert "martj42/international_results" in r.text
+
+
+@pytest.mark.parametrize("url", PAGINAS)
+def test_head_responde_sin_cuerpo(cliente: TestClient, url: str) -> None:
+    r = cliente.head(url)
+    assert r.status_code == 200
+    assert r.text == ""
+
+
+def test_partido_muestra_probabilidades_en_castellano(cliente: TestClient) -> None:
+    """RF-015: porcentajes con coma, nombres en castellano, por nivel y por factor."""
+    r = cliente.get("/partido", params={"a": "Argentina", "b": "Brazil", "sede": "a"})
+    texto = r.text
+    assert "Argentina vs Brasil" in texto
+    assert "Argentina de local" in texto
+    assert re.search(r"\d+,\d %", texto)
+    for nivel in ("Elo", "Elo + Dixon-Coles", "Elo + Dixon-Coles + factores"):
+        assert f">{nivel}<" in texto
+    assert "Enfrentamientos previos" in texto
+    assert "Modelo con datos hasta el 18/11/2026" in texto
+
+
+def test_partido_avisa_pocos_datos(cliente: TestClient, snapshot: SnapshotWeb) -> None:
+    flojas = [
+        e
+        for e in snapshot.equipos
+        if (p := snapshot.modelo_actual.dixon_coles.equipos.get(Equipo(e))) is None
+        or p.baja_confianza
+    ]
+    assert flojas
+    r = cliente.get("/partido", params={"a": flojas[0], "b": "Brazil"})
+    assert r.status_code == 200
+    assert "Pocos datos recientes" in r.text
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"a": "<script>alert(1)</script>", "b": "Brazil"},
+        {"a": "Brazil", "b": "Brazil"},
+        {"a": "Brazil", "b": "Chile", "sede": "luna"},
+        {"a": "Brazil"},
+        {"a": "x" * 61, "b": "Brazil"},
+    ],
+)
+def test_partido_invalido_da_400_sin_eco(cliente: TestClient, params: dict[str, str]) -> None:
+    r = cliente.get("/partido", params=params)
+    assert r.status_code == 400
+    assert "<script>alert" not in r.text and "luna" not in r.text
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_ranking_filtra_por_nombre_en_castellano_o_ingles(cliente: TestClient) -> None:
+    castellano = cliente.get("/ranking", params={"q": "Brasil"}).text
+    ingles = cliente.get("/ranking", params={"q": "brazil"}).text
+    assert ">Brasil<" in castellano and ">Brasil<" in ingles
+    assert ">Argentina<" not in castellano
+
+
+@pytest.mark.parametrize("q", ["<b>", "a" * 41, "1=1", "drop;"])
+def test_ranking_filtro_invalido_da_400(cliente: TestClient, q: str) -> None:
+    r = cliente.get("/ranking", params={"q": q})
+    assert r.status_code == 400
+    assert q not in r.text
+
+
+def test_ranking_sin_resultados(cliente: TestClient) -> None:
+    assert "No hay selecciones con ese nombre" in cliente.get("/ranking?q=zzzz").text
+
+
+def test_retro_muestra_campeon_y_final_reales(cliente: TestClient) -> None:
+    """RF-017."""
+    texto = cliente.get("/torneos/mundial-2026").text
+    assert "Campeón real" in texto and "España" in texto
+    assert "Argentina – España" in texto or "España – Argentina" in texto
+    assert "2.000 simulaciones" in texto
+    assert 'class="ronda-campeon"' in texto
+
+
+@pytest.mark.parametrize("url", ["/torneos/otro", "/torneos/mundial-2026?nivel=3", "/nada"])
+def test_404(cliente: TestClient, url: str) -> None:
+    r = cliente.get(url)
+    assert r.status_code == 404
+    assert "Esa página no existe" in r.text
+
+
+def test_aciertos_y_como_funciona_aclaran_que_es_fuera_de_muestra(
+    cliente: TestClient, snapshot: SnapshotWeb
+) -> None:
+    """RF-018/019: el acierto que se muestra es de partidos que el modelo no vio."""
+    h = snapshot.historial
+    aciertos = cliente.get("/aciertos").text
+    assert f"Acertamos {h.aciertos} de {h.n_partidos}" in aciertos
+    assert "el modelo no vio ninguno de estos resultados" in aciertos
+    como = cliente.get("/como-funciona").text
+    assert "Al azar" in como and "11/06/2026" in como
+    assert "https://github.com/ejemplo/horizonte-de-gol" in como
+
+
+def test_sin_docs_ni_openapi_ni_post(cliente: TestClient) -> None:
+    assert cliente.get("/docs").status_code == 404
+    assert cliente.get("/openapi.json").status_code == 404
+    assert cliente.post("/partido").status_code == 405
+
+
+def test_salud_y_estaticos(cliente: TestClient) -> None:
+    r = cliente.get("/salud")
+    assert r.json() == {"estado": "ok"}
+    assert r.headers["cache-control"] == "no-store"
+    css = cliente.get("/estaticos/estilo.css")
+    assert css.status_code == 200
+    assert css.headers["cache-control"] == "public, max-age=86400"

@@ -1,4 +1,4 @@
-"""Conversion de resultados del dominio a dicts JSON para la CLI (y despues, la web)."""
+"""Conversion de resultados del dominio a dicts JSON (CLI y web)."""
 
 from horizonte_de_gol.domain.entities import (
     COLUMNAS_RESUMEN,

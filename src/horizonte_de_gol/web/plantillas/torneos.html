@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Torneos{% endblock %}
+{% block contenido %}
+<h1>Torneos</h1>
+<article class="tarjeta destacada">
+  <h2>{{ snapshot.torneo_nombre }}: ¿lo vio venir?</h2>
+  <p>{{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} Mundiales simulados con lo que se sabía el
+    {{ snapshot.datos_hasta_retro | fecha }}, comparados con lo que pasó.</p>
+  <a class="boton" href="/torneos/{{ slug }}">Ver la retro</a>
+</article>
+{% endblock %}

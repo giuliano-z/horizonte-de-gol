@@ -46,3 +46,26 @@ jobs:
 
       - name: pip-audit (RNF-008)
         run: uv run pip-audit --skip-editable
+
+  imagen:
+    name: imagen docker de la web (RNF-012)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build (genera los artefactos adentro)
+        run: docker build -t horizonte-de-gol-web .
+
+      - name: Arranca, responde /salud y corre sin root
+        run: |
+          docker run -d --name web -p 8000:8000 horizonte-de-gol-web
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/salud; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/salud
+          curl -fsS -o /dev/null "http://127.0.0.1:8000/partido?a=Argentina&b=Brazil&sede=neutral"
+          test "$(docker exec web id -u)" != "0"
+          docker stats --no-stream web
+          docker logs web

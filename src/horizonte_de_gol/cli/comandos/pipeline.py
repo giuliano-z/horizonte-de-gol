@@ -8,6 +8,8 @@ from pathlib import Path
 
 import typer
 
+from horizonte_de_gol.aplicacion.modelo import historial_antes_de
+from horizonte_de_gol.aplicacion.presentacion import prediccion_como_dict, resumen_como_dict
 from horizonte_de_gol.cli._comun import (
     RUTA_CAPA2,
     RUTA_CONFIG,
@@ -16,8 +18,6 @@ from horizonte_de_gol.cli._comun import (
     RUTA_RATINGS,
     salir_con_error,
 )
-from horizonte_de_gol.cli._modelo import historial_antes_de
-from horizonte_de_gol.cli._presentacion import prediccion_como_dict, resumen_como_dict
 from horizonte_de_gol.cli.comandos.simular import preparar_torneo, simular_nivel
 from horizonte_de_gol.domain.entities import COLUMNAS_RESUMEN
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados

@@ -10,9 +10,18 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-import pandas as pd
 import typer
 
+from horizonte_de_gol.aplicacion.errores import ErrorDeAplicacion
+from horizonte_de_gol.aplicacion.modelo import (
+    ModeloCargado,
+    RutasModelo,
+    avisos_de_fuga,
+    cargar_modelo,
+)
+from horizonte_de_gol.aplicacion.partidos import ETIQUETAS_NIVEL as ETIQUETAS
+from horizonte_de_gol.aplicacion.partidos import seleccionar_test_set
+from horizonte_de_gol.aplicacion.torneo import recorrido_real_del_dataset
 from horizonte_de_gol.cli._comun import (
     RUTA_CAPA2,
     RUTA_CONFIG,
@@ -20,25 +29,20 @@ from horizonte_de_gol.cli._comun import (
     RUTA_DIXON_COLES,
     RUTA_RATINGS,
     exigir_archivo,
+    imprimir_avisos,
     parsear_fecha,
     salir_con_error,
 )
-from horizonte_de_gol.cli._modelo import ModeloCargado, avisos_de_fuga, cargar_modelo
 from horizonte_de_gol.cli.comandos.simular import preparar_torneo, simular_nivel
 from horizonte_de_gol.domain.backtesting.evaluador import evaluar
-from horizonte_de_gol.domain.backtesting.torneo import evaluar_torneo, recorrido_real
-from horizonte_de_gol.domain.entities import Equipo, Partido, TipoSede
+from horizonte_de_gol.domain.backtesting.torneo import evaluar_torneo
 from horizonte_de_gol.domain.layers.capa2_factores.historial import HistorialPartidos
-from horizonte_de_gol.infrastructure.data_loaders.historico import (
-    cargar_definiciones_por_penales,
-    cargar_partidos_jugados,
-)
+from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
 from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 
 app = typer.Typer(help="Evalua el pipeline contra resultados reales por nivel de capas (RF-014).")
 
 RUTA_PENALES = Path("data/raw/shootouts.csv")
-ETIQUETAS = {0: "capa0", 1: "capa0+1", 2: "capa0+1+2"}
 
 
 def _niveles(texto: str) -> list[int]:
@@ -51,26 +55,11 @@ def _niveles(texto: str) -> list[int]:
     return niveles
 
 
-def _cargar(niveles: list[int], **rutas: Path) -> ModeloCargado:
+def _cargar(niveles: list[int], rutas: RutasModelo) -> ModeloCargado:
     try:
-        return cargar_modelo(niveles, **rutas)
+        return cargar_modelo(niveles, rutas)
     except (ArtefactoNoDisponibleError, ValueError) as e:
         salir_con_error(str(e))
-
-
-def _partidos(df: pd.DataFrame) -> list[Partido]:
-    columnas = [
-        "fecha",
-        "equipo_local",
-        "equipo_visitante",
-        "tipo_sede",
-        "goles_local",
-        "goles_visitante",
-    ]
-    return [
-        Partido(Equipo(str(loc)), Equipo(str(vis)), f, TipoSede(sede), int(gl), int(gv))
-        for f, loc, vis, sede, gl, gv in df[columnas].itertuples(index=False, name=None)
-    ]
 
 
 def _metadata(modelo: ModeloCargado) -> dict[str, object]:
@@ -126,19 +115,13 @@ def partidos(
     if fin is not None and fin <= inicio:
         salir_con_error("--hasta tiene que ser posterior a --desde.")
     exigir_archivo(dataset, "el dataset")
-    modelo = _cargar(
-        lista, config=config, ratings=ratings, dixon_coles=parametros_dc, capa2=coeficientes
-    )
+    modelo = _cargar(lista, RutasModelo(config, ratings, parametros_dc, coeficientes))
     jugados = cargar_partidos_jugados(dataset)
-    filtro = jugados["fecha"] >= inicio
-    if fin is not None:
-        filtro &= jugados["fecha"] < fin
-    if competicion is not None:
-        filtro &= jugados["torneo"] == competicion
-    test_set = _partidos(jugados[filtro])
+    test_set = seleccionar_test_set(jugados, inicio, fin, competicion)
     if not test_set:
         salir_con_error("No hay partidos jugados en ese rango (y competicion).")
     avisos = avisos_de_fuga(modelo, inicio)
+    imprimir_avisos(avisos)
     historial = HistorialPartidos(jugados, modelo.config.capa2)
     reporte = evaluar(
         test_set,
@@ -200,20 +183,10 @@ def torneo(
         definicion, lista, dataset, ratings, parametros_dc, coeficientes, config
     )
     jugados = cargar_partidos_jugados(dataset)
-    fin_grupos = max(p.fecha for p in torneo_def.partidos_grupo)
-    nombres = {e.nombre for e in torneo_def.equipos}
-    llave_df = jugados[
-        (jugados["torneo"] == torneo_def.competicion)
-        & (jugados["fecha"] > fin_grupos)
-        & jugados["equipo_local"].isin(nombres)
-        & jugados["equipo_visitante"].isin(nombres)
-    ]
     try:
-        real = recorrido_real(
-            torneo_def, _partidos(llave_df), cargar_definiciones_por_penales(penales)
-        )
-    except ValueError as e:
-        salir_con_error(f"No se pudo reconstruir el torneo real: {e}")
+        real = recorrido_real_del_dataset(torneo_def, jugados, penales)
+    except ErrorDeAplicacion as e:
+        salir_con_error(str(e))
 
     por_nivel = []
     n_sim = n if n is not None else modelo.config.n_simulaciones

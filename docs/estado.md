@@ -43,10 +43,14 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
 - ✅ RF-013 (`pipeline correr`) y RF-014 (ADR-010): backtest de partidos por nivel y de torneo.
   Desde 2026-06-11 (649 partidos), log-loss: uniforme 1,099 · Capa 0 0,871 · 0+1 0,861 ·
   0+1+2 0,856. En el Mundial 2026 (104 partidos): 0,851 · 0,851 · 0,818.
+- ✅ Web pública (SRS v1.2, ADR-011): FastAPI + HTML del servidor, sin JS ni base de datos,
+  modelo actual + retro en memoria, CSP estricta y límite de tasa. Arranca en ~5 s; páginas
+  en <10 ms. Capa `aplicacion/` compartida con la CLI. Spec: [RF-015..019](specs/RF-015-019-web.md).
 
 ## Próximo paso inmediato
-App web FastAPI (RF-015, 016, 017 y 019; ADR-011), con la capa `aplicacion/` compartida con
-el CLI. Después: RF-018, Dockerfile y README.
+Web lista para revisar (RF-015, 016, 017, 019 y el historial de RF-018; Dockerfile y job de CI
+que construye la imagen). Falta: próximos partidos (decidir fuente del fixture) y el deploy en
+Railway, que solo se hace con el OK de Giuliano.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
 
@@ -61,9 +65,10 @@ enfrentamiento directo ni fair play (ADR-009).
 8. [x] RF-013: CLI pipeline completo
 9. [x] RF-014: backtesting por capas
 10. [x] SRS v1.2 (requisitos de la web) + ADR-011
-11. [ ] Web: RF-015, 016, 017, 019 (FastAPI)
+11. [x] Web: RF-015, 016, 017, 019 y historial de aciertos (FastAPI)
 12. [ ] Web: RF-018 próximos partidos (falta decidir la fuente del fixture)
-13. [ ] Dockerfile, README y preparación del deploy (deploy solo con OK de Giuliano)
+13. [x] Dockerfile, README y job de CI de la imagen
+14. [ ] Deploy en Railway (solo con OK de Giuliano)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral,

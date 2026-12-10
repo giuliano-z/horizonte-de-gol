@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Horizonte de Gol{% endblock %} · Horizonte de Gol</title>
+  <meta name="description" content="{% block descripcion %}Predicciones de partidos de selecciones con Elo, Dixon-Coles y Monte Carlo, con su historial de aciertos a la vista.{% endblock %}">
+  <meta property="og:title" content="{{ self.titulo() }} · Horizonte de Gol">
+  <meta property="og:description" content="{{ self.descripcion() }}">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="/estaticos/estilo.css">
+  <link rel="icon" href="/estaticos/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <header class="cabecera">
+    <a class="marca" href="/">Horizonte <span>de Gol</span></a>
+    <nav aria-label="Secciones">
+      <ul>
+        <li><a href="/partido">Partido</a></li>
+        <li><a href="/ranking">Ranking</a></li>
+        <li><a href="/torneos">Torneos</a></li>
+        <li><a href="/aciertos">Aciertos</a></li>
+        <li><a href="/como-funciona">Cómo funciona</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="pie">
+    <p>Datos: <a href="{{ url_fuente }}" rel="noopener">{{ fuente }}</a>.
+      Modelo actual con datos hasta el {{ snapshot.datos_hasta_actual | fecha }}.</p>
+    <p><strong>No es consejo de apuestas.</strong> Es un proyecto personal de datos, sin publicidad ni cuentas.
+      {% if url_repo %}<a href="{{ url_repo }}" rel="noopener">Código fuente</a>.{% endif %}</p>
+  </footer>
+</body>
+</html>

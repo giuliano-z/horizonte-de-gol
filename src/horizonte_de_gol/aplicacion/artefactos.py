@@ -1,4 +1,4 @@
-"""Armado de ArtefactosModelo para la CLI (composition root, ADR-006).
+"""Armado de ArtefactosModelo desde archivos (ADR-006, ADR-011).
 
 Carga solo lo que el nivel pedido necesita: pedir nivel 1 sin haber estimado
 Dixon-Coles falla con el comando a correr, no con un predictor vacio.

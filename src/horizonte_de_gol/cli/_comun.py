@@ -19,6 +19,12 @@ def salir_con_error(mensaje: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
+def imprimir_avisos(avisos: list[str]) -> None:
+    """Avisos por stderr (no cortan la ejecucion)."""
+    for aviso in avisos:
+        typer.echo(f"Aviso: {aviso}", err=True)
+
+
 def exigir_archivo(path: Path, descripcion: str) -> None:
     if not path.exists():
         salir_con_error(f"no existe {descripcion} '{path}'.")

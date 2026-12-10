@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}{{ snapshot.torneo_nombre }}: ¿lo vio venir?{% endblock %}
+{% block descripcion %}El modelo le daba a {{ snapshot.real.campeon.nombre | es }} un {{ retro.evaluacion.p_campeon_real | pct }} de salir campeón antes de empezar el Mundial.{% endblock %}
+{% block contenido %}
+{% set ev = retro.evaluacion %}
+<h1>{{ snapshot.torneo_nombre }}: ¿lo vio venir?</h1>
+<p class="bajada">{{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} simulaciones (semilla {{ snapshot.seed }})
+  con datos hasta el {{ snapshot.datos_hasta_retro | fecha }}, el día del partido inaugural. Nada de lo que pasó en el
+  torneo entró al modelo.</p>
+<nav class="pestanias" aria-label="Nivel del modelo">
+  {% for n in niveles %}
+  <a href="/torneos/{{ slug }}?nivel={{ n }}"{% if n == retro.nivel %} aria-current="page"{% endif %}>{{ nombre_nivel[n] }}</a>
+  {% endfor %}
+</nav>
+
+<section class="grilla metricas">
+  <div class="tarjeta"><h2>Campeón real</h2>
+    <p class="cifra">{{ snapshot.real.campeon.nombre | es }}</p>
+    <p>{{ ev.p_campeon_real | pct }} de chances según el modelo: la {{ ev.puesto_campeon_real }}ª favorita.</p></div>
+  <div class="tarjeta"><h2>Final real</h2>
+    <p class="cifra">{{ snapshot.real.finalistas[0].nombre | es }} – {{ snapshot.real.finalistas[1].nombre | es }}</p>
+    <p>{% if ev.p_final_real is not none %}{{ ev.p_final_real | pct }}: la {{ ev.puesto_final_real }}ª final más probable.{% else %}No estuvo entre las finales más frecuentes.{% endif %}</p></div>
+  <div class="tarjeta"><h2>Contra tirar una moneda</h2>
+    <p class="cifra">{{ ev.log_loss_campeon | num }} <small>vs {{ ev.log_loss_campeon_uniforme | num }}</small></p>
+    <p>Log-loss del campeón real contra darle a todos la misma chance (más bajo es mejor).</p></div>
+</section>
+
+<h2>Finales más probables</h2>
+<ol class="finales">
+  {% for f in retro.finales %}<li>{{ f.equipo_a.nombre | es }} – {{ f.equipo_b.nombre | es }} <span>{{ f.probabilidad | pct }}</span></li>{% endfor %}
+</ol>
+
+<h2>Selección por selección</h2>
+<div class="tabla-scroll">
+<table class="tabla-retro">
+  <caption>Probabilidad de llegar a cada instancia y hasta dónde llegó en la realidad</caption>
+  <thead><tr><th scope="col">Selección</th><th scope="col">Grupo</th><th scope="col">16avos</th><th scope="col">Octavos</th>
+    <th scope="col">Cuartos</th><th scope="col">Semis</th><th scope="col">Final</th><th scope="col">Campeón</th><th scope="col">Llegó a</th></tr></thead>
+  <tbody>
+    {% for f in retro.filas %}
+    <tr class="ronda-{{ f.ronda_real }}"><th scope="row">{{ f.equipo | es }}</th><td>{{ f.grupo }}</td>
+      <td>{{ f.p_clasifica | pct(0) }}</td><td>{{ f.p_octavos | pct(0) }}</td><td>{{ f.p_cuartos | pct(0) }}</td>
+      <td>{{ f.p_semis | pct(0) }}</td><td>{{ f.p_final | pct(0) }}</td><td>{{ f.p_campeon | pct(1) }}</td>
+      <td>{{ nombre_ronda[f.ronda_real] }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="nota">Llave real reconstruida desde el dataset; las definiciones por penales, desde su registro de penales.</p>
+{% endblock %}

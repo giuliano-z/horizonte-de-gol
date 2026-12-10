@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Aciertos{% endblock %}
+{% block contenido %}
+{% set h = historial %}
+<h1>Acertamos {{ h.aciertos }} de {{ h.n_partidos }}</h1>
+<p class="bajada">Todos los partidos de selecciones desde el {{ h.desde | fecha }}, predichos con el modelo congelado ese
+  día (nivel {{ nombre_nivel[2] }}): el modelo no vio ninguno de estos resultados. Acierto = el resultado más probable
+  fue el que pasó.</p>
+<section class="grilla metricas">
+  <div class="tarjeta"><h2>Aciertos</h2><p class="cifra">{{ (h.aciertos / h.n_partidos) | pct }}</p>
+    <p>Elegir al azar acierta un 33 %.</p></div>
+  <div class="tarjeta"><h2>Log-loss</h2><p class="cifra">{{ h.log_loss | num(3) }} <small>vs {{ h.log_loss_uniforme | num(3) }}</small></p>
+    <p>Mide si las probabilidades estaban bien calibradas; más bajo es mejor.</p></div>
+</section>
+<h2>Últimos partidos</h2>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Partido</th><th scope="col">Resultado</th>
+    <th scope="col">Local</th><th scope="col">Empate</th><th scope="col">Visitante</th><th scope="col">¿Acertó?</th></tr></thead>
+  <tbody>
+    {% for p in h.ultimos %}
+    <tr><td>{{ p.fecha | fecha }}</td><th scope="row">{{ p.local | es }} – {{ p.visitante | es }}<br><small>{{ p.torneo }}</small></th>
+      <td>{{ p.goles_local }}-{{ p.goles_visitante }}</td>
+      <td>{{ p.prediccion.p_w | pct(0) }}</td><td>{{ p.prediccion.p_d | pct(0) }}</td><td>{{ p.prediccion.p_l | pct(0) }}</td>
+      <td>{% if p.acierto %}<span class="si">Sí</span>{% else %}<span class="no">No</span>{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Cómo funciona{% endblock %}
+{% block contenido %}
+<h1>Cómo funciona</h1>
+<p class="bajada">Cuatro capas que se suman. Cada una se valida contra partidos que el modelo no vio: si una capa no
+  mejora a la anterior fuera de muestra, no se usa.</p>
+
+<section class="capas">
+  <article class="tarjeta"><h2>1. Elo</h2>
+    <p>Cada selección tiene un rating que sube cuando gana y baja cuando pierde, según lo esperado. La diferencia de
+      rating da la probabilidad de ganar; el empate se calibra aparte (modelo de Davidson).</p></article>
+  <article class="tarjeta"><h2>2. Dixon-Coles</h2>
+    <p>Un modelo de goles: cada selección tiene un ataque y una defensa, con más peso a los partidos recientes.
+      Da los goles esperados y la probabilidad de cada marcador. Si hay pocos partidos, se apoya en el Elo.</p></article>
+  <article class="tarjeta"><h2>3. Factores</h2>
+    <p>Forma reciente, enfrentamientos previos y días de descanso ajustan la probabilidad. Cuánto pesa cada uno se
+      calibra con datos: hoy solo los enfrentamientos previos mueven la aguja; forma y descanso casi no aportan.</p></article>
+  <article class="tarjeta"><h2>4. Monte Carlo</h2>
+    <p>Para un torneo, se juega {{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} veces entero: grupos,
+      mejores terceros, llave, alargue y penales. La probabilidad de salir campeón es la proporción de veces que pasó.</p></article>
+</section>
+
+<h2>¿Qué tan bien anda?</h2>
+<p>Modelo congelado el {{ snapshot.datos_hasta_retro | fecha }} y evaluado en los {{ backtest.n_partidos }} partidos
+  de selecciones que se jugaron después, que no vio.</p>
+<div class="tabla-scroll">
+<table>
+  <caption>Backtest fuera de muestra (más bajo es mejor en Brier y log-loss)</caption>
+  <thead><tr><th scope="col">Modelo</th><th scope="col">Aciertos</th><th scope="col">Brier</th><th scope="col">Log-loss</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Al azar (⅓ cada resultado)</th><td>—</td><td>{{ uniforme.brier | num(3) }}</td><td>{{ uniforme.log_loss | num(3) }}</td></tr>
+    {% for nombre, m in filas %}
+    <tr><th scope="row">{{ nombre }}</th><td>{{ m.accuracy | pct }}</td><td>{{ m.brier | num(3) }}</td><td>{{ m.log_loss | num(3) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Límites</h2>
+<ul>
+  <li>No sabe de lesiones, convocatorias ni cambios de técnico: solo ve resultados.</li>
+  <li>Los amistosos cuentan igual que los partidos oficiales en el Elo, aunque muchos se juegan con suplentes.</li>
+  <li>Los desempates de grupo usan puntos, diferencia de gol y goles; no modela fair play.</li>
+  <li>Las probabilidades no son certezas: un 60 % falla 4 de cada 10 veces.</li>
+</ul>
+
+<h2>Datos y código</h2>
+<p>Resultados históricos de <a href="{{ url_fuente }}" rel="noopener">{{ fuente }}</a>, desde 1872.
+  Modelo actual con datos hasta el {{ snapshot.datos_hasta_actual | fecha }}.
+  {% if url_repo %}El código está en <a href="{{ url_repo }}" rel="noopener">GitHub</a>.{% endif %}</p>
+<p><strong>No es consejo de apuestas.</strong> Es un proyecto personal para aprender y mostrar modelos de datos.</p>
+{% endblock %}
