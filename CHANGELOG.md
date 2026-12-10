@@ -1,5 +1,21 @@
 # Changelog
 
+## RF-010/011/012 — Monte Carlo de torneo (2026-12-10)
+
+### Añadido
+- Torneo en YAML (`data/torneos/mundial_2026.yaml`) con `cargar_torneo` (Pydantic) y
+  `DefinicionTorneo` (coherencia de grupos y llave).
+- `ordenar_por_criterios` y `ClassificationEngine` (ADR-004) con la misma lógica de desempate.
+- Simulador vectorizado: partido de grupo en dos pasos (G/E/P del pipeline, marcador
+  Dixon-Coles condicionado), mejores terceros, llave con alargue y penales, anfitrión local.
+  Ver [ADR-009](docs/F2_adr/ADR-009-montecarlo-vectorizado-llave-terceros.md).
+- CLI: `simular torneo` con `--nivel`, `--n`, `--seed`, `--ordenar-por` y `--salida`; avisa
+  si los artefactos son posteriores al inicio del torneo.
+
+### Métricas (Mundial 2026, corte 2026-06-11, 100.000 simulaciones)
+- ~1,5 s por corrida. España (campeona real) 2ª favorita en los tres niveles; la final real
+  España–Argentina fue la más probable en los tres.
+
 ## RF-005/006/007/009 — Capa 2: forma, H2H, descanso e integrador (2026-12-10)
 
 ### Añadido

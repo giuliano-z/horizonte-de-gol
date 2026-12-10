@@ -67,3 +67,17 @@ class Capa1Predictor:
         """P(W)/P(D)/P(L) agregados de la matriz (RF-004b)."""
         p_w, p_d, p_l = agregar_wdl(self.matriz_goles(contexto).matriz)
         return PrediccionWDL(p_w=p_w, p_d=p_d, p_l=p_l)
+
+
+def wdl_tiempo_extra(
+    parametros: ParametrosCapa1, contexto: ContextoPrediccion, fraccion: float
+) -> tuple[float, float, float]:
+    """P(G)/P(E)/P(P) de un tramo de partido que dura `fraccion` de 90 minutos.
+
+    Escala las tasas de gol (alargue de 30 minutos: fraccion = 1/3). Lo usa el
+    Monte Carlo para las llaves (ADR-009).
+    """
+    if not 0.0 < fraccion <= 1.0:
+        raise ValueError(f"fraccion debe estar en (0, 1], recibido {fraccion!r}")
+    lam, mu = goles_esperados(parametros, contexto)
+    return agregar_wdl(matriz_marcadores(lam * fraccion, mu * fraccion, parametros.rho))

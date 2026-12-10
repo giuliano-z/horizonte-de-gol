@@ -69,7 +69,9 @@ class CriterioClasificacion:
                 f"Criterios de desempate inválidos: {invalidos}. "
                 f"Permitidos: {self.CRITERIOS_VALIDOS}"
             )
-        if self.mejores_terceros > 0 and "sorteo" not in self.criterios_desempate:
+        if self.mejores_terceros > 0 and (
+            not self.criterios_desempate or self.criterios_desempate[-1] != "sorteo"
+        ):
             raise ValueError(
                 "Si mejores_terceros > 0, 'sorteo' debe ser el último "
                 "criterio de desempate para garantizar determinismo."

@@ -1,6 +1,6 @@
 # ADR-004: Módulo de Selección de Clasificados con Mejores Terceros
 
-**Estado:** Aceptado
+**Estado:** Aceptado · enmendado por [ADR-009](ADR-009-montecarlo-vectorizado-llave-terceros.md) (el simulador comparte la función de orden en vez de recibir el engine inyectado)
 **Fecha:** 2026-06-16
 **Autor:** Giuliano Zulatto
 **Relacionado con:** RF-010 (v1.1), RNF-003, RNF-005

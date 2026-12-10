@@ -26,9 +26,21 @@ from horizonte_de_gol.domain.entities.posicion_grupo import (
     ResultadoClasificacion,
 )
 from horizonte_de_gol.domain.entities.prediccion import MatrizGoles, PrediccionWDL
-from horizonte_de_gol.domain.entities.resultado_simulacion import ProbabilidadesEquipo
+from horizonte_de_gol.domain.entities.resultado_simulacion import (
+    COLUMNAS_RESUMEN,
+    FinalProbable,
+    ProbabilidadesEquipo,
+    ResultadoTorneo,
+)
+from horizonte_de_gol.domain.entities.torneo import (
+    RONDAS,
+    CruceEliminatorio,
+    DefinicionTorneo,
+)
 
 __all__ = [
+    "COLUMNAS_RESUMEN",
+    "RONDAS",
     "ArtefactosModelo",
     "ConfiguracionCapa0",
     "ConfiguracionCapa1",
@@ -37,10 +49,13 @@ __all__ = [
     "ContextoPrediccion",
     "ContribucionFactor",
     "CriterioClasificacion",
+    "CruceEliminatorio",
+    "DefinicionTorneo",
     "DeltaLogit",
     "DiagnosticoCapa2",
     "DiagnosticoDixonColes",
     "Equipo",
+    "FinalProbable",
     "MatrizGoles",
     "ParametrosCapa0",
     "ParametrosCapa1",
@@ -52,5 +67,6 @@ __all__ = [
     "ProbabilidadesEquipo",
     "ResultadoCalibracionD",
     "ResultadoClasificacion",
+    "ResultadoTorneo",
     "TipoSede",
 ]

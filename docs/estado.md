@@ -34,10 +34,16 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   Fuera de muestra mejora a la Capa 0 (log-loss 0,861 contra 0,871).
 - ✅ RF-005/006/007/009 Capa 2 (ADR-008): forma, H2H y descanso con coeficientes calibrados
   fuera de muestra. H2H = 0,33; forma y descanso ~0. Fuera de muestra: 0,861 → 0,856.
+- ✅ RF-010/011/012 Monte Carlo (ADR-009, enmienda ADR-004): torneo en YAML
+  ([Mundial 2026](../data/torneos/mundial_2026.yaml)), grupos + mejores terceros + llave,
+  vectorizado (100.000 simulaciones en ~1,5 s). Retro del Mundial 2026 con corte 2026-06-11:
+  España 2ª favorita (10,1 % en nivel 2) y España–Argentina fue la final más probable en los
+  tres niveles.
 
 ## Próximo paso inmediato
-ADR-004 (ClassificationEngine) + RF-010/011/012: Monte Carlo del Mundial 2026 (grupos, mejores
-terceros, llaves) con el YAML del torneo.
+RF-013 (comando de pipeline completo para un fixture) y RF-014 (backtesting por capas).
+Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
+enfrentamiento directo ni fair play (ADR-009).
 
 ## Backlog (priorizado)
 1. [x] RF-002: PrediccionElo (cierre)
@@ -45,8 +51,8 @@ terceros, llaves) con el YAML del torneo.
 3. [x] RF-004: PrediccionDixonColes (matriz de goles)
 4. [x] RF-005/006/007: factores Capa 2 (forma, H2H, descanso)
 5. [x] RF-009: integrador (suma de logits + softmax + desglose)
-6. [ ] ADR-004 impl: ClassificationEngine
-7. [ ] RF-010/011/012: Monte Carlo (grupos, llaves, resumen)
+6. [x] ADR-004 impl: ClassificationEngine
+7. [x] RF-010/011/012: Monte Carlo (grupos, llaves, resumen)
 8. [ ] RF-013: CLI pipeline completo
 9. [ ] RF-014: backtesting por capas
 10. [ ] SRS v1.2 + web pública
@@ -57,4 +63,5 @@ Liga Argentina.
 
 ## Última sesión
 2026-12-10 — Se cerró el propósito y el alcance con Giuliano. Base GZSM y CI mergeadas,
-RF-002 cerrado, RF-003/004 (Dixon-Coles) y RF-005..009 (Capa 2) implementados.
+RF-002 cerrado, RF-003/004 (Dixon-Coles), RF-005..009 (Capa 2) y RF-010..012 (Monte Carlo)
+implementados.

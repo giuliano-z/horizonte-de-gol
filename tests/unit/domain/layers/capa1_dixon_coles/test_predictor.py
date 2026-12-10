@@ -18,6 +18,7 @@ from horizonte_de_gol.domain.interfaces import CapaPredictiva
 from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import (
     Capa1Predictor,
     goles_esperados,
+    wdl_tiempo_extra,
 )
 
 
@@ -153,3 +154,25 @@ class TestParametrosCapa1:
     def test_equipos_inmutables(self) -> None:
         with pytest.raises(TypeError):
             _PARAMS.equipos[Equipo("Z")] = _eq(0, 0)  # type: ignore[index]
+
+
+class TestTiempoExtra:
+    """wdl_tiempo_extra (ADR-009): alargue con tasas escaladas."""
+
+    def test_fraccion_uno_es_el_partido_completo(self) -> None:
+        p = Capa1Predictor(_PARAMS).predecir(_ctx("A", "B"))
+        assert wdl_tiempo_extra(_PARAMS, _ctx("A", "B"), 1.0) == pytest.approx(
+            (p.p_w, p.p_d, p.p_l)
+        )
+
+    def test_alargue_tiene_mas_empates(self) -> None:
+        _, d_90, _ = wdl_tiempo_extra(_PARAMS, _ctx("A", "B"), 1.0)
+        w, d_30, p_l = wdl_tiempo_extra(_PARAMS, _ctx("A", "B"), 1 / 3)
+        assert d_30 > d_90
+        assert w > p_l
+        assert w + d_30 + p_l == pytest.approx(1.0)
+
+    @pytest.mark.parametrize("fraccion", [0.0, -0.1, 1.5])
+    def test_fraccion_invalida(self, fraccion: float) -> None:
+        with pytest.raises(ValueError, match="fraccion"):
+            wdl_tiempo_extra(_PARAMS, _ctx("A", "B"), fraccion)
