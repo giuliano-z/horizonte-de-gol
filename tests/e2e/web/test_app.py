@@ -1,11 +1,14 @@
 """Paginas de la web (RF-015 a RF-019) y seguridad de punta a punta (RNF-011, RNF-013)."""
 
 import re
+from urllib.parse import quote
 
 import pytest
 from starlette.testclient import TestClient
 
 from horizonte_de_gol.domain.entities import Equipo
+from horizonte_de_gol.web.app import _pct
+from horizonte_de_gol.web.nombres import nombre_es
 from horizonte_de_gol.web.snapshot import SnapshotWeb
 
 PAGINAS = [
@@ -149,3 +152,45 @@ def test_salud_y_estaticos(cliente: TestClient) -> None:
     css = cliente.get("/estaticos/estilo.css")
     assert css.status_code == 200
     assert css.headers["cache-control"] == "public, max-age=86400"
+
+
+@pytest.mark.parametrize("fuente", ["newsreader", "figtree", "chivo-mono"])
+def test_tipografias_autoalojadas(cliente: TestClient, fuente: str) -> None:
+    """RNF-013: las fuentes salen del propio sitio (la CSP no permite otro origen)."""
+    css = cliente.get("/estaticos/estilo.css").text
+    assert f'url("fuentes/{fuente}-latin.woff2")' in css
+    r = cliente.get(f"/estaticos/fuentes/{fuente}-latin.woff2")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "font/woff2"
+    assert r.content[:4] == b"wOF2"
+    assert r.headers["cache-control"] == "public, max-age=86400"
+
+
+def test_licencia_de_las_tipografias_publicada(cliente: TestClient) -> None:
+    """Las tres tipografías son SIL OFL 1.1: la licencia viaja con los archivos."""
+    r = cliente.get("/estaticos/fuentes/LICENCIAS.txt")
+    assert r.status_code == 200
+    assert "SIL OPEN FONT LICENSE Version 1.1" in r.text
+    for autor in ("Newsreader", "Figtree", "Chivo"):
+        assert f"The {autor} Project Authors" in r.text
+
+
+def test_inicio_muestra_a_los_dos_primeros_del_ranking(
+    cliente: TestClient, snapshot: SnapshotWeb
+) -> None:
+    """La vitrina del inicio es el partido entre el 1.º y el 2.º del ranking, en cancha neutral."""
+    primero, segundo = snapshot.ranking[0].equipo, snapshot.ranking[1].equipo
+    vista = snapshot.predecir(primero, segundo, "neutral")
+    texto = cliente.get("/").text
+    assert "Los dos primeros del ranking" in texto
+    assert f"{nombre_es(primero)} vs {nombre_es(segundo)}" in texto
+    etiqueta = (
+        f'aria-label="{nombre_es(primero)} {_pct(vista.final.gana_a)}, '
+        f'empate {_pct(vista.final.empate)}, {nombre_es(segundo)} {_pct(vista.final.gana_b)}"'
+    )
+    assert etiqueta in texto
+    enlace = (
+        f"/partido?a={quote(primero, safe='/')}&amp;b={quote(segundo, safe='/')}&amp;sede=neutral"
+    )
+    assert enlace in texto
+    assert cliente.get(enlace.replace("&amp;", "&")).status_code == 200

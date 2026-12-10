@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Ranking{% endblock %}
 {% block contenido %}
-<h1>Ranking Elo</h1>
+<p class="eti">Ranking</p>
+<h1>Ranking <span class="dos">Elo</span></h1>
 <p class="bajada">Selecciones que jugaron en los últimos {{ anios_activa }} años. Goles a favor y en contra: lo que
   el modelo Dixon-Coles espera contra un rival promedio, en cancha neutral.</p>
 <form class="form-filtro" action="/ranking" method="get" role="search">
@@ -10,7 +11,7 @@
   {% if q %}<a href="/ranking">Ver todas</a>{% endif %}
 </form>
 <div class="tabla-scroll">
-<table>
+<table class="dos-izq">
   <caption>Datos hasta el {{ snapshot.datos_hasta_actual | fecha }}</caption>
   <thead><tr><th scope="col">#</th><th scope="col">Selección</th><th scope="col">Elo</th>
     <th scope="col">Goles a favor</th><th scope="col">Goles en contra</th><th scope="col">Partidos</th></tr></thead>

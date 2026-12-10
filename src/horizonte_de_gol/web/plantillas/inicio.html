@@ -1,49 +1,64 @@
 {% extends "base.html" %}
+{% from "_macros.html" import barra %}
 {% block titulo %}Predicciones de selecciones{% endblock %}
 {% block contenido %}
 {% set ev = retro.evaluacion %}
 <section class="portada">
-  <h1>¿Quién gana? Probabilidades, no corazonadas.</h1>
-  <p class="bajada">Un modelo de datos para partidos de selecciones: ratings Elo, goles con
-    Dixon-Coles, forma y enfrentamientos previos, y miles de torneos simulados con Monte Carlo.
-    Con el historial de aciertos a la vista, también cuando falla.</p>
-  <form class="form-rapido" action="/partido" method="get">
-    <label>Selección
-      <select name="a" required>
-        {% for e in snapshot.activas %}<option value="{{ e }}"{% if e == "Argentina" %} selected{% endif %}>{{ e | es }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>Rival
-      <select name="b" required>
-        {% for e in snapshot.activas %}<option value="{{ e }}"{% if e == "Brazil" %} selected{% endif %}>{{ e | es }}</option>{% endfor %}
-      </select>
-    </label>
-    <input type="hidden" name="sede" value="neutral">
-    <button type="submit">Ver predicción</button>
-  </form>
+  <div>
+    <p class="eti">Selecciones · Elo · Dixon-Coles · Monte Carlo</p>
+    <h1>¿Quién gana? <span class="dos">Probabilidades, no corazonadas.</span></h1>
+    <p class="bajada">Un modelo de datos para partidos de selecciones: ratings Elo, goles con
+      Dixon-Coles, forma y enfrentamientos previos, y miles de torneos simulados con Monte Carlo.
+      Con el historial de aciertos a la vista, también cuando falla.</p>
+    <form class="form-rapido" action="/partido" method="get">
+      <label>Selección
+        <select name="a" required>
+          {% for e in snapshot.activas %}<option value="{{ e }}"{% if e == "Argentina" %} selected{% endif %}>{{ e | es }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Rival
+        <select name="b" required>
+          {% for e in snapshot.activas %}<option value="{{ e }}"{% if e == "Brazil" %} selected{% endif %}>{{ e | es }}</option>{% endfor %}
+        </select>
+      </label>
+      <input type="hidden" name="sede" value="neutral">
+      <button type="submit">Ver predicción</button>
+    </form>
+  </div>
+  {% if destacado %}
+  <aside class="vitrina" aria-labelledby="vitrina-titulo">
+    <p class="eti">Los dos primeros del ranking</p>
+    <h2 id="vitrina-titulo">{{ destacado.a | es }} vs {{ destacado.b | es }}</h2>
+    <p class="nota">En cancha neutral, con datos hasta el {{ destacado.datos_hasta | fecha }}.</p>
+    {{ barra(destacado.final.gana_a, destacado.final.empate, destacado.final.gana_b, destacado.a | es, destacado.b | es) }}
+    <a href="/partido?a={{ destacado.a | urlencode }}&amp;b={{ destacado.b | urlencode }}&amp;sede=neutral">Ver el detalle</a>
+  </aside>
+  {% endif %}
 </section>
 
-<section class="grilla">
-  <article class="tarjeta destacada">
-    <h2>¿Lo vio venir? Mundial 2026</h2>
+<section class="cols" aria-label="Secciones destacadas">
+  <article class="col">
+    <p class="eti">Retro · Mundial 2026</p>
+    <h2 class="col-t">¿Lo vio venir?</h2>
     <p>Con datos hasta el día del partido inaugural, el modelo le daba a
       {{ snapshot.real.campeon.nombre | es }} un <strong>{{ ev.p_campeon_real | pct }}</strong>
       de salir campeón: la {{ ev.puesto_campeon_real }}ª favorita.
       {% if ev.puesto_final_real == 1 %}Y la final que se jugó era la más probable.{% endif %}</p>
-    <a class="boton" href="/torneos/mundial-2026">Ver la retro completa</a>
+    <a class="lk" href="/torneos/mundial-2026">Ver la retro completa <span aria-hidden="true">→</span></a>
   </article>
-  <article class="tarjeta">
-    <h2>Aciertos fuera de muestra</h2>
-    <p>Desde el {{ snapshot.historial.desde | fecha }}, sin ver los resultados:
-      <strong>{{ snapshot.historial.aciertos }} de {{ snapshot.historial.n_partidos }}</strong>
-      partidos con el resultado más probable.</p>
-    <a class="boton secundario" href="/aciertos">Ver partido por partido</a>
+  <article class="col">
+    <p class="eti">Fuera de muestra</p>
+    <h2 class="col-t">{{ snapshot.historial.aciertos }} de {{ snapshot.historial.n_partidos }} aciertos</h2>
+    <p>Desde el {{ snapshot.historial.desde | fecha }}, sin ver los resultados: partidos en los que el
+      resultado más probable fue el que pasó.</p>
+    <a class="lk" href="/aciertos">Ver partido por partido <span aria-hidden="true">→</span></a>
   </article>
-  <article class="tarjeta">
-    <h2>Ranking</h2>
-    <p>Las {{ snapshot.ranking | length }} selecciones que jugaron en los últimos {{ anios_activa }} años,
-      ordenadas por Elo.</p>
-    <a class="boton secundario" href="/ranking">Ver el ranking</a>
+  <article class="col">
+    <p class="eti">Ranking Elo</p>
+    <h2 class="col-t">{{ snapshot.ranking | length }} selecciones</h2>
+    <p>Las que jugaron en los últimos {{ anios_activa }} años, ordenadas por Elo, con los goles que el
+      modelo espera de cada una.</p>
+    <a class="lk" href="/ranking">Ver el ranking <span aria-hidden="true">→</span></a>
   </article>
 </section>
 {% endblock %}

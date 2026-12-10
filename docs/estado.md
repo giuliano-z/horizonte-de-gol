@@ -46,6 +46,8 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
 - ✅ Web pública (SRS v1.2, ADR-011): FastAPI + HTML del servidor, sin JS ni base de datos,
   modelo actual + retro en memoria, CSP estricta y límite de tasa. Arranca en ~5 s; páginas
   en <10 ms. Capa `aplicacion/` compartida con la CLI. Spec: [RF-015..019](specs/RF-015-019-web.md).
+- ✅ Estética de la web (ADR-012): lenguaje visual de Zelwex sin sus signos de marca, fuentes
+  autoalojadas (OFL), vitrina con los dos primeros del ranking en el inicio.
 
 ## Próximo paso inmediato
 Web lista para revisar (RF-015, 016, 017, 019 y el historial de RF-018; Dockerfile y job de CI
@@ -68,6 +70,7 @@ enfrentamiento directo ni fair play (ADR-009).
 11. [x] Web: RF-015, 016, 017, 019 y historial de aciertos (FastAPI)
 12. [ ] Web: RF-018 próximos partidos (falta decidir la fuente del fixture)
 13. [x] Dockerfile, README y job de CI de la imagen
+13b. [x] Estética de la web con el lenguaje visual de Zelwex (ADR-012)
 14. [ ] Deploy en Railway (solo con OK de Giuliano)
 
 ## Ideas para después (no ahora)

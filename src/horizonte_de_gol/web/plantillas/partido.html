@@ -3,7 +3,8 @@
 {% block titulo %}{% if vista %}{{ vista.a | es }} vs {{ vista.b | es }}{% else %}Partido{% endif %}{% endblock %}
 {% block descripcion %}{% if vista %}{{ vista.a | es }} {{ vista.final.gana_a | pct }}, empate {{ vista.final.empate | pct }}, {{ vista.b | es }} {{ vista.final.gana_b | pct }}.{% else %}Elegí dos selecciones y mirá las probabilidades.{% endif %}{% endblock %}
 {% block contenido %}
-<h1>Partido</h1>
+<p class="eti">Predicción de un partido</p>
+<h1>Elegí dos selecciones. <span class="dos">El modelo hace el resto.</span></h1>
 <form class="form-partido" action="/partido" method="get">
   <label>Selección A
     <select name="a" required>

@@ -3,7 +3,8 @@
 {% block descripcion %}El modelo le daba a {{ snapshot.real.campeon.nombre | es }} un {{ retro.evaluacion.p_campeon_real | pct }} de salir campeón antes de empezar el Mundial.{% endblock %}
 {% block contenido %}
 {% set ev = retro.evaluacion %}
-<h1>{{ snapshot.torneo_nombre }}: ¿lo vio venir?</h1>
+<p class="eti">Retro · {{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} simulaciones</p>
+<h1>{{ snapshot.torneo_nombre }}: <span class="dos">¿lo vio venir?</span></h1>
 <p class="bajada">{{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} simulaciones (semilla {{ snapshot.seed }})
   con datos hasta el {{ snapshot.datos_hasta_retro | fecha }}, el día del partido inaugural. Nada de lo que pasó en el
   torneo entró al modelo.</p>
