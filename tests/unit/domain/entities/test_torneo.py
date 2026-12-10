@@ -40,6 +40,7 @@ def _torneo(**cambios: object) -> DefinicionTorneo:
     grupos = _grupos()
     base = DefinicionTorneo(
         nombre="T",
+        competicion="Copa T",
         fecha_inicio=date(2026, 6, 11),
         grupos=grupos,
         partidos_grupo=_partidos(grupos),
@@ -68,6 +69,7 @@ def test_torneo_valido() -> None:
         ),
         ({"partidos_grupo": _partidos(_grupos())[:-1]}, "se esperaban 3"),
         ({"criterios_grupo": ("puntos", "goles")}, "invalido"),
+        ({"competicion": " "}, "competicion"),
         ({"criterios_grupo": ("puntos",)}, "sorteo"),
         ({"criterios_grupo": ("sorteo", "puntos")}, "ultimo"),
         ({"llave": ()}, "sin llave|no tiene llave"),

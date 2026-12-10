@@ -260,7 +260,8 @@ para que no se interprete como un gap de la estrategia de testing.
 - La semántica exacta de "0+1+2+3" en RF-014 (¿corre Monte Carlo por partido
   del test set, o solo evalúa P_final?) queda abierta — se resuelve al
   implementar `backtesting/evaluador.py` en F3, sin bloquear esta decisión
-  estructural (Axioma 3: diferir).
+  estructural (Axioma 3: diferir). **Resuelto en
+  [ADR-010](ADR-010-backtesting-partidos-y-torneo.md):** 0+1+2+3 se evalúa a nivel torneo.
 - Registro explícito vía `__init__.py` agrega un paso manual (1 línea) al
   crear un factor nuevo — aceptado a cambio de explicitud.
 

@@ -34,7 +34,11 @@ class CruceEliminatorio:
 
 @dataclass(frozen=True)
 class DefinicionTorneo:
+    """Un torneo de grupos + llave. `competicion` es su nombre en el dataset historico
+    (por ejemplo "FIFA World Cup"), para cruzarlo con lo que paso (RF-014)."""
+
     nombre: str
+    competicion: str
     fecha_inicio: date
     grupos: dict[str, tuple[Equipo, ...]]
     partidos_grupo: tuple[Partido, ...]
@@ -43,6 +47,8 @@ class DefinicionTorneo:
     llave: tuple[CruceEliminatorio, ...]
 
     def __post_init__(self) -> None:
+        if not self.nombre.strip() or not self.competicion.strip():
+            raise ValueError("El torneo necesita nombre y competicion.")
         self._validar_grupos()
         self._validar_llave()
 

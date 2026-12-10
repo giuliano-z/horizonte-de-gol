@@ -1,5 +1,6 @@
 """Carga y validacion de datasets historicos. RF-001, RNF-009."""
 
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -12,6 +13,9 @@ COLUMNAS_REQUERIDAS = [
     "goles_visitante",
     "tipo_sede",
 ]
+
+COLUMNA_TORNEO = "torneo"
+"""Competicion del partido ("Friendly", "FIFA World Cup"...). Va despues de las requeridas."""
 
 # Columnas esperadas en el CSV de Kaggle (formato internacional)
 _COLUMNAS_KAGGLE = [
@@ -121,8 +125,10 @@ def cargar_historico(path: Path, incluir_sin_resultado: bool = False) -> pd.Data
     df["goles_local"] = df["home_score"].astype(float)
     df["goles_visitante"] = df["away_score"].astype(float)
 
-    # --- Seleccionar solo las columnas requeridas ---
-    resultado = df[COLUMNAS_REQUERIDAS].copy()
+    df[COLUMNA_TORNEO] = df["tournament"].fillna("").astype(str)
+
+    # --- Seleccionar las columnas requeridas y la competicion ---
+    resultado = df[[*COLUMNAS_REQUERIDAS, COLUMNA_TORNEO]].copy()
 
     # --- Ordenar cronologicamente (stable sort) ---
     resultado = resultado.sort_values("fecha", kind="stable", ignore_index=True)
@@ -158,3 +164,26 @@ def cargar_partidos_jugados(path: Path) -> pd.DataFrame:
     jugados["goles_local"] = jugados["goles_local"].astype(int)
     jugados["goles_visitante"] = jugados["goles_visitante"].astype(int)
     return jugados.reset_index(drop=True)
+
+
+def cargar_definiciones_por_penales(path: Path) -> dict[tuple[date, str, str], str]:
+    """(fecha, local, visitante) -> ganador de la tanda de penales (shootouts.csv, ADR-005).
+
+    Raises:
+        FileNotFoundError: si no existe el archivo.
+        ValueError: si faltan columnas o hay ganadores vacios.
+    """
+    if not path.exists():
+        raise FileNotFoundError(f"Archivo no encontrado: {path}")
+    df = pd.read_csv(path)
+    faltantes = {"date", "home_team", "away_team", "winner"} - set(df.columns)
+    if faltantes:
+        raise ValueError(f"Columnas faltantes en {path}: {sorted(faltantes)}")
+    if df["winner"].isnull().any():
+        raise ValueError(f"{path} tiene tandas de penales sin ganador.")
+    return {
+        (date.fromisoformat(str(f)), str(local), str(visitante)): str(ganador)
+        for f, local, visitante, ganador in df[
+            ["date", "home_team", "away_team", "winner"]
+        ].itertuples(index=False, name=None)
+    }

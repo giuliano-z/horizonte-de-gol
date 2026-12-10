@@ -1,5 +1,21 @@
 # Changelog
 
+## RF-013/014 — Pipeline completo y backtesting por capas (2026-12-10)
+
+### Añadido
+- `pipeline correr <torneo.yaml>`: cada partido de grupo con P, goles esperados, marcador
+  más probable y desglose, más el resumen Monte Carlo.
+- `backtest partidos`: accuracy, Brier y log-loss por nivel sobre el mismo test set, con la
+  referencia uniforme y aviso de fuga de datos.
+- `backtest torneo`: el Monte Carlo de un torneo jugado contra la llave real (con penales).
+  Ver [ADR-010](docs/F2_adr/ADR-010-backtesting-partidos-y-torneo.md).
+- `elo calcular` guarda `datos_hasta`; el dataset conserva la columna `torneo`; el YAML del
+  torneo declara su `competicion`.
+
+### Métricas (artefactos con corte 2026-06-11)
+- 649 partidos desde el corte, log-loss: uniforme 1,099 · 0 0,871 · 0+1 0,861 · 0+1+2 0,856.
+- Mundial 2026 (104 partidos): 0,851 · 0,851 · 0,818; accuracy 0+1+2 = 66,3 %.
+
 ## RF-010/011/012 — Monte Carlo de torneo (2026-12-10)
 
 ### Añadido

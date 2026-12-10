@@ -1,10 +1,12 @@
 """Tests unitarios del cargador de historico (RF-001)."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from horizonte_de_gol.infrastructure.data_loaders.historico import (
+    cargar_definiciones_por_penales,
     cargar_historico,
     cargar_partidos_jugados,
 )
@@ -50,7 +52,9 @@ class TestCargadorHistorico:
             "goles_local",
             "goles_visitante",
             "tipo_sede",
+            "torneo",
         ]
+        assert df["torneo"].iloc[2] == "Copa America"
         assert df["fecha"].dtype == "object"  # datetime.date
         assert df["tipo_sede"].iloc[0] == "local"
         assert df["tipo_sede"].iloc[1] == "neutral"
@@ -146,3 +150,26 @@ class TestCargarPartidosJugados:
         )
         with pytest.raises(ValueError, match="Uruguay vs Paraguay"):
             cargar_partidos_jugados(csv_path)
+
+
+class TestDefinicionesPorPenales:
+    """shootouts.csv (ADR-005) para saber quien paso un cruce empatado (RF-014)."""
+
+    def test_carga_el_archivo_real(self) -> None:
+        penales = cargar_definiciones_por_penales(Path("data/raw/shootouts.csv"))
+        assert penales[(date(2026, 7, 3), "Australia", "Egypt")] == "Egypt"
+
+    @pytest.mark.parametrize(
+        ("contenido", "mensaje"),
+        [
+            ("date,home_team,away_team\n2026-01-01,A,B\n", "Columnas faltantes"),
+            ("date,home_team,away_team,winner\n2026-01-01,A,B,\n", "sin ganador"),
+        ],
+    )
+    def test_archivo_invalido(self, tmp_path: Path, contenido: str, mensaje: str) -> None:
+        ruta = tmp_path / "penales.csv"
+        ruta.write_text(contenido, encoding="utf-8")
+        with pytest.raises(ValueError, match=mensaje):
+            cargar_definiciones_por_penales(ruta)
+        with pytest.raises(FileNotFoundError):
+            cargar_definiciones_por_penales(tmp_path / "no.csv")

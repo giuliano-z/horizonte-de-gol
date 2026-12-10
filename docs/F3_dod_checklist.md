@@ -42,3 +42,11 @@ Un RF está hecho solo cuando todo esto está tildado en su PR.
 - [x] Invariantes: P(campeón) suma 1, rondas no crecientes, mismo seed → mismo resultado.
 - [x] 100.000 simulaciones del Mundial en ~1,5 s (RNF: < 5 min).
 - [x] Torneo incoherente, `tarjetas` sin datos o Dixon-Coles faltante → error explícito.
+
+## RF-013/014 (2026-12-10)
+- [x] Spec [RF-013/014](specs/RF-013-014-pipeline-backtest.md) y [ADR-010](F2_adr/ADR-010-backtesting-partidos-y-torneo.md) (cierra la deuda de ADR-002).
+- [x] Métricas con valores calculados a mano y piso para log(0).
+- [x] Todos los niveles sobre el mismo test set, con referencia uniforme.
+- [x] Aviso de fuga con la fecha de corte de cada artefacto (incluido Elo).
+- [x] Llave real del Mundial 2026 reconstruida del dataset (penales y tercer puesto).
+- [x] Aviso de P(campeón) = 0 exacta.

@@ -1,5 +1,6 @@
 """Tests de integración para RF-001 (pipeline Elo completo)."""
 
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -38,7 +39,7 @@ class TestPipelineElo:
         salida = tmp_path / "ratings.json"
         config = ConfiguracionCapa0()
         estimados = EstimadorElo(config=config).estimar(df_jugados)
-        guardar_ratings(salida, estimados, d_calibrado=None)
+        guardar_ratings(salida, estimados, d_calibrado=None, datos_hasta=date(2026, 6, 11))
 
         ratings, d = cargar_ratings(salida)
         assert d is None, "Un artefacto recien calculado no tiene d calibrado"

@@ -3,6 +3,7 @@
 import json
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import typer
@@ -48,13 +49,17 @@ def calcular(
     cfg = cargar_configuracion(config).capa0
     df = cargar_partidos_jugados(historico)
     if fecha_corte is not None:
-        df = df[df["fecha"] < parsear_fecha(fecha_corte, "--fecha-corte")]
+        corte = parsear_fecha(fecha_corte, "--fecha-corte")
+        df = df[df["fecha"] < corte]
+        datos_hasta = corte
+    else:
+        datos_hasta = df["fecha"].max() + timedelta(days=1) if len(df) else date.min
     typer.echo(f"Partidos jugados a procesar: {len(df)}")
 
     t0 = time.perf_counter()
     ratings = EstimadorElo(cfg).estimar(df)
     dt = time.perf_counter() - t0
-    guardar_ratings(salida, ratings, d_calibrado=None)
+    guardar_ratings(salida, ratings, d_calibrado=None, datos_hasta=datos_hasta)
 
     typer.echo(f"Equipos: {len(ratings)}")
     typer.echo("Top 10 (rating descendente):")

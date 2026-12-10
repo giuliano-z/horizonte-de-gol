@@ -33,7 +33,7 @@ class TestCalibracionE2E:
         # 1. RF-001: estimar y persistir sin d
         salida = tmp_path / "ratings.json"
         ratings = EstimadorElo(config).estimar(df)
-        guardar_ratings(salida, ratings, d_calibrado=None)
+        guardar_ratings(salida, ratings, d_calibrado=None, datos_hasta=date(2026, 6, 11))
         assert len(ratings) >= 200
 
         # N1: sin d calibrado no hay parametros para predecir

@@ -2,6 +2,7 @@
 # (cruces 73-88 de la FIFA; octavos en adelante, deducidos de los partidos jugados).
 # Spec: docs/specs/RF-010-012-montecarlo.md · ADR-009.
 nombre: Mundial 2026
+competicion: FIFA World Cup  # nombre en el dataset (ADR-005)
 fecha_inicio: 2026-06-11
 clasificacion:
   primeros: 12

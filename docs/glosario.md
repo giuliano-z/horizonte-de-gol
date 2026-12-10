@@ -32,5 +32,7 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 | **Cupo de tercero** | Lugar de la llave reservado a un mejor tercero de ciertos grupos; la asignación por combinación está en ADR-009. |
 | **P(elimina)** | Probabilidad de pasar un cruce: gana en 90 minutos, o empata y gana el alargue o los penales. |
 | **Simulación** | Una realización completa del torneo con resultados sorteados; el Monte Carlo repite N veces. |
+| **Referencia uniforme** | Predecir 1/3 a cada resultado (log-loss ln 3 ≈ 1,099): lo mínimo que un modelo tiene que superar. |
+| **Fuga de datos** | Que un artefacto haya visto datos del período que se evalúa; el backtest lo avisa. |
 | **Backtest** | Evaluar predicciones contra resultados reales de un período posterior a la fecha de corte. |
 | **Brier / Log-loss / Accuracy** | Métricas de calidad probabilística: error cuadrático, penalización logarítmica y tasa de acierto del resultado más probable. |

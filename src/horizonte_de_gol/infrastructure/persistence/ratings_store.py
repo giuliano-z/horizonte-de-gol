@@ -4,11 +4,13 @@ RF-001/002, ADR-003 S6, ADR-006. Formato:
 
     {
       "d_calibrado": 0.2873 | null,   # null hasta correr `elo calibrar`
+      "datos_hasta": "2026-06-11",    # primer dia NO usado (fecha de corte)
       "calibracion": {...} | null,    # metadata de ResultadoCalibracionD
       "ratings": {"Argentina": 2081.1, ...}
     }
 """
 
+from datetime import date
 from pathlib import Path
 
 from horizonte_de_gol.domain.entities import (
@@ -27,12 +29,19 @@ COMANDO_CALCULAR = "horizonte-de-gol elo calcular"
 COMANDO_CALIBRAR = "horizonte-de-gol elo calibrar --fecha-corte AAAA-MM-DD"
 
 
-def guardar_ratings(path: Path, ratings: dict[Equipo, float], d_calibrado: float | None) -> None:
-    """Persiste equipo->rating y d (None = todavia sin calibrar), de forma atomica."""
+def guardar_ratings(
+    path: Path, ratings: dict[Equipo, float], d_calibrado: float | None, *, datos_hasta: date
+) -> None:
+    """Persiste equipo->rating y d (None = todavia sin calibrar), de forma atomica.
+
+    `datos_hasta` es el primer dia que los ratings NO vieron: permite detectar fuga de
+    datos al predecir o simular algo anterior (RF-014).
+    """
     escribir_json_atomico(
         path,
         {
             "d_calibrado": d_calibrado,
+            "datos_hasta": datos_hasta.isoformat(),
             "calibracion": None,
             "ratings": {equipo.nombre: rating for equipo, rating in ratings.items()},
         },
@@ -92,3 +101,12 @@ def cargar_parametros_capa0(path: Path, config: ConfiguracionCapa0) -> Parametro
             f"{path} tiene valores invalidos ({e}). Regeneralo con: {COMANDO_CALCULAR} "
             f"y {COMANDO_CALIBRAR}"
         ) from e
+
+
+def cargar_datos_hasta(path: Path) -> date | None:
+    """Primer dia que los ratings no vieron; None si el artefacto es anterior a este campo."""
+    try:
+        valor = leer_json(path).get("datos_hasta")
+    except (OSError, ValueError) as e:
+        raise ArtefactoNoDisponibleError(f"No se pudo leer {path} ({e!r}).") from e
+    return date.fromisoformat(valor) if valor else None
