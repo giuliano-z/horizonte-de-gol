@@ -25,8 +25,10 @@ RUN uv sync --frozen --no-dev
 
 # Modelo actual: corte al dia siguiente del ultimo partido del dataset.
 # Modelo retro: corte el dia del partido inaugural del Mundial 2026.
+# El guardado atomico deja los JSON en 0600: el usuario de la app tiene que poder leerlos.
 RUN scripts/generar_artefactos.sh data/artifacts/actual "$(python scripts/corte_actual.py)" \
- && scripts/generar_artefactos.sh data/artifacts/retro 2026-06-11
+ && scripts/generar_artefactos.sh data/artifacts/retro 2026-06-11 \
+ && chmod -R a+rX data/artifacts
 
 RUN useradd --create-home --uid 10001 hdg
 USER hdg
