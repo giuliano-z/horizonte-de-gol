@@ -59,6 +59,7 @@ para el motor; acá la pregunta es cómo exponerlo sin contaminar el dominio.
   comandos y web.
 
 ## Señal de cambio
-Revisar si hace falta más de una instancia (el límite de tasa en memoria deja de servir),
+Revisar si delante de la app hay más de un proxy (el último salto de `X-Forwarded-For` deja de ser
+el cliente), si hace falta más de una instancia (el límite de tasa en memoria deja de servir),
 si aparece algo por usuario (cuentas, favoritos, predicciones propias) o si se agregan
 datos en vivo (fixtures o resultados por API).

@@ -1,5 +1,21 @@
 # Changelog
 
+## Web pública (2026-12-10)
+
+### Añadido
+- `horizonte_de_gol/web/`: páginas Partido, Ranking, retro del Mundial 2026, Aciertos y Cómo
+  funciona, sin JavaScript, con nombres en castellano. Ver [spec](docs/specs/RF-015-019-web.md).
+- Middleware de seguridad (RNF-013): CSP sin scripts, solo GET/HEAD, Host permitido, límite de
+  tasa por IP, errores genéricos y log sin IP ni query.
+- `horizonte_de_gol/aplicacion/`: casos de uso que comparten CLI y web (cargar modelo,
+  preparar y simular torneo, llave real, test set).
+- `MatrizGoles.marcadores_mas_probables(k)`.
+- Dockerfile (artefactos generados en el build, usuario no root, `/salud`), job de CI que
+  construye la imagen y la prueba, `scripts/generar_artefactos.sh` y README nuevo.
+
+### Cambiado
+- Tests HTTP con `httpx2` (Starlette deprecó `httpx` en su TestClient).
+
 ## SRS v1.2 — Web pública (2026-12-10)
 
 ### Añadido

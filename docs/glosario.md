@@ -36,3 +36,7 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 | **Fuga de datos** | Que un artefacto haya visto datos del período que se evalúa; el backtest lo avisa. |
 | **Backtest** | Evaluar predicciones contra resultados reales de un período posterior a la fecha de corte. |
 | **Brier / Log-loss / Accuracy** | Métricas de calidad probabilística: error cuadrático, penalización logarítmica y tasa de acierto del resultado más probable. |
+| **Modelo actual** | Artefactos entrenados con todo el dataset; lo usa la web para Partido y Ranking. |
+| **Modelo retro** | Artefactos con corte 2026-06-11 (inicio del Mundial 2026); lo usan la retro y el historial de aciertos, para que todo acierto mostrado sea fuera de muestra. |
+| **Snapshot de la web** | Todo lo que muestra la web, calculado al arrancar e inmutable (ADR-011). |
+| **Selección activa** | La que jugó en los últimos 4 años; las únicas que aparecen en el ranking y los selectores. |

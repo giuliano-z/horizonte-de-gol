@@ -8,7 +8,8 @@ from pathlib import Path
 
 import typer
 
-from horizonte_de_gol.cli._artefactos import cargar_artefactos
+from horizonte_de_gol.aplicacion.artefactos import cargar_artefactos
+from horizonte_de_gol.aplicacion.presentacion import prediccion_como_dict
 from horizonte_de_gol.cli._comun import (
     RUTA_CAPA2,
     RUTA_CONFIG,
@@ -19,7 +20,6 @@ from horizonte_de_gol.cli._comun import (
     parsear_fecha,
     salir_con_error,
 )
-from horizonte_de_gol.cli._presentacion import prediccion_como_dict
 from horizonte_de_gol.domain.entities import ContextoPrediccion, Equipo, Partido, TipoSede
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import Capa0Predictor
 from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import (

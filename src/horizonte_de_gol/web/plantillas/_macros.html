@@ -1,0 +1,15 @@
+{% macro barra(p_a, p_e, p_b, etiqueta_a, etiqueta_b) -%}
+<figure class="barra">
+  <svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
+       aria-label="{{ etiqueta_a }} {{ p_a | pct }}, empate {{ p_e | pct }}, {{ etiqueta_b }} {{ p_b | pct }}">
+    <rect class="barra-a" x="0" y="0" width="{{ '%.3f' % (p_a * 100) }}" height="8"></rect>
+    <rect class="barra-e" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_e * 100) }}" height="8"></rect>
+    <rect class="barra-b" x="{{ '%.3f' % ((p_a + p_e) * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"></rect>
+  </svg>
+  <figcaption>
+    <span class="leyenda-a">{{ etiqueta_a }} <strong>{{ p_a | pct }}</strong></span>
+    <span class="leyenda-e">Empate <strong>{{ p_e | pct }}</strong></span>
+    <span class="leyenda-b">{{ etiqueta_b }} <strong>{{ p_b | pct }}</strong></span>
+  </figcaption>
+</figure>
+{%- endmacro %}

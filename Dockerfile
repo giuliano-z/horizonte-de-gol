@@ -1,0 +1,44 @@
+# Web publica de Horizonte de Gol (RNF-012, ADR-011).
+# Los artefactos (modelo actual y retro) se generan en el build desde el dataset
+# versionado: la imagen no descarga nada al arrancar.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    PATH="/app/.venv/bin:$PATH"
+
+COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/uv
+
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY src ./src
+COPY config ./config
+COPY data/raw ./data/raw
+COPY data/torneos ./data/torneos
+COPY scripts ./scripts
+RUN uv sync --frozen --no-dev
+
+# Modelo actual: corte al dia siguiente del ultimo partido del dataset.
+# Modelo retro: corte el dia del partido inaugural del Mundial 2026.
+# El guardado atomico deja los JSON en 0600: el usuario de la app tiene que poder leerlos.
+RUN scripts/generar_artefactos.sh data/artifacts/actual "$(python scripts/corte_actual.py)" \
+ && scripts/generar_artefactos.sh data/artifacts/retro 2026-06-11 \
+ && chmod -R a+rX data/artifacts
+
+RUN useradd --create-home --uid 10001 hdg
+USER hdg
+
+ENV HDG_PROXY_DE_CONFIANZA=1 \
+    PORT=8000
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/salud', timeout=4)"
+
+# Un worker (ADR-011). Sin access log de uvicorn (guarda IPs) ni proxy headers de uvicorn:
+# la IP y el log los maneja el middleware de la app (RNF-013).
+CMD ["sh", "-c", "exec uvicorn --factory horizonte_de_gol.web.app:app_desde_entorno --host 0.0.0.0 --port \"$PORT\" --workers 1 --no-access-log --no-proxy-headers --no-server-header"]

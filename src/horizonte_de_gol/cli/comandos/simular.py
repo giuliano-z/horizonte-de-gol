@@ -7,6 +7,10 @@ from pathlib import Path
 
 import typer
 
+from horizonte_de_gol.aplicacion import torneo as casos_torneo
+from horizonte_de_gol.aplicacion.errores import ErrorDeAplicacion
+from horizonte_de_gol.aplicacion.modelo import ModeloCargado, RutasModelo
+from horizonte_de_gol.aplicacion.presentacion import resumen_como_dict
 from horizonte_de_gol.cli._comun import (
     RUTA_CAPA2,
     RUTA_CONFIG,
@@ -14,27 +18,15 @@ from horizonte_de_gol.cli._comun import (
     RUTA_DIXON_COLES,
     RUTA_RATINGS,
     exigir_archivo,
+    imprimir_avisos,
     salir_con_error,
 )
-from horizonte_de_gol.cli._modelo import (
-    ModeloCargado,
-    avisos_de_fuga,
-    cargar_modelo,
-    historial_antes_de,
-)
-from horizonte_de_gol.cli._presentacion import resumen_como_dict
 from horizonte_de_gol.domain.entities import (
     COLUMNAS_RESUMEN,
     DefinicionTorneo,
     ResultadoTorneo,
 )
-from horizonte_de_gol.domain.layers.capa3_montecarlo.simulador import SimuladorTorneo
-from horizonte_de_gol.infrastructure.data_loaders.fixture import (
-    TorneoInvalidoError,
-    cargar_torneo,
-)
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
-from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 
 app = typer.Typer(help="Corre la simulacion Monte Carlo de un torneo (RF-010/011/012).")
 
@@ -54,30 +46,13 @@ def preparar_torneo(
     """
     exigir_archivo(dataset, "el dataset")
     try:
-        torneo_def = cargar_torneo(definicion)
-    except TorneoInvalidoError as e:
-        salir_con_error(str(e))
-    try:
-        modelo = cargar_modelo(niveles, config, ratings, dixon_coles, capa2)
-    except (ArtefactoNoDisponibleError, ValueError) as e:
-        salir_con_error(str(e))
-    avisos = avisos_de_fuga(modelo, torneo_def.fecha_inicio)
-    desconocidos = [e.nombre for e in torneo_def.equipos if not modelo.dixon_coles.conoce(e)]
-    if desconocidos:
-        typer.echo(
-            "Aviso: sin historial en Dixon-Coles (parametros por defecto, baja confianza): "
-            + ", ".join(desconocidos),
-            err=True,
+        preparado = casos_torneo.preparar_torneo(
+            definicion, niveles, RutasModelo(config, ratings, dixon_coles, capa2)
         )
-    nombres = {e.nombre for e in torneo_def.equipos}
-    sedes = sorted({c.pais_sede for c in torneo_def.llave if c.pais_sede} - nombres)
-    if sedes:
-        typer.echo(
-            "Aviso: estos paises sede no juegan el torneo, sus cruces son neutrales: "
-            + ", ".join(sedes),
-            err=True,
-        )
-    return torneo_def, modelo, avisos
+    except ErrorDeAplicacion as e:
+        salir_con_error(str(e))
+    imprimir_avisos(preparado.avisos + preparado.notas)
+    return preparado.definicion, preparado.modelo, preparado.avisos
 
 
 def simular_nivel(
@@ -89,15 +64,11 @@ def simular_nivel(
     seed: int,
 ) -> ResultadoTorneo:
     """Monte Carlo con el historial cortado en el inicio del torneo (ADR-009)."""
-    historial = historial_antes_de(
-        cargar_partidos_jugados(dataset), torneo_def.fecha_inicio, modelo
-    )
     try:
-        simulador = SimuladorTorneo(
-            torneo_def, modelo.predictores[nivel], modelo.dixon_coles, historial.contexto
+        return casos_torneo.simular_nivel(
+            torneo_def, modelo, nivel, cargar_partidos_jugados(dataset), n, seed
         )
-        return simulador.simular(n, seed)
-    except ValueError as e:
+    except ErrorDeAplicacion as e:
         salir_con_error(str(e))
 
 

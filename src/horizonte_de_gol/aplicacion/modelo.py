@@ -1,8 +1,8 @@
-"""Carga del modelo entrenado para los comandos que predicen en serie (composition root).
+"""Carga del modelo entrenado (ADR-011).
 
-Lo usan `simular`, `pipeline` y `backtest`: arma un predictor por nivel desde
-los mismos artefactos y avisa si esos artefactos vieron datos posteriores a lo
-que se quiere predecir (fuga de datos, RF-014).
+Arma un predictor por nivel desde los mismos artefactos y avisa si esos
+artefactos vieron datos posteriores a lo que se quiere predecir (fuga de
+datos, RF-014). Lo usan la CLI (`simular`, `pipeline`, `backtest`) y la web.
 """
 
 from dataclasses import dataclass, replace
@@ -10,9 +10,8 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
-import typer
 
-from horizonte_de_gol.cli._artefactos import cargar_artefactos
+from horizonte_de_gol.aplicacion.artefactos import cargar_artefactos
 from horizonte_de_gol.domain.entities import (
     ArtefactosModelo,
     ConfiguracionPipeline,
@@ -27,6 +26,26 @@ from horizonte_de_gol.infrastructure.persistence.ratings_store import cargar_dat
 
 
 @dataclass(frozen=True)
+class RutasModelo:
+    """Donde estan la configuracion y los artefactos de un modelo."""
+
+    config: Path
+    ratings: Path
+    dixon_coles: Path
+    capa2: Path
+
+    @classmethod
+    def en_directorio(cls, directorio: Path, config: Path) -> "RutasModelo":
+        """Artefactos con los nombres por defecto dentro de `directorio`."""
+        return cls(
+            config=config,
+            ratings=directorio / "ratings.json",
+            dixon_coles=directorio / "dixon_coles.json",
+            capa2=directorio / "capa2.json",
+        )
+
+
+@dataclass(frozen=True)
 class ModeloCargado:
     """Artefactos y un predictor por nivel pedido. Dixon-Coles siempre esta (marcadores)."""
 
@@ -37,18 +56,16 @@ class ModeloCargado:
     ratings_hasta: date | None
 
 
-def cargar_modelo(
-    niveles: list[int], config: Path, ratings: Path, dixon_coles: Path, capa2: Path
-) -> ModeloCargado:
+def cargar_modelo(niveles: list[int], rutas: RutasModelo) -> ModeloCargado:
     """Raises:
     ArtefactoNoDisponibleError: si falta un artefacto que algun nivel necesita.
     ValueError: si un nivel no se puede armar (por ejemplo, factor sin coeficiente).
     """
     if not niveles or any(n not in (0, 1, 2) for n in niveles):
         raise ValueError(f"Los niveles tienen que ser 0, 1 o 2; recibido {niveles}.")
-    base = replace(cargar_configuracion(config), nivel_maximo_capa=max(niveles))
-    artefactos = cargar_artefactos(base, ratings, dixon_coles, capa2)
-    dc = artefactos.capa1 or cargar_parametros_capa1(dixon_coles)
+    base = replace(cargar_configuracion(rutas.config), nivel_maximo_capa=max(niveles))
+    artefactos = cargar_artefactos(base, rutas.ratings, rutas.dixon_coles, rutas.capa2)
+    dc = artefactos.capa1 or cargar_parametros_capa1(rutas.dixon_coles)
     predictores = {
         n: PipelineBuilder(replace(base, nivel_maximo_capa=n), artefactos).construir()
         for n in sorted(set(niveles))
@@ -58,14 +75,14 @@ def cargar_modelo(
         artefactos=artefactos,
         dixon_coles=dc,
         predictores=predictores,
-        ratings_hasta=cargar_datos_hasta(ratings),
+        ratings_hasta=cargar_datos_hasta(rutas.ratings),
     )
 
 
 def avisos_de_fuga(modelo: ModeloCargado, desde: date) -> list[str]:
     """Avisos si algun artefacto se entreno con datos de `desde` en adelante.
 
-    Se imprimen por stderr y se devuelven para incluirlos en los reportes.
+    Se devuelven para que cada composition root los muestre e incluya en sus reportes.
     """
     fechas: list[tuple[str, date | None]] = [
         ("Elo", modelo.ratings_hasta),
@@ -85,8 +102,6 @@ def avisos_de_fuga(modelo: ModeloCargado, desde: date) -> list[str]:
                 f"{nombre} se entreno con datos hasta {fecha.isoformat()}, despues de "
                 f"{desde.isoformat()}. No es una prediccion previa honesta."
             )
-    for aviso in avisos:
-        typer.echo(f"Aviso: {aviso}", err=True)
     return avisos
 
 

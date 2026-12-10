@@ -45,3 +45,22 @@ class MatrizGoles:
     def marcador_mas_probable(self) -> tuple[int, int]:
         i, j = np.unravel_index(np.argmax(self.matriz), self.matriz.shape)
         return int(i), int(j)
+
+    def marcadores_mas_probables(self, k: int) -> tuple[tuple[int, int, float], ...]:
+        """Los k marcadores mas probables como (goles_local, goles_visitante, p), RF-015.
+
+        Empates de probabilidad: primero menos goles del local y despues del visitante,
+        para que el orden sea determinista.
+
+        Raises:
+            ValueError: si k no esta entre 1 y la cantidad de celdas de la matriz.
+        """
+        if not 1 <= k <= self.matriz.size:
+            raise ValueError(f"k debe estar entre 1 y {self.matriz.size}, recibido {k}")
+        planos = self.matriz.ravel()
+        orden = np.lexsort((np.arange(planos.size), -planos))[:k]
+        filas, columnas = np.unravel_index(orden, self.matriz.shape)
+        return tuple(
+            (int(i), int(j), float(planos[o]))
+            for i, j, o in zip(filas, columnas, orden, strict=True)
+        )

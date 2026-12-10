@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Ranking{% endblock %}
+{% block contenido %}
+<h1>Ranking Elo</h1>
+<p class="bajada">Selecciones que jugaron en los últimos {{ anios_activa }} años. Goles a favor y en contra: lo que
+  el modelo Dixon-Coles espera contra un rival promedio, en cancha neutral.</p>
+<form class="form-filtro" action="/ranking" method="get" role="search">
+  <label>Buscar <input type="search" name="q" value="{{ q }}" maxlength="40"></label>
+  <button type="submit">Filtrar</button>
+  {% if q %}<a href="/ranking">Ver todas</a>{% endif %}
+</form>
+<div class="tabla-scroll">
+<table>
+  <caption>Datos hasta el {{ snapshot.datos_hasta_actual | fecha }}</caption>
+  <thead><tr><th scope="col">#</th><th scope="col">Selección</th><th scope="col">Elo</th>
+    <th scope="col">Goles a favor</th><th scope="col">Goles en contra</th><th scope="col">Partidos</th></tr></thead>
+  <tbody>
+    {% for f in filas %}
+    <tr><td>{{ f.posicion }}</td><th scope="row">{{ f.equipo | es }}</th><td>{{ f.elo | round | int }}</td>
+      {% if f.goles_a_favor is not none %}<td>{{ f.goles_a_favor | num }}</td><td>{{ f.goles_en_contra | num }}</td><td>{{ f.n_partidos }}</td>
+      {% else %}<td colspan="3" class="nota">estimado desde Elo</td>{% endif %}</tr>
+    {% else %}
+    <tr><td colspan="6">No hay selecciones con ese nombre.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

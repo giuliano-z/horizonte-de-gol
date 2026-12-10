@@ -1,0 +1,211 @@
+"""App FastAPI: rutas de solo lectura sobre un SnapshotWeb (SRS v1.2 §3.2, ADR-011).
+
+`crear_app` recibe el snapshot ya construido (tests rapidos, sin I/O); `app_desde_entorno`
+es la fabrica que usa uvicorn en produccion.
+"""
+
+import functools
+import logging
+import os
+import re
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException
+
+from horizonte_de_gol.web.configuracion import ConfiguracionWeb
+from horizonte_de_gol.web.nombres import nombre_es
+from horizonte_de_gol.web.seguridad import MiddlewareSeguridad, OpcionesSeguridad
+from horizonte_de_gol.web.snapshot import (
+    ANIOS_ACTIVA,
+    ETIQUETA_NIVEL,
+    FUENTE_DATOS,
+    NIVELES,
+    NOMBRE_NIVEL,
+    NOMBRE_RONDA,
+    SEDES,
+    URL_FUENTE,
+    SnapshotWeb,
+    construir_snapshot,
+)
+
+AQUI = Path(__file__).parent
+SLUG_RETRO = "mundial-2026"
+FILTRO_PERMITIDO = re.compile(r"^(?:[^\W\d_]|[ .'\-]){0,40}$")
+LARGO_MAXIMO_NOMBRE = 60
+
+_MENSAJES = {
+    400: ("Pedido inválido", "Revisá los datos: {detalle}"),
+    404: ("No encontrado", "Esa página no existe."),
+    405: ("Método no permitido", "Este sitio es de solo lectura."),
+}
+
+
+def _pct(valor: float, decimales: int = 1) -> str:
+    """0.5523 -> '55,2 %' (castellano: coma decimal)."""
+    return f"{valor * 100:.{decimales}f}".replace(".", ",") + "\u00a0%"
+
+
+def _pp(valor: float) -> str:
+    """Cambio en puntos porcentuales con signo: 0.0137 -> '+1,4 pp'."""
+    texto = f"{valor * 100:+.1f}".replace(".", ",")
+    return "0,0\u00a0pp" if texto in ("+0,0", "-0,0") else texto + "\u00a0pp"
+
+
+def _num(valor: float, decimales: int = 2) -> str:
+    return f"{valor:.{decimales}f}".replace(".", ",")
+
+
+def _fecha(valor: date) -> str:
+    return valor.strftime("%d/%m/%Y")
+
+
+def _plantillas(snapshot: SnapshotWeb, url_repo: str | None) -> Jinja2Templates:
+    plantillas = Jinja2Templates(directory=str(AQUI / "plantillas"))
+    entorno = plantillas.env
+    entorno.autoescape = True
+    entorno.filters.update(pct=_pct, pp=_pp, num=_num, fecha=_fecha, es=nombre_es)
+    entorno.globals.update(
+        snapshot=snapshot,
+        url_repo=url_repo,
+        fuente=FUENTE_DATOS,
+        url_fuente=URL_FUENTE,
+        nombre_nivel=NOMBRE_NIVEL,
+        nombre_ronda=NOMBRE_RONDA,
+        anios_activa=ANIOS_ACTIVA,
+    )
+    return plantillas
+
+
+def crear_app(
+    snapshot: SnapshotWeb, seguridad: OpcionesSeguridad, url_repo: str | None = None
+) -> FastAPI:
+    app = FastAPI(
+        title="Horizonte de Gol", docs_url=None, redoc_url=None, openapi_url=None, debug=False
+    )
+    plantillas = _plantillas(snapshot, url_repo)
+    # El snapshot es inmutable: la misma consulta no se recalcula (RNF-010).
+    predecir = functools.lru_cache(maxsize=1024)(snapshot.predecir)
+
+    def ruta(path: str) -> Callable[[Callable[..., Response]], Callable[..., Response]]:
+        # FastAPI no agrega HEAD a las rutas GET (Starlette si): lo declaramos explicito.
+        return app.api_route(path, methods=["GET", "HEAD"], response_class=HTMLResponse)
+
+    def pagina(request: Request, nombre: str, codigo: int = 200, **contexto: object) -> Response:
+        return plantillas.TemplateResponse(request, nombre, contexto, status_code=codigo)
+
+    def error(request: Request, codigo: int, detalle: str = "") -> Response:
+        titulo, mensaje = _MENSAJES.get(codigo, ("Error", "Algo salió mal."))
+        return pagina(
+            request,
+            "error.html",
+            codigo,
+            titulo=titulo,
+            mensaje=mensaje.format(detalle=detalle),
+        )
+
+    @app.exception_handler(HTTPException)
+    async def _http(request: Request, exc: HTTPException) -> Response:
+        return error(request, exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validacion(request: Request, exc: RequestValidationError) -> Response:
+        # Sin eco de lo recibido (RNF-013).
+        return error(request, 400, "algún parámetro no tiene un valor válido.")
+
+    @ruta("/")
+    def inicio(request: Request) -> Response:
+        return pagina(request, "inicio.html", retro=snapshot.retro[2])
+
+    @ruta("/partido")
+    def partido(
+        request: Request,
+        a: Annotated[str | None, Query(max_length=LARGO_MAXIMO_NOMBRE)] = None,
+        b: Annotated[str | None, Query(max_length=LARGO_MAXIMO_NOMBRE)] = None,
+        sede: Annotated[str, Query(max_length=10)] = "neutral",
+    ) -> Response:
+        if a is None and b is None:
+            return pagina(request, "partido.html", vista=None, a=None, b=None, sede="neutral")
+        if a is None or b is None or not (snapshot.conoce(a) and snapshot.conoce(b)):
+            return error(request, 400, "elegí dos selecciones de la lista.")
+        if a == b:
+            return error(request, 400, "elegí dos selecciones distintas.")
+        if sede not in SEDES:
+            return error(request, 400, "la sede tiene que ser neutral o la de una de las dos.")
+        vista = predecir(a, b, sede)
+        return pagina(request, "partido.html", vista=vista, a=a, b=b, sede=sede)
+
+    @ruta("/ranking")
+    def ranking(
+        request: Request, q: Annotated[str, Query(max_length=LARGO_MAXIMO_NOMBRE)] = ""
+    ) -> Response:
+        if not FILTRO_PERMITIDO.fullmatch(q):
+            return error(request, 400, "el filtro admite hasta 40 letras, espacios y guiones.")
+        buscado = q.strip().casefold()
+        filas = [
+            f
+            for f in snapshot.ranking
+            if not buscado
+            or buscado in f.equipo.casefold()
+            or buscado in nombre_es(f.equipo).casefold()
+        ]
+        return pagina(request, "ranking.html", filas=filas, q=q.strip())
+
+    @ruta("/torneos")
+    def torneos(request: Request) -> Response:
+        return pagina(request, "torneos.html", slug=SLUG_RETRO)
+
+    @ruta("/torneos/{slug}")
+    def torneo(
+        request: Request, slug: str, nivel: Annotated[str, Query(max_length=10)] = "2"
+    ) -> Response:
+        if slug != SLUG_RETRO or nivel not in {str(n) for n in NIVELES}:
+            return error(request, 404)
+        retro = snapshot.retro[int(nivel)]
+        return pagina(request, "torneo.html", retro=retro, niveles=NIVELES, slug=slug)
+
+    @ruta("/aciertos")
+    def aciertos(request: Request) -> Response:
+        return pagina(request, "aciertos.html", historial=snapshot.historial)
+
+    @ruta("/como-funciona")
+    def como_funciona(request: Request) -> Response:
+        filas = [(NOMBRE_NIVEL[n], snapshot.backtest.de(ETIQUETA_NIVEL[n])) for n in NIVELES]
+        return pagina(
+            request,
+            "como_funciona.html",
+            filas=filas,
+            uniforme=snapshot.backtest.de("uniforme"),
+            backtest=snapshot.backtest,
+        )
+
+    @app.api_route("/salud", methods=["GET", "HEAD"])
+    def salud() -> JSONResponse:
+        return JSONResponse({"estado": "ok"}, headers={"cache-control": "no-store"})
+
+    app.mount("/estaticos", StaticFiles(directory=str(AQUI / "estaticos")), name="estaticos")
+    app.add_middleware(MiddlewareSeguridad, opciones=seguridad)
+    return app
+
+
+def app_desde_entorno() -> FastAPI:
+    """Fabrica para uvicorn (`--factory`). Si falta algo, no arranca (RF-019)."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    config = ConfiguracionWeb.desde_entorno(os.environ)
+    snapshot = construir_snapshot(config)
+    return crear_app(
+        snapshot,
+        OpcionesSeguridad(
+            hosts_permitidos=config.hosts_permitidos,
+            proxy_de_confianza=config.proxy_de_confianza,
+            limite_por_minuto=config.limite_por_minuto,
+        ),
+        url_repo=config.url_repo,
+    )
