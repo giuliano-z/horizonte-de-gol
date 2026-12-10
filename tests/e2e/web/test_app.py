@@ -1,11 +1,13 @@
 """Paginas de la web (RF-015 a RF-019) y seguridad de punta a punta (RNF-011, RNF-013)."""
 
 import re
+from urllib.parse import quote
 
 import pytest
 from starlette.testclient import TestClient
 
 from horizonte_de_gol.domain.entities import Equipo
+from horizonte_de_gol.web.app import _pct
 from horizonte_de_gol.web.nombres import nombre_es
 from horizonte_de_gol.web.snapshot import SnapshotWeb
 
@@ -181,7 +183,14 @@ def test_inicio_muestra_a_los_dos_primeros_del_ranking(
     vista = snapshot.predecir(primero, segundo, "neutral")
     texto = cliente.get("/").text
     assert "Los dos primeros del ranking" in texto
-    assert 'class="barra"' in texto
-    assert f'aria-label="{nombre_es(primero)} ' in texto
-    total = vista.final.gana_a + vista.final.empate + vista.final.gana_b
-    assert total == pytest.approx(1.0)
+    assert f"{nombre_es(primero)} vs {nombre_es(segundo)}" in texto
+    etiqueta = (
+        f'aria-label="{nombre_es(primero)} {_pct(vista.final.gana_a)}, '
+        f'empate {_pct(vista.final.empate)}, {nombre_es(segundo)} {_pct(vista.final.gana_b)}"'
+    )
+    assert etiqueta in texto
+    enlace = (
+        f"/partido?a={quote(primero, safe='/')}&amp;b={quote(segundo, safe='/')}&amp;sede=neutral"
+    )
+    assert enlace in texto
+    assert cliente.get(enlace.replace("&amp;", "&")).status_code == 200
