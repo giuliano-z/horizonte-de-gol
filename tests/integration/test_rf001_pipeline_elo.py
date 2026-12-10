@@ -10,6 +10,7 @@ from horizonte_de_gol.domain.layers.capa0_elo.estimador import EstimadorElo
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_historico
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
     cargar_ratings,
+    guardar_ratings,
 )
 
 RUTA_CSV = Path("data/raw/international_results.csv")
@@ -21,8 +22,7 @@ class TestPipelineElo:
 
     def test_pipeline_completo_con_csv_kaggle(self, tmp_path: Path) -> None:
         """Carga CSV real, procesa con Elo y verifica sanity checks."""
-        if not RUTA_CSV.exists():
-            pytest.skip(f"CSV no encontrado: {RUTA_CSV}")
+        assert RUTA_CSV.exists(), f"Falta el dataset versionado (ADR-005): {RUTA_CSV}"
 
         # 1. Cargar (incluyendo partidos futuros sin resultado)
         df = cargar_historico(RUTA_CSV, incluir_sin_resultado=True)
@@ -34,13 +34,15 @@ class TestPipelineElo:
             f"Esperados >=40.000 partidos jugados, obtenidos {len(df_jugados)}"
         )
 
-        # 3. Procesar con interfaz real (estimar + cargar_ratings)
+        # 3. Procesar con interfaz real (estimar -> persistir -> releer, ADR-006)
         salida = tmp_path / "ratings.json"
         config = ConfiguracionCapa0()
-        est = EstimadorElo(config=config, salida=salida)
-        est.estimar(df_jugados)
+        estimados = EstimadorElo(config=config).estimar(df_jugados)
+        guardar_ratings(salida, estimados, d_calibrado=None)
 
-        ratings, _ = cargar_ratings(salida)
+        ratings, d = cargar_ratings(salida)
+        assert d is None, "Un artefacto recien calculado no tiene d calibrado"
+        assert ratings == estimados
 
         # 4. Verificaciones
         assert len(ratings) >= 200, f"Esperados >=200 equipos, obtenidos {len(ratings)}"

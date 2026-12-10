@@ -128,3 +128,16 @@ def cargar_historico(path: Path, incluir_sin_resultado: bool = False) -> pd.Data
     resultado = resultado.sort_values("fecha", kind="stable", ignore_index=True)
 
     return resultado
+
+
+def cargar_partidos_jugados(path: Path) -> pd.DataFrame:
+    """Historico validado (RNF-009) con solo los partidos que ya tienen resultado.
+
+    Acepta partidos futuros en el CSV (sin goles) y los descarta; los goles
+    quedan como enteros. Orden cronologico estable.
+    """
+    df = cargar_historico(path, incluir_sin_resultado=True)
+    jugados = df.dropna(subset=["goles_local", "goles_visitante"]).copy()
+    jugados["goles_local"] = jugados["goles_local"].astype(int)
+    jugados["goles_visitante"] = jugados["goles_visitante"].astype(int)
+    return jugados.reset_index(drop=True)

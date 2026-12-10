@@ -1,12 +1,21 @@
-# DoD Checklist — RF-002
+# DoD Checklist (por RF)
 
-- [x] Predictor implementado, total (sin estados de error para mismatches), invariante 1e-6 con assert.
-- [x] Calibrador rolling implementado, devuelve metadata con n_partidos_clampeados.
-- [x] Helper compartido de actualización Elo extraído a `_formulas.py`.
-- [x] Cobertura 100% en archivos nuevos de capa0_elo.
-- [x] Test E2E sobre dataset real: d ∈ [0.15, 0.50], porcentaje_clampeados < 10%.
-- [x] ruff clean, mypy --strict clean (solo errores pre-existentes de stubs).
-- [x] `hdg elo calibrar --help` y `hdg predecir elo --help` con descripción + ejemplo (RNF-007).
-- [x] Calibración E2E manual: produce d razonable, JSON conserva todos los ratings de RF-001, d_calibrado actualizado.
-- [x] CHANGELOG.md: entrada RF-002 con número de partidos clampeados observado.
-- [x] Commit: feat(capa0): RF-002 prediccion Elo + calibracion d (Davidson, rolling).
+Un RF está hecho solo cuando todo esto está tildado en su PR.
+
+- [ ] Spec en `docs/specs/RF-NNN-slug.md` con requisitos EARS y "Comportamiento no deseado".
+- [ ] Un test por requisito y por cada N (comportamiento no deseado).
+- [ ] Dominio sin I/O ni imports externos (`tests/unit/test_arquitectura.py` en verde).
+- [ ] Ningún default que esconda un dato faltante; errores con mensaje específico.
+- [ ] `ruff check`, `ruff format --check` y `mypy --strict` limpios.
+- [ ] Cobertura del dominio ≥ 80 %.
+- [ ] CLI con `--help`, descripción y ejemplo (RNF-007).
+- [ ] ADR si hubo una decisión de arquitectura.
+- [ ] CHANGELOG y `docs/estado.md` actualizados.
+- [ ] Revisión de un agente aparte sin bloqueantes y CI en verde antes del merge.
+
+## RF-002 (cierre, 2026-12-10)
+- [x] Spec [RF-002](specs/RF-002-prediccion-elo.md) y [ADR-006](F2_adr/ADR-006-dominio-sin-io-y-artefactos.md).
+- [x] `Capa0Predictor(parametros)` sin defaults; `ParametrosCapa0` valida d, ratings y ventaja.
+- [x] Guard d ∈ [0,15; 0,50] con `RuntimeError`.
+- [x] Estimador y calibrador sin I/O; persistencia en `ratings_store`.
+- [x] Error explícito si d no está calibrado o el artefacto está corrupto.

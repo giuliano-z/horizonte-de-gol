@@ -1,206 +1,119 @@
-"""Calibrador del parametro d (draw propensity) sobre training set. RF-002.
+"""Calibracion rolling del parametro d (propension al empate). RF-002.
 
-Calibracion rolling: los ratings usados para evaluar cada partido del training
-son los vigentes ANTES de ese partido, no los finales. Reconstruye la
-secuencia de ratings como lo haria EstimadorElo, pero guardando las tuplas
-(r_A, r_B, sede, resultado) con los ratings previos a cada partido.
+Rolling: cada partido del training se evalua con los ratings VIGENTES ANTES de
+jugarse, no con los finales (que ya "conocen" ese resultado). La reconstruccion
+usa la misma regla de actualizacion que EstimadorElo (recorrer_historico).
 
-Luego optimiza d minimizando negative log-loss sobre esas tuplas.
+Dominio puro (ADR-006): recibe el historico ya cargado y devuelve un
+ResultadoCalibracionD. Persistir d es trabajo de infraestructura.
 """
 
-import json
-import math
-import sys
-import tempfile
+from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
-from typing import Any
 
+import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy.optimize import minimize_scalar
 
-from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
-from horizonte_de_gol.domain.layers.capa0_elo.predictor import (
-    TipoSede,
-    predecir,
-    predecir_con_diagnostico,
-)
+from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo, ResultadoCalibracionD
+from horizonte_de_gol.domain.entities.parametros import D_MAXIMO_ESPERADO, D_MINIMO_ESPERADO
+from horizonte_de_gol.domain.layers.capa0_elo._formulas import expected_score
+from horizonte_de_gol.domain.layers.capa0_elo.estimador import recorrer_historico
+from horizonte_de_gol.domain.layers.capa0_elo.predictor import davidson_vectorizado
 
-# Constantes de Elo (mismas que en config por defecto)
-_K = 32.0
-_VENTAJA_LOCAL = 100.0
-_RATING_INICIAL = 1500.0
+_COTAS_BUSQUEDA = (0.01, 0.99)
+_EPS_LOG = 1e-15
 
-
-def _mapear_resultado(goles_a: int, goles_b: int) -> str:
-    """Mapea (goles_a, goles_b) a 'W' (gana A), 'D' (empate) o 'L' (gana B)."""
-    if goles_a > goles_b:
-        return "W"
-    if goles_a < goles_b:
-        return "L"
-    return "D"
+# Codificacion del resultado real desde el equipo listado primero.
+GANA_LOCAL, EMPATE, GANA_VISITANTE = 0, 1, 2
 
 
-def _sede_a_tipo_sede(tipo_sede: str) -> TipoSede:
-    """Mapea el valor del CSV ('local'/'neutral') a TipoSede del predictor."""
-    return "neutral" if tipo_sede == "neutral" else "local-visitante"
+@dataclass(frozen=True)
+class MuestraRolling:
+    """Vectores alineados: expected score del local y resultado real (0=G, 1=E, 2=P)."""
+
+    e_local: npt.NDArray[np.float64]
+    resultado: npt.NDArray[np.int64]
+
+    def __len__(self) -> int:
+        return int(self.e_local.shape[0])
 
 
-def _reconstruir_rolling(
-    training: pd.DataFrame,
-) -> list[tuple[float, float, TipoSede, str]]:
-    """Reconstruye ratings rolling partido a partido.
-
-    Para cada partido en orden cronologico, toma los ratings VIGENTES antes
-    del partido (default 1500 si el equipo no aparecio antes), guarda la tupla
-    (r_A, r_B, tipo_sede, resultado), y actualiza los ratings con el resultado
-    real del partido.
-
-    Esto permite testear la logica rolling sin invocar la optimizacion de d.
-    """
-    ratings_vigentes: dict[str, float] = {}
-    tuplas: list[tuple[float, float, TipoSede, str]] = []
-
-    for _, row in training.iterrows():
-        local = str(row["home_team"])
-        visitante = str(row["away_team"])
-        goles_l = int(row["home_score"])
-        goles_v = int(row["away_score"])
-        sede_raw = str(row["neutral"]).upper()
-        sede = "neutral" if sede_raw == "TRUE" else "local"
-
-        r_A = ratings_vigentes.get(local, _RATING_INICIAL)
-        r_B = ratings_vigentes.get(visitante, _RATING_INICIAL)
-        resultado = _mapear_resultado(goles_l, goles_v)
-        tipo_sede = _sede_a_tipo_sede(sede)
-
-        tuplas.append((r_A, r_B, tipo_sede, resultado))
-
-        # Actualizar Elo para el siguiente partido
-        score_a = 1.0 if resultado == "W" else 0.5 if resultado == "D" else 0.0
-        ventaja = _VENTAJA_LOCAL if sede == "local" else 0.0
-        nuevo_a, nuevo_b = actualizar_elo(r_A, r_B, score_a, _K, ventaja_local=ventaja)
-        ratings_vigentes[local] = nuevo_a
-        ratings_vigentes[visitante] = nuevo_b
-
-    return tuplas
-
-
-def calibrar(
-    path_csv: Path,
-    path_ratings: Path,
-    fecha_corte: date,
-) -> dict[str, Any]:
-    """Ejecuta la calibracion rolling de d sobre el training set.
-
-    Args:
-        path_csv: ruta al CSV de partidos historicos (formato Kaggle).
-        path_ratings: ruta al JSON con ratings Elo (RF-001). Se reescribe
-            al finalizar con el nuevo d_calibrado, preservando el resto.
-        fecha_corte: fecha de corte para training (partidos con fecha <
-            fecha_corte). Partidos desde fecha_corte en adelante no se usan.
-
-    Returns:
-        dict con metadata de la calibracion:
-            d_calibrado, log_loss_final, n_partidos_training,
-            n_partidos_clampeados, porcentaje_clampeados, iteraciones,
-            fecha_corte.
-
-    Raises:
-        ValueError: si training set vacio, d_optimo fuera de [0.15, 0.50],
-            o la optimizacion no converge.
-    """
-    # 1. Cargar JSON completo (preservar para reescribir al final)
-    with open(path_ratings, encoding="utf-8") as f:
-        datos_json = json.load(f)
-
-    # 2. Cargar dataset y filtrar training
-    df = pd.read_csv(path_csv)
-    df["fecha"] = pd.to_datetime(df["date"]).dt.date
-    training = df[df["fecha"] < fecha_corte].copy()
-    if training.empty:
-        raise ValueError(
-            f"Training set vacio para fecha_corte={fecha_corte}. "
-            f"No hay partidos antes de esa fecha."
-        )
-    training = training.sort_values("fecha", kind="stable", ignore_index=True)
-
-    # 3. Reconstruccion rolling de ratings (helper compartido con tests)
-    print(f"Reconstruyendo ratings rolling sobre {len(training)} partidos...", file=sys.stderr)
-    tuplas = _reconstruir_rolling(training)
-    print(f"Generadas {len(tuplas)} tuplas para optimizacion.", file=sys.stderr)
-
-    # 4. Funcion objetivo
-    def neg_log_loss(d: float) -> float:
-        loss = 0.0
-        for r_A, r_B, sede, real in tuplas:
-            pred = predecir(r_A, r_B, sede, d)
-            if real == "W":
-                p_real = pred.p_w
-            elif real == "D":
-                p_real = pred.p_d
-            else:
-                p_real = pred.p_l
-            loss -= math.log(max(p_real, 1e-15))
-        return loss / len(tuplas)
-
-    # 5. Optimizar
-    print("Optimizando d con minimize_scalar (bounded)...", file=sys.stderr)
-    result = minimize_scalar(neg_log_loss, bounds=(0.01, 0.99), method="bounded")
-    if not result.success:
-        raise RuntimeError(f"Optimizacion de d no convergio: {result.message}")
-    d_optimo = result.x
-
-    if not (0.15 <= d_optimo <= 0.50):
-        raise RuntimeError(
-            f"d_optimo={d_optimo:.4f} fuera del rango esperado [0.15, 0.50]. "
-            f"Posible bug en el pipeline de calibracion. "
-            f"Si el training set tiene < 500 partidos, no usar calibrar() directamente: "
-            f"testear componentes en aislamiento."
-        )
-
-    print(
-        f"d_optimo={d_optimo:.6f}, log_loss={result.fun:.6f}, iteraciones={result.nit}",
-        file=sys.stderr,
+def reconstruir_rolling(historico: pd.DataFrame, config: ConfiguracionCapa0) -> MuestraRolling:
+    """Expected score de cada partido con los ratings previos a el + resultado real."""
+    ratings: dict[Equipo, float] = {}
+    e_local: list[float] = []
+    resultado: list[int] = []
+    for paso in recorrer_historico(historico, config, ratings):
+        e_a, _ = expected_score(paso.rating_local, paso.rating_visitante, paso.ventaja)
+        e_local.append(e_a)
+        if paso.score_local == 1.0:
+            resultado.append(GANA_LOCAL)
+        elif paso.score_local == 0.0:
+            resultado.append(GANA_VISITANTE)
+        else:
+            resultado.append(EMPATE)
+    return MuestraRolling(
+        e_local=np.asarray(e_local, dtype=np.float64),
+        resultado=np.asarray(resultado, dtype=np.int64),
     )
 
-    # 6. Contar clamps con d_optimo
-    contador_clamp = 0
-    for r_A, r_B, sede, _ in tuplas:
-        _, fue_clampeado = predecir_con_diagnostico(r_A, r_B, sede, d_optimo)
-        if fue_clampeado:
-            contador_clamp += 1
 
-    n_total = len(tuplas)
-    pct_clamp = contador_clamp / n_total * 100 if n_total > 0 else 0.0
-    print(f"Partidos clampeados: {contador_clamp}/{n_total} ({pct_clamp:.2f}%)", file=sys.stderr)
-
-    # 7. Persistir reescribiendo solo d_calibrado
-    datos_json["d_calibrado"] = d_optimo
-    _escribir_json_atomico(path_ratings, datos_json)
-
-    # 8. Retornar metadata
-    return {
-        "d_calibrado": d_optimo,
-        "log_loss_final": result.fun,
-        "n_partidos_training": n_total,
-        "n_partidos_clampeados": contador_clamp,
-        "porcentaje_clampeados": round(pct_clamp, 2),
-        "iteraciones": result.nit,
-        "fecha_corte": fecha_corte.isoformat(),
-    }
+def log_loss_promedio(muestra: MuestraRolling, d: float) -> float:
+    """Log-loss promedio del modelo Elo+Davidson con propension d sobre la muestra."""
+    p_g, p_e, p_p, _ = davidson_vectorizado(muestra.e_local, d)
+    probs = np.stack([p_g, p_e, p_p], axis=1)
+    p_real = probs[np.arange(len(muestra)), muestra.resultado]
+    return float(-np.mean(np.log(np.maximum(p_real, _EPS_LOG))))
 
 
-def _escribir_json_atomico(path: Path, datos: dict[str, Any]) -> None:
-    """Escribe JSON con escritura atomica (tempfile + rename)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=path.parent,
-        delete=False,
-        suffix=".tmp",
-    ) as tmp:
-        json.dump(datos, tmp, indent=2, ensure_ascii=False)
-        tmp_path = Path(tmp.name)
-    tmp_path.replace(path)
+def calibrar_d(
+    historico: pd.DataFrame,
+    config: ConfiguracionCapa0,
+    fecha_corte: date,
+) -> ResultadoCalibracionD:
+    """Calibra d minimizando el log-loss rolling sobre los partidos previos a fecha_corte.
+
+    Raises:
+        ValueError: si no hay partidos antes de fecha_corte.
+        RuntimeError: si el optimizador no converge o si d queda fuera de
+            [0.15, 0.50] (rango esperado para futbol; fuera de el, casi
+            seguro hay un bug en el pipeline). No se degrada a warning.
+    """
+    training = historico[historico["fecha"] < fecha_corte]
+    if training.empty:
+        raise ValueError(
+            f"Training set vacio para fecha_corte={fecha_corte.isoformat()}: "
+            f"no hay partidos antes de esa fecha."
+        )
+
+    muestra = reconstruir_rolling(training, config)
+    resultado = minimize_scalar(
+        lambda d: log_loss_promedio(muestra, float(d)),
+        bounds=_COTAS_BUSQUEDA,
+        method="bounded",
+    )
+    if not resultado.success:
+        raise RuntimeError(f"La optimizacion de d no convergio: {resultado.message}")
+
+    d_optimo = float(resultado.x)
+    if not D_MINIMO_ESPERADO <= d_optimo <= D_MAXIMO_ESPERADO:
+        raise RuntimeError(
+            f"d_optimo={d_optimo:.4f} fuera del rango esperado "
+            f"[{D_MINIMO_ESPERADO}, {D_MAXIMO_ESPERADO}]. Posible bug en el pipeline de "
+            f"calibracion (con menos de ~500 partidos el estimador no es confiable)."
+        )
+
+    _, _, _, clamp = davidson_vectorizado(muestra.e_local, d_optimo)
+    n_total = len(muestra)
+    n_clamp = int(clamp.sum())
+    return ResultadoCalibracionD(
+        d_calibrado=d_optimo,
+        log_loss_final=float(resultado.fun),
+        n_partidos_training=n_total,
+        n_partidos_clampeados=n_clamp,
+        porcentaje_clampeados=round(n_clamp / n_total * 100, 2),
+        iteraciones=int(resultado.nfev),
+        fecha_corte=fecha_corte,
+    )

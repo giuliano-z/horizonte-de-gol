@@ -1,12 +1,16 @@
-"""Capa 0 - estimacion de ratings Elo. RF-001."""
+"""Capa 0 - estimacion de ratings Elo. RF-001.
 
-from pathlib import Path
+Dominio puro (ADR-006): recibe el historico ya cargado y validado por
+infraestructura y devuelve los ratings. No persiste nada.
+"""
+
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 
 import pandas as pd
 
 from horizonte_de_gol.domain.entities import ConfiguracionCapa0, Equipo
 from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
-from horizonte_de_gol.infrastructure.persistence.ratings_store import guardar_ratings
 
 
 def _goles_a_score(goles_a: int, goles_b: int) -> float:
@@ -18,49 +22,73 @@ def _goles_a_score(goles_a: int, goles_b: int) -> float:
     return 0.5
 
 
-class EstimadorElo:
-    """Implementa Estimador (RF-001): calcula ratings Elo equipo->rating.
+@dataclass(frozen=True)
+class PasoElo:
+    """Un partido del recorrido rolling, con los ratings VIGENTES ANTES de jugarse."""
 
-    Recibe la configuracion (rating_inicial, k, ventaja_local) y la ruta de
-    salida donde persistir los ratings al finalizar estimar().
+    local: Equipo
+    visitante: Equipo
+    rating_local: float
+    rating_visitante: float
+    ventaja: float
+    score_local: float
+
+
+def recorrer_historico(
+    historico: pd.DataFrame,
+    config: ConfiguracionCapa0,
+    ratings: dict[Equipo, float],
+) -> Iterator[PasoElo]:
+    """Recorre el historico en orden y actualiza `ratings` en el lugar.
+
+    Antes de aplicar cada partido emite un PasoElo con los ratings previos:
+    es lo que necesita la calibracion rolling de d (RF-002) y lo que usa
+    EstimadorElo para llegar a los ratings finales (RF-001). Una unica
+    implementacion de la regla de actualizacion para los dos usos.
+
+    El DataFrame debe tener las columnas de cargar_historico (fecha,
+    equipo_local, equipo_visitante, goles_local, goles_visitante, tipo_sede),
+    solo partidos jugados y en orden cronologico.
     """
+    columnas = ("equipo_local", "equipo_visitante", "goles_local", "goles_visitante", "tipo_sede")
+    for local_nombre, visitante_nombre, goles_l, goles_v, tipo_sede in historico[
+        list(columnas)
+    ].itertuples(index=False, name=None):
+        local = Equipo(nombre=str(local_nombre))
+        visitante = Equipo(nombre=str(visitante_nombre))
+        r_a = ratings.get(local, config.rating_inicial)
+        r_b = ratings.get(visitante, config.rating_inicial)
+        # Ajuste de sede: solo para el calculo de E, no se persiste
+        ventaja = 0.0 if tipo_sede == "neutral" else config.ventaja_local
+        score_a = _goles_a_score(int(goles_l), int(goles_v))
 
-    def __init__(self, config: ConfiguracionCapa0, salida: Path) -> None:
+        yield PasoElo(local, visitante, r_a, r_b, ventaja, score_a)
+
+        nuevo_a, nuevo_b = actualizar_elo(r_a, r_b, score_a, config.k, ventaja_local=ventaja)
+        ratings[local] = nuevo_a
+        ratings[visitante] = nuevo_b
+
+
+class EstimadorElo:
+    """Implementa Estimador (RF-001): calcula la tabla equipo -> rating Elo."""
+
+    def __init__(self, config: ConfiguracionCapa0) -> None:
         self._config = config
-        self._salida = salida
-        self._ratings: dict[Equipo, float] = {}
 
-    def estimar(self, historico: pd.DataFrame) -> None:
-        """Procesa el historico en orden cronologico y persiste los ratings.
+    def estimar(
+        self,
+        historico: pd.DataFrame,
+        ratings_iniciales: Mapping[Equipo, float] | None = None,
+    ) -> dict[Equipo, float]:
+        """Procesa el historico en orden cronologico y devuelve los ratings finales.
 
-        El DataFrame debe tener las columnas de COLUMNAS_REQUERIDAS
-        (fecha, equipo_local, equipo_visitante, goles_local, goles_visitante,
-        tipo_sede) y venir ordenado cronologicamente.
-
-        Al finalizar, persiste los ratings via guardar_ratings().
+        Args:
+            historico: partidos jugados, en el formato de cargar_historico.
+            ratings_iniciales: estado previo desde el cual seguir (por ejemplo,
+                ratings ya calculados hasta una fecha). Sin estado previo,
+                todo equipo arranca en `rating_inicial`.
         """
-        self._ratings.clear()
-
-        for _, row in historico.iterrows():
-            local = Equipo(nombre=row["equipo_local"])
-            visitante = Equipo(nombre=row["equipo_visitante"])
-            goles_l = int(row["goles_local"])
-            goles_v = int(row["goles_visitante"])
-            tipo_sede = row["tipo_sede"]  # "local" o "neutral"
-
-            R_A = self._ratings.get(local, self._config.rating_inicial)
-            R_B = self._ratings.get(visitante, self._config.rating_inicial)
-
-            # Ajuste de sede: solo para el calculo de E, no se persiste
-            ventaja = 0.0 if tipo_sede == "neutral" else self._config.ventaja_local
-            score_a = _goles_a_score(goles_l, goles_v)
-
-            nuevo_a, nuevo_b = actualizar_elo(
-                R_A, R_B, score_a, self._config.k, ventaja_local=ventaja
-            )
-            self._ratings[local] = nuevo_a
-            self._ratings[visitante] = nuevo_b
-
-        # TODO RF-002: calibrar parametro d sobre el dataset de entrenamiento.
-        d_calibrado = 0.0  # placeholder, se calibra en RF-002
-        guardar_ratings(self._salida, self._ratings, d_calibrado)
+        ratings: dict[Equipo, float] = dict(ratings_iniciales or {})
+        for _ in recorrer_historico(historico, self._config, ratings):
+            pass
+        return ratings

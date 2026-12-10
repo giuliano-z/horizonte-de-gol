@@ -1,148 +1,128 @@
-"""Capa 0 - prediccion W/D/L basada en Elo. RF-002. Implementa CapaPredictiva.
+"""Capa 0 - prediccion G/E/P basada en Elo + Davidson. RF-002. Implementa CapaPredictiva.
 
-Modelo Davidson simplificado con clamp + renormalizacion para mismatches
-extremos. El clamp es parte del modelo, no un error: diferencias Elo grandes
-(> ~400) pueden generar probabilidades raw negativas, que se corrigen por
-renormalizacion.
+Modelo de Davidson simplificado:
+    P(E) = 2 * d * sqrt(E_A * E_B)
+    P(G) = E_A - P(E) / 2
+    P(P) = E_B - P(E) / 2
+
+Con diferencias de rating muy grandes (> ~400) P(G) o P(P) pueden dar
+negativas: se aplica clamp a 0 y se renormaliza. Es parte del modelo, no un
+error, y la calibracion cuenta cuantas veces ocurre (spec RF-002, N6).
 """
 
 import math
-from typing import Literal
 
-from horizonte_de_gol.domain.entities import ContextoPrediccion, PrediccionWDL
+import numpy as np
+import numpy.typing as npt
+
+from horizonte_de_gol.domain.entities import (
+    ContextoPrediccion,
+    ParametrosCapa0,
+    PrediccionWDL,
+    TipoSede,
+)
 from horizonte_de_gol.domain.layers.capa0_elo._formulas import expected_score
 
-TipoSede = Literal["local-visitante", "neutral"]
+_TOLERANCIA_INVARIANTE = 1e-6
+
+ArrayF = npt.NDArray[np.float64]
 
 
-class Capa0Predictor:
-    """Predictor de Capa 0 (Elo + Davidson). Implementa CapaPredictiva.
+def davidson_vectorizado(
+    e_a: ArrayF, d: float
+) -> tuple[ArrayF, ArrayF, ArrayF, npt.NDArray[np.bool_]]:
+    """Davidson con clamp + renormalizacion sobre un vector de expected scores.
 
-    Esta clase es un adapter sobre la funcion pura `predecir()`. Toma `d` y los
-    ratings en el constructor (cargados una vez del JSON) y expone la interfaz
-    `predecir(contexto)` que consume el PipelineBuilder.
+    Devuelve (p_g, p_e, p_p, fue_clampeado). Lo usan la prediccion puntual y
+    la calibracion de d, que evalua decenas de miles de partidos por iteracion.
     """
-
-    def __init__(self, ratings: dict[str, float] | None = None, d: float = 0.3) -> None:
-        if not 0.0 < d < 1.0:
-            raise ValueError(f"d debe estar en (0, 1), recibido {d}")
-        self._ratings = ratings or {}
-        self._d = d
-
-    def predecir(self, contexto: ContextoPrediccion) -> PrediccionWDL:
-        rating_a = self._ratings.get(contexto.partido.equipo_local.nombre, 1500.0)
-        rating_b = self._ratings.get(contexto.partido.equipo_visitante.nombre, 1500.0)
-        tipo_sede: TipoSede = (
-            "neutral" if contexto.partido.tipo_sede.name == "NEUTRAL" else "local-visitante"
-        )
-        return predecir(rating_a, rating_b, tipo_sede, self._d)
-
-
-def predecir(
-    rating_a: float,
-    rating_b: float,
-    tipo_sede: TipoSede,
-    d: float,
-) -> PrediccionWDL:
-    """Predice P(W)/P(D)/P(L) usando modelo Davidson simplificado.
-
-    Args:
-        rating_a: rating Elo del equipo A (local si sede=local-visitante).
-        rating_b: rating Elo del equipo B (visitante).
-        tipo_sede: "local-visitante" (ventaja +100 a A) o "neutral".
-        d: parametro de draw propensity, calibrado sobre training set.
-            Debe estar en (0, 1).
-
-    Returns:
-        PrediccionWDL con p_local (A), p_empate, p_visitante (B).
-
-    Raises:
-        ValueError: si d no esta en (0, 1) o ratings <= 0.
-        RuntimeError: si el invariante de suma falla post-renormalizacion
-            (esto seria un bug).
-
-    Nota sobre el clamp:
-        El modelo Davidson simplificado puede producir P_A_raw o P_B_raw
-        negativos cuando un equipo es muy favorito (diferencia Elo > ~400).
-        En lugar de lanzar error, se clamp a 0 y renormaliza. Esto es
-        parte del modelo, no un caso excepcional.
-    """
-    if not 0.0 < d < 1.0:
-        raise ValueError(f"d debe estar en (0, 1), recibido {d!r}")
-    if rating_a <= 0 or rating_b <= 0:
-        raise ValueError(
-            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, rating_b={rating_b!r}"
-        )
-
-    # 1. Ajuste de sede
-    ventaja = 100.0 if tipo_sede == "local-visitante" else 0.0
-
-    # 2. Expected scores Elo
-    E_A, E_B = expected_score(rating_a, rating_b, ventaja)
-
-    # 3. Probabilidad de empate (Davidson simplificado)
-    P_D = 2.0 * d * math.sqrt(E_A * E_B)
-
-    # 4. Probabilidades de victoria raw
-    P_A_raw = E_A - P_D / 2.0
-    P_B_raw = E_B - P_D / 2.0
-
-    # 5. Clamp + renormalizacion (parte del modelo)
-    P_A = max(0.0, P_A_raw)
-    P_B = max(0.0, P_B_raw)
-    P_D_clamped = max(0.0, P_D)
-    total = P_A + P_D_clamped + P_B
-    P_A, P_D_clamped, P_B = P_A / total, P_D_clamped / total, P_B / total
-
-    # 6. Invariante de fiabilidad
-    suma = P_A + P_D_clamped + P_B
-    if abs(suma - 1.0) >= 1e-6:
-        raise RuntimeError(
-            f"Invariante de suma fallo post-renormalizacion: "
-            f"{P_A} + {P_D_clamped} + {P_B} = {suma} (esperado 1.0)"
-        )
-
-    # 7. Retornar PrediccionWDL
-    return PrediccionWDL(p_w=P_A, p_d=P_D_clamped, p_l=P_B)
+    e_b = 1.0 - e_a
+    p_e = 2.0 * d * np.sqrt(e_a * e_b)
+    p_g_raw = e_a - p_e / 2.0
+    p_p_raw = e_b - p_e / 2.0
+    clamp = (p_g_raw < 0.0) | (p_p_raw < 0.0)
+    p_g = np.maximum(p_g_raw, 0.0)
+    p_p = np.maximum(p_p_raw, 0.0)
+    total = p_g + p_e + p_p
+    return p_g / total, p_e / total, p_p / total, clamp
 
 
 def predecir_con_diagnostico(
     rating_a: float,
     rating_b: float,
-    tipo_sede: TipoSede,
+    *,
+    ventaja: float,
     d: float,
 ) -> tuple[PrediccionWDL, bool]:
-    """Como predecir(), pero ademas indica si hubo clamp en esta prediccion.
+    """Predice G/E/P para A (local) vs B e indica si hubo clamp.
 
-    Devuelve (PrediccionWDL, fue_clampeado: bool).
-    Solo usado internamente por CalibradorElo para el conteo de clamps.
+    Args:
+        rating_a: rating Elo del equipo A (el listado primero).
+        rating_b: rating Elo del equipo B.
+        ventaja: puntos Elo sumados a A solo para el expected score
+            (ventaja de local si A juega en casa, 0 en neutral).
+        d: propension al empate, en (0, 1).
+
+    Raises:
+        ValueError: si d no esta en (0, 1) o algun rating es <= 0 o no finito.
+        RuntimeError: si la suma post-renormalizacion no da 1 (seria un bug).
     """
     if not 0.0 < d < 1.0:
         raise ValueError(f"d debe estar en (0, 1), recibido {d!r}")
-    if rating_a <= 0 or rating_b <= 0:
-        raise ValueError(
-            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, rating_b={rating_b!r}"
-        )
+    for nombre, rating in (("rating_a", rating_a), ("rating_b", rating_b)):
+        if not math.isfinite(rating) or rating <= 0:
+            raise ValueError(f"{nombre} debe ser finito y > 0, recibido {rating!r}")
 
-    ventaja = 100.0 if tipo_sede == "local-visitante" else 0.0
-    E_A, E_B = expected_score(rating_a, rating_b, ventaja)
-    P_D = 2.0 * d * math.sqrt(E_A * E_B)
-    P_A_raw = E_A - P_D / 2.0
-    P_B_raw = E_B - P_D / 2.0
+    e_a, _ = expected_score(rating_a, rating_b, ventaja)
+    p_g, p_e, p_p, clamp = davidson_vectorizado(np.array([e_a]), d)
+    g, e, p = float(p_g[0]), float(p_e[0]), float(p_p[0])
 
-    fue_clampeado = P_A_raw < 0.0 or P_B_raw < 0.0 or P_D < 0.0
-
-    P_A = max(0.0, P_A_raw)
-    P_B = max(0.0, P_B_raw)
-    P_D_clamped = max(0.0, P_D)
-    total = P_A + P_D_clamped + P_B
-    P_A, P_D_clamped, P_B = P_A / total, P_D_clamped / total, P_B / total
-
-    suma = P_A + P_D_clamped + P_B
-    if abs(suma - 1.0) >= 1e-6:
+    suma = g + e + p
+    if abs(suma - 1.0) >= _TOLERANCIA_INVARIANTE:
         raise RuntimeError(
-            f"Invariante de suma fallo post-renormalizacion: "
-            f"{P_A} + {P_D_clamped} + {P_B} = {suma} (esperado 1.0)"
+            f"Invariante de suma fallo post-renormalizacion: {g} + {e} + {p} = {suma}"
         )
+    return PrediccionWDL(p_w=g, p_d=e, p_l=p), bool(clamp[0])
 
-    return PrediccionWDL(p_w=P_A, p_d=P_D_clamped, p_l=P_B), fue_clampeado
+
+def predecir(rating_a: float, rating_b: float, *, ventaja: float, d: float) -> PrediccionWDL:
+    """Como predecir_con_diagnostico, sin el flag de clamp."""
+    prediccion, _ = predecir_con_diagnostico(rating_a, rating_b, ventaja=ventaja, d=d)
+    return prediccion
+
+
+def ventaja_por_sede(tipo_sede: TipoSede, ventaja_local: float) -> float:
+    """Puntos Elo que se suman al equipo listado primero segun la sede.
+
+    LOCAL: juega en casa (+ventaja). NEUTRAL: 0. VISITANTE: el equipo listado
+    primero juega en casa del rival (-ventaja).
+    """
+    if tipo_sede is TipoSede.LOCAL:
+        return ventaja_local
+    if tipo_sede is TipoSede.VISITANTE:
+        return -ventaja_local
+    return 0.0
+
+
+class Capa0Predictor:
+    """Predictor de Capa 0 (Elo + Davidson). Implementa CapaPredictiva (ADR-002).
+
+    Exige los parametros entrenados en el constructor: sin ratings ni d
+    calibrado no hay prediccion posible (ADR-006, constitucion §2).
+    """
+
+    def __init__(self, parametros: ParametrosCapa0) -> None:
+        self._parametros = parametros
+
+    @property
+    def parametros(self) -> ParametrosCapa0:
+        return self._parametros
+
+    def predecir(self, contexto: ContextoPrediccion) -> PrediccionWDL:
+        partido = contexto.partido
+        return predecir(
+            self._parametros.rating_de(partido.equipo_local),
+            self._parametros.rating_de(partido.equipo_visitante),
+            ventaja=ventaja_por_sede(partido.tipo_sede, self._parametros.ventaja_local),
+            d=self._parametros.d,
+        )
