@@ -1,5 +1,14 @@
 # Changelog
 
+## SRS v1.2 — Web pública (2026-12-10)
+
+### Añadido
+- SRS v1.2: RF-015 a RF-019 (Partido, Ranking, retro del Mundial 2026, próximos partidos e
+  historial de aciertos, cómo funciona) con EARS y comportamiento no deseado; RNF-010 a
+  RNF-013 (rendimiento, accesibilidad, despliegue y seguridad de la web); §5 OWASP revisado.
+- [ADR-011](docs/F2_adr/ADR-011-web-fastapi-ssr-snapshots.md): FastAPI + HTML del servidor,
+  dos modelos en memoria, precálculo al arrancar y sin base de datos.
+
 ## RF-013/014 — Pipeline completo y backtesting por capas (2026-12-10)
 
 ### Añadido

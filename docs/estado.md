@@ -23,7 +23,8 @@ Modo autónomo desde 2026-12-10: Claude desarrolla, abre una rama y un PR por RF
 con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md](../CLAUDE.md).
 
 ## Estado actual
-- ✅ F1 cerrado (SRS v1.1). Pendiente SRS v1.2 con los requisitos de la web.
+- ✅ F1 cerrado (SRS v1.1). SRS v1.2 (2026-12-10): web pública de solo lectura, RF-015 a
+  RF-019 y RNF-010 a RNF-013; arquitectura web en [ADR-011](F2_adr/ADR-011-web-fastapi-ssr-snapshots.md).
 - ✅ F2 cerrado (ADR-001 a ADR-004). ADR-005: dataset martj42 (CC0) versionado en el repo.
 - ✅ RF-001 (EstimadorElo).
 - ✅ Base GZSM: CI (GitHub Actions), CLAUDE.md, constitución, glosario, lint y tipos limpios.
@@ -44,7 +45,8 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   0+1+2 0,856. En el Mundial 2026 (104 partidos): 0,851 · 0,851 · 0,818.
 
 ## Próximo paso inmediato
-SRS v1.2 con los requisitos de la web (EARS, OWASP) y la app FastAPI.
+App web FastAPI (RF-015, 016, 017 y 019; ADR-011), con la capa `aplicacion/` compartida con
+el CLI. Después: RF-018, Dockerfile y README.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
 
@@ -58,7 +60,10 @@ enfrentamiento directo ni fair play (ADR-009).
 7. [x] RF-010/011/012: Monte Carlo (grupos, llaves, resumen)
 8. [x] RF-013: CLI pipeline completo
 9. [x] RF-014: backtesting por capas
-10. [ ] SRS v1.2 + web pública
+10. [x] SRS v1.2 (requisitos de la web) + ADR-011
+11. [ ] Web: RF-015, 016, 017, 019 (FastAPI)
+12. [ ] Web: RF-018 próximos partidos (falta decidir la fuente del fixture)
+13. [ ] Dockerfile, README y preparación del deploy (deploy solo con OK de Giuliano)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral,
