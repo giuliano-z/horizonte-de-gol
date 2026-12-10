@@ -14,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from horizonte_de_gol.domain.backtesting.torneo import recorrido_real
 from horizonte_de_gol.domain.entities import (
     ContextoPrediccion,
     Equipo,
@@ -21,10 +22,15 @@ from horizonte_de_gol.domain.entities import (
     ParametrosEquipoDC,
     Partido,
     PrediccionWDL,
+    TipoSede,
 )
 from horizonte_de_gol.domain.layers.capa3_montecarlo.bracket import CupoTercero, asignar_terceros
 from horizonte_de_gol.domain.layers.capa3_montecarlo.simulador import SimuladorTorneo
 from horizonte_de_gol.infrastructure.data_loaders.fixture import cargar_torneo
+from horizonte_de_gol.infrastructure.data_loaders.historico import (
+    cargar_definiciones_por_penales,
+    cargar_partidos_jugados,
+)
 
 _TORNEO = cargar_torneo(Path("data/torneos/mundial_2026.yaml"))
 _FIN_GRUPOS = date(2026, 6, 27)
@@ -165,3 +171,30 @@ def test_100k_simulaciones_del_mundial_en_tiempo() -> None:
     assert sum(f.p_octavos for f in filas) == pytest.approx(16.0)
     assert sum(f.p_final for f in filas) == pytest.approx(2.0)
     assert Equipo("Uzbekistan") in {f.equipo for f in filas[:3]}  # el de mayor rating de juguete
+
+
+def test_recorrido_real_del_mundial_2026() -> None:
+    """RF-014: la llave real se reconstruye del dataset (con penales y tercer puesto)."""
+    jugados = cargar_partidos_jugados(Path("data/raw/international_results.csv"))
+    llave = jugados[(jugados["torneo"] == _TORNEO.competicion) & (jugados["fecha"] > _FIN_GRUPOS)]
+    partidos = [
+        Partido(Equipo(loc), Equipo(vis), f, TipoSede(s), int(gl), int(gv))
+        for f, loc, vis, s, gl, gv in llave[
+            [
+                "fecha",
+                "equipo_local",
+                "equipo_visitante",
+                "tipo_sede",
+                "goles_local",
+                "goles_visitante",
+            ]
+        ].itertuples(index=False, name=None)
+    ]
+    assert len(partidos) == 32  # 31 de la llave + tercer puesto
+    real = recorrido_real(
+        _TORNEO, partidos, cargar_definiciones_por_penales(Path("data/raw/shootouts.csv"))
+    )
+    assert real.campeon == Equipo("Spain")
+    assert real.finalistas == (Equipo("Argentina"), Equipo("Spain"))
+    assert len(real.clasificados) == 32
+    assert len(real.participantes["cuartos"]) == 8

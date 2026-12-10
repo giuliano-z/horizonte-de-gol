@@ -78,6 +78,7 @@ def torneo_chico(
     grupos = {g: tuple(Equipo(f"{g}{i}") for i in range(1, 4)) for g in "AB"}
     return DefinicionTorneo(
         nombre="Chico",
+        competicion="Copa Chica",
         fecha_inicio=INICIO,
         grupos=grupos,
         partidos_grupo=partidos_todos_contra_todos(grupos),
@@ -98,6 +99,7 @@ def torneo_con_terceros() -> DefinicionTorneo:
     grupos = {g: tuple(Equipo(f"{g}{i}") for i in range(1, 4)) for g in "ABC"}
     return DefinicionTorneo(
         nombre="Con terceros",
+        competicion="Copa Chica",
         fecha_inicio=INICIO,
         grupos=grupos,
         partidos_grupo=partidos_todos_contra_todos(grupos),

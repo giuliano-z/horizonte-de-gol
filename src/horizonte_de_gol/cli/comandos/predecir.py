@@ -19,6 +19,7 @@ from horizonte_de_gol.cli._comun import (
     parsear_fecha,
     salir_con_error,
 )
+from horizonte_de_gol.cli._presentacion import prediccion_como_dict
 from horizonte_de_gol.domain.entities import ContextoPrediccion, Equipo, Partido, TipoSede
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import Capa0Predictor
 from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import (
@@ -26,7 +27,6 @@ from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import (
     goles_esperados,
 )
 from horizonte_de_gol.domain.layers.capa2_factores.historial import HistorialPartidos
-from horizonte_de_gol.domain.layers.capa2_factores.integrador import IntegradorCapa2
 from horizonte_de_gol.domain.pipeline.builder import PipelineBuilder
 from horizonte_de_gol.infrastructure.config.loader import cargar_configuracion
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
@@ -193,35 +193,13 @@ def completo(
     historial = HistorialPartidos(cargar_partidos_jugados(dataset), cfg.capa2)
     partido = Partido(Equipo(local), Equipo(visitante), dia, _SEDES[sede])
     contexto = historial.contexto(partido)
-    prediccion = predictor.predecir(contexto)
-
     salida: dict[str, object] = {
         "local": local,
         "visitante": visitante,
         "sede": sede,
         "fecha": dia.isoformat(),
         "nivel": nivel,
-        "p_local": round(prediccion.p_w, 3),
-        "p_empate": round(prediccion.p_d, 3),
-        "p_visitante": round(prediccion.p_l, 3),
+        **prediccion_como_dict(predictor, contexto, artefactos.capa1),
     }
-    if isinstance(predictor, IntegradorCapa2):
-        base = predictor.p_base.predecir(contexto)
-        salida["base"] = {
-            "p_local": round(base.p_w, 3),
-            "p_empate": round(base.p_d, 3),
-            "p_visitante": round(base.p_l, 3),
-        }
-        salida["desglose"] = {
-            nombre: {
-                "aplicado": c.delta.aplicado,
-                "delta_w": round(c.delta.delta_w, 4),
-                "delta_l": round(c.delta.delta_l, 4),
-                "cambio_p_local": round(c.cambio_p_w, 4),
-                "cambio_p_empate": round(c.cambio_p_d, 4),
-                "cambio_p_visitante": round(c.cambio_p_l, 4),
-            }
-            for nombre, c in prediccion.desglose.items()
-        }
     json.dump(salida, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

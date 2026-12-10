@@ -14,11 +14,14 @@ from horizonte_de_gol.domain.entities import (
 )
 from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
+    cargar_datos_hasta,
     cargar_parametros_capa0,
     cargar_ratings,
     guardar_calibracion,
     guardar_ratings,
 )
+
+_HASTA = date(2026, 6, 11)
 
 
 class TestRatingsStore:
@@ -34,7 +37,7 @@ class TestRatingsStore:
         }
         d_calibrado = 0.5
 
-        guardar_ratings(ruta, ratings_original, d_calibrado)
+        guardar_ratings(ruta, ratings_original, d_calibrado, datos_hasta=_HASTA)
         ratings_cargadas, d_cargado = cargar_ratings(ruta)
 
         assert d_cargado == d_calibrado
@@ -67,7 +70,7 @@ class TestArtefactoCapa0:
 
     def test_sin_d_pide_correr_elo_calibrar(self, tmp_path: Path) -> None:
         ruta = tmp_path / "ratings.json"
-        guardar_ratings(ruta, {Equipo("A"): 1600.0}, d_calibrado=None)
+        guardar_ratings(ruta, {Equipo("A"): 1600.0}, d_calibrado=None, datos_hasta=_HASTA)
         with pytest.raises(ArtefactoNoDisponibleError, match="elo calibrar"):
             cargar_parametros_capa0(ruta, ConfiguracionCapa0())
 
@@ -79,7 +82,9 @@ class TestArtefactoCapa0:
 
     def test_calibracion_preserva_ratings_y_guarda_metadata(self, tmp_path: Path) -> None:
         ruta = tmp_path / "ratings.json"
-        guardar_ratings(ruta, {Equipo("A"): 1600.0, Equipo("B"): 1400.0}, d_calibrado=None)
+        guardar_ratings(
+            ruta, {Equipo("A"): 1600.0, Equipo("B"): 1400.0}, d_calibrado=None, datos_hasta=_HASTA
+        )
         resultado = ResultadoCalibracionD(
             d_calibrado=0.29,
             log_loss_final=0.94,
@@ -104,3 +109,21 @@ class TestArtefactoCapa0:
         ruta.write_text(contenido, encoding="utf-8")
         with pytest.raises(ArtefactoNoDisponibleError, match="corrupto"):
             cargar_parametros_capa0(ruta, ConfiguracionCapa0())
+
+
+class TestDatosHasta:
+    """La fecha de corte de los ratings viaja en el artefacto (RF-014: aviso de fuga)."""
+
+    def test_round_trip_y_sobrevive_a_la_calibracion(self, tmp_path: Path) -> None:
+        ruta = tmp_path / "ratings.json"
+        guardar_ratings(ruta, {Equipo("A"): 1600.0}, d_calibrado=None, datos_hasta=_HASTA)
+        assert cargar_datos_hasta(ruta) == _HASTA
+
+    def test_artefacto_viejo_sin_fecha_devuelve_none(self, tmp_path: Path) -> None:
+        ruta = tmp_path / "ratings.json"
+        ruta.write_text('{"d_calibrado": 0.3, "ratings": {"A": 1600.0}}', encoding="utf-8")
+        assert cargar_datos_hasta(ruta) is None
+
+    def test_archivo_ilegible_falla_explicito(self, tmp_path: Path) -> None:
+        with pytest.raises(ArtefactoNoDisponibleError, match="No se pudo leer"):
+            cargar_datos_hasta(tmp_path / "no.json")

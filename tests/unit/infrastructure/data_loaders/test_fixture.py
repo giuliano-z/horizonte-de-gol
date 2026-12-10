@@ -14,6 +14,7 @@ _MUNDIAL = Path("data/torneos/mundial_2026.yaml")
 
 _MINIMO = """
 nombre: Mini
+competicion: Copa Mini
 fecha_inicio: 2026-06-11
 clasificacion:
   primeros: 2
@@ -47,6 +48,7 @@ def test_carga_el_mundial_2026() -> None:
     assert len(torneo.partidos_grupo) == 72
     assert len(torneo.llave) == 31
     assert torneo.criterio.mejores_terceros == 8
+    assert torneo.competicion == "FIFA World Cup"
     assert torneo.grupo_de(Equipo("Argentina")) == "J"
     assert torneo.llave[-1].ronda == "final"
 

@@ -39,9 +39,12 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   vectorizado (100.000 simulaciones en ~1,5 s). Retro del Mundial 2026 con corte 2026-06-11:
   España 2ª favorita (10,1 % en nivel 2) y España–Argentina fue la final más probable en los
   tres niveles.
+- ✅ RF-013 (`pipeline correr`) y RF-014 (ADR-010): backtest de partidos por nivel y de torneo.
+  Desde 2026-06-11 (649 partidos), log-loss: uniforme 1,099 · Capa 0 0,871 · 0+1 0,861 ·
+  0+1+2 0,856. En el Mundial 2026 (104 partidos): 0,851 · 0,851 · 0,818.
 
 ## Próximo paso inmediato
-RF-013 (comando de pipeline completo para un fixture) y RF-014 (backtesting por capas).
+SRS v1.2 con los requisitos de la web (EARS, OWASP) y la app FastAPI.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
 
@@ -53,8 +56,8 @@ enfrentamiento directo ni fair play (ADR-009).
 5. [x] RF-009: integrador (suma de logits + softmax + desglose)
 6. [x] ADR-004 impl: ClassificationEngine
 7. [x] RF-010/011/012: Monte Carlo (grupos, llaves, resumen)
-8. [ ] RF-013: CLI pipeline completo
-9. [ ] RF-014: backtesting por capas
+8. [x] RF-013: CLI pipeline completo
+9. [x] RF-014: backtesting por capas
 10. [ ] SRS v1.2 + web pública
 
 ## Ideas para después (no ahora)
@@ -63,5 +66,4 @@ Liga Argentina.
 
 ## Última sesión
 2026-12-10 — Se cerró el propósito y el alcance con Giuliano. Base GZSM y CI mergeadas,
-RF-002 cerrado, RF-003/004 (Dixon-Coles), RF-005..009 (Capa 2) y RF-010..012 (Monte Carlo)
-implementados.
+RF-002 cerrado y RF-003 a RF-014 implementados: el MVP de la CLI está completo.

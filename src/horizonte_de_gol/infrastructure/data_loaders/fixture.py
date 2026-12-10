@@ -54,6 +54,7 @@ class _CruceSchema(_Estricto):
 
 class _TorneoSchema(_Estricto):
     nombre: str = Field(min_length=1)
+    competicion: str = Field(min_length=1)
     fecha_inicio: date
     clasificacion: _ClasificacionSchema
     grupos: dict[str, list[str]] = Field(min_length=1)
@@ -79,6 +80,7 @@ def cargar_torneo(path: Path) -> DefinicionTorneo:
         clasificacion = schema.clasificacion
         return DefinicionTorneo(
             nombre=schema.nombre,
+            competicion=schema.competicion,
             fecha_inicio=schema.fecha_inicio,
             grupos={
                 letra: tuple(Equipo(n) for n in nombres) for letra, nombres in schema.grupos.items()
