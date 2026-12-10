@@ -214,3 +214,53 @@ def test_dixon_coles_estimar_sin_partidos_previos_falla(tmp_path: Path) -> None:
     assert r.exit_code == 1
     assert "Training set vacio" in r.stderr
     assert not (tmp_path / "x.json").exists()
+
+
+def test_flujo_capa2_calibrar_y_predecir_completo(tmp_path: Path) -> None:
+    """RF-005..009 por CLI: calibrar coeficientes y predecir con desglose."""
+    ratings, dc, c2 = tmp_path / "r.json", tmp_path / "dc.json", tmp_path / "c2.json"
+    corte = ["--fecha-corte", "2026-06-11"]
+    assert runner.invoke(app, ["elo", "calcular", "--salida", str(ratings), *corte]).exit_code == 0
+    assert runner.invoke(app, ["elo", "calibrar", "--ratings", str(ratings), *corte]).exit_code == 0
+    assert (
+        runner.invoke(app, ["dixon-coles", "estimar", "--salida", str(dc), *corte]).exit_code == 0
+    )
+    args = [
+        "predecir",
+        "completo",
+        "--local",
+        "Spain",
+        "--visitante",
+        "Argentina",
+        "--sede",
+        "neutral",
+        "--fecha",
+        "2026-07-19",
+        "--ratings",
+        str(ratings),
+        "--dixon-coles",
+        str(dc),
+        "--capa2",
+        str(c2),
+    ]
+    sin_calibrar = runner.invoke(app, args)
+    assert sin_calibrar.exit_code == 1
+    assert "capa2 calibrar" in sin_calibrar.stderr
+
+    r = runner.invoke(app, ["capa2", "calibrar", "--salida", str(c2), *corte])
+    assert r.exit_code == 0, r.output
+    resumen = json.loads(r.stdout)
+    assert resumen["log_loss_final"] <= resumen["log_loss_base"]
+    assert set(resumen["coeficientes"]) == {"forma", "h2h", "descanso"}
+
+    r = runner.invoke(app, args)
+    assert r.exit_code == 0, r.output
+    salida = json.loads(r.stdout)
+    assert set(salida["desglose"]) == {"forma", "h2h", "descanso"}
+    assert salida["p_local"] + salida["p_empate"] + salida["p_visitante"] == pytest.approx(
+        1.0, abs=0.002
+    )
+
+    nivel1 = runner.invoke(app, [*args, "--nivel", "1"])
+    assert nivel1.exit_code == 0, nivel1.output
+    assert "desglose" not in json.loads(nivel1.stdout)

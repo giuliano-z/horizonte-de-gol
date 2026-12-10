@@ -1,5 +1,22 @@
 # Changelog
 
+## RF-005/006/007/009 — Capa 2: forma, H2H, descanso e integrador (2026-12-10)
+
+### Añadido
+- Factores `forma`, `h2h` y `descanso` (antisimétricos, delta = ±c·x) y `plantel` no aplicado.
+- `integrar()` / `IntegradorCapa2`: logits con el empate de referencia, softmax y desglose por
+  factor (`ContribucionFactor`).
+- `HistorialPartidos`: contexto de cada partido con solo partidos anteriores.
+- Calibración de coeficientes fuera de muestra (ventana de 730 días, base re-estimada cada 90)
+  y `capa2_store`. Ver [ADR-008](docs/F2_adr/ADR-008-capa2-coeficientes-calibrados.md).
+- CLI: `capa2 calibrar` y `predecir completo --nivel` con base, final y desglose.
+- `PipelineBuilder` toma el coeficiente del override de la config o del artefacto; sin
+  ninguno, falla.
+
+### Métricas (corte 2026-06-11)
+- Coeficientes: h2h 0,331 · forma 0,022 · descanso −0,011.
+- Log-loss fuera de muestra (649 partidos): Capa 1 0,861 → Capa 2 0,856.
+
 ## RF-003/004 — Dixon-Coles: ataque, defensa y matriz de marcadores (2026-12-10)
 
 ### Añadido

@@ -20,11 +20,19 @@ class ConfiguracionCapa1Schema(BaseModel):
 
 class ConfiguracionCapa2Schema(BaseModel):
     activos: list[str] = Field(default_factory=list)
+    n_forma: int = Field(5, ge=1)
+    m_h2h: int = Field(10, ge=1)
+    min_h2h: int = Field(3, ge=1)
+    techo_descanso_dias: int = Field(7, ge=1)
+    tope_descanso_dias: int = Field(10, ge=1)
+    coeficientes: dict[str, float] = Field(default_factory=dict)
+    ventana_calibracion_dias: int = Field(730, ge=1)
+    bloque_refit_dias: int = Field(90, ge=1)
 
     FACTORES_VALIDOS: ClassVar[set[str]] = {"forma", "h2h", "descanso", "plantel"}
 
     def validar(self) -> None:
-        invalidos = set(self.activos) - self.FACTORES_VALIDOS
+        invalidos = (set(self.activos) | set(self.coeficientes)) - self.FACTORES_VALIDOS
         if invalidos:
             raise ValueError(f"Factores de Capa 2 desconocidos: {sorted(invalidos)}")
 

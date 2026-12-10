@@ -26,3 +26,10 @@ Un RF está hecho solo cuando todo esto está tildado en su PR.
 - [x] Sin fuga de datos: partidos posteriores a la referencia no cambian el ajuste.
 - [x] `Capa1Predictor(parametros)` sin defaults; builder falla explícito sin artefacto.
 - [x] Artefacto faltante o corrupto → `ArtefactoNoDisponibleError` con el comando.
+
+## RF-005..009 (2026-12-10)
+- [x] Spec [RF-005..009](specs/RF-005-009-capa2-factores.md) y [ADR-008](F2_adr/ADR-008-capa2-coeficientes-calibrados.md).
+- [x] Criterios del SRS de cada factor como tests (5 victorias, ≤2 cruces, techo de 7 días).
+- [x] Integrador: base exacta sin factores, softmax exacto, desglose, P(E) = 0 falla.
+- [x] Calibración sin fuga: base re-estimada por bloque con datos anteriores.
+- [x] Factor sin coeficiente → error explícito; artefacto corrupto → error con el comando.

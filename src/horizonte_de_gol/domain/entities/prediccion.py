@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from horizonte_de_gol.domain.entities.delta_logit import DeltaLogit
+from horizonte_de_gol.domain.entities.delta_logit import ContribucionFactor
 
 _TOLERANCIA_SUMA = 1e-3
 
@@ -21,7 +21,7 @@ class PrediccionWDL:
     p_w: float
     p_d: float
     p_l: float
-    desglose: dict[str, DeltaLogit] = field(default_factory=dict)
+    desglose: dict[str, ContribucionFactor] = field(default_factory=dict)
     """Contribucion de cada factor activo de Capa 2 (RF-009). Vacio si Capa 2 esta inactiva."""
 
     def __post_init__(self) -> None:

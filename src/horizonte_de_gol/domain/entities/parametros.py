@@ -159,6 +159,45 @@ class DiagnosticoDixonColes:
 
 
 @dataclass(frozen=True)
+class ParametrosCapa2:
+    """Coeficientes calibrados de los factores de Capa 2 (RF-005/006/007, ADR-008).
+
+    delta_w = coeficiente * valor del factor; delta_l = -coeficiente * valor.
+    """
+
+    coeficientes: Mapping[str, float]
+    fecha_corte: date
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "coeficientes", MappingProxyType(dict(self.coeficientes)))
+        for nombre, valor in self.coeficientes.items():
+            if not math.isfinite(valor):
+                raise ValueError(f"coeficiente de '{nombre}' no finito: {valor!r}")
+
+
+@dataclass(frozen=True)
+class DiagnosticoCapa2:
+    """Metadatos de la calibracion de Capa 2: cuanto mejora el log-loss sobre la base."""
+
+    log_loss_base: float
+    log_loss_final: float
+    n_partidos: int
+    n_refits_base: int
+    fecha_inicio: date
+    fecha_corte: date
+
+    def como_dict(self) -> dict[str, float | int | str]:
+        return {
+            "log_loss_base": self.log_loss_base,
+            "log_loss_final": self.log_loss_final,
+            "n_partidos": self.n_partidos,
+            "n_refits_base": self.n_refits_base,
+            "fecha_inicio": self.fecha_inicio.isoformat(),
+            "fecha_corte": self.fecha_corte.isoformat(),
+        }
+
+
+@dataclass(frozen=True)
 class ArtefactosModelo:
     """Todo lo entrenado que necesita PipelineBuilder (ADR-006).
 
@@ -169,3 +208,4 @@ class ArtefactosModelo:
 
     capa0: ParametrosCapa0
     capa1: ParametrosCapa1 | None
+    capa2: ParametrosCapa2 | None

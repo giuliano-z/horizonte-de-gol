@@ -10,6 +10,7 @@ RUTA_CONFIG = Path("config/default.yaml")
 RUTA_DATASET = Path("data/raw/international_results.csv")
 RUTA_RATINGS = Path("data/artifacts/ratings.json")
 RUTA_DIXON_COLES = Path("data/artifacts/dixon_coles.json")
+RUTA_CAPA2 = Path("data/artifacts/capa2.json")
 
 
 def salir_con_error(mensaje: str) -> NoReturn:

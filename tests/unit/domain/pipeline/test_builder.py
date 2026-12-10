@@ -11,6 +11,7 @@ from horizonte_de_gol.domain.entities import (
     Equipo,
     ParametrosCapa0,
     ParametrosCapa1,
+    ParametrosCapa2,
     ParametrosEquipoDC,
 )
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import Capa0Predictor
@@ -31,7 +32,10 @@ _CAPA1 = ParametrosCapa1(
     por_defecto=ParametrosEquipoDC(alpha=0.0, beta=0.0, baja_confianza=True, n_partidos=0),
     fecha_referencia=date(2026, 6, 11),
 )
-_ARTEFACTOS = ArtefactosModelo(capa0=_CAPA0, capa1=_CAPA1)
+_CAPA2 = ParametrosCapa2(
+    coeficientes={"forma": 0.1, "h2h": 0.3, "descanso": 0.0}, fecha_corte=date(2026, 6, 11)
+)
+_ARTEFACTOS = ArtefactosModelo(capa0=_CAPA0, capa1=_CAPA1, capa2=_CAPA2)
 
 
 @pytest.mark.parametrize(
@@ -62,7 +66,7 @@ def test_integrador_capa2_recibe_solo_factores_activos() -> None:
     )
     predictor = PipelineBuilder(config, _ARTEFACTOS).construir()
     assert isinstance(predictor, IntegradorCapa2)
-    assert [f.nombre for f in predictor._factores] == ["forma"]
+    assert [f.nombre for f in predictor.factores] == ["forma"]
 
 
 def test_factor_no_registrado_falla_explicito() -> None:
@@ -84,12 +88,39 @@ def test_capa1_recibe_los_parametros_de_los_artefactos() -> None:
 @pytest.mark.parametrize("nivel", [1, 2, 3])
 def test_nivel_que_necesita_capa1_sin_artefacto_falla_explicito(nivel: int) -> None:
     """ADR-006: sin parametros Dixon-Coles no se arma un predictor que no puede predecir."""
-    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=None)
+    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=None, capa2=None)
     with pytest.raises(ValueError, match="dixon-coles estimar"):
         PipelineBuilder(ConfiguracionPipeline(nivel_maximo_capa=nivel), artefactos).construir()
 
 
 def test_nivel0_no_necesita_capa1() -> None:
-    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=None)
+    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=None, capa2=None)
     predictor = PipelineBuilder(ConfiguracionPipeline(nivel_maximo_capa=0), artefactos).construir()
     assert isinstance(predictor, Capa0Predictor)
+
+
+def test_factor_activo_sin_coeficiente_falla_explicito() -> None:
+    """ADR-008: un factor sin coeficiente calibrado ni override no se arma con un default."""
+    config = ConfiguracionPipeline(
+        nivel_maximo_capa=2, capa2=ConfiguracionCapa2(factores_activos=frozenset({"forma"}))
+    )
+    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=_CAPA1, capa2=None)
+    with pytest.raises(ValueError, match="capa2 calibrar"):
+        PipelineBuilder(config, artefactos).construir()
+
+
+def test_override_de_la_config_gana_sobre_el_calibrado() -> None:
+    from horizonte_de_gol.domain.layers.capa2_factores.forma import FactorForma
+
+    config = ConfiguracionPipeline(
+        nivel_maximo_capa=2,
+        capa2=ConfiguracionCapa2(
+            factores_activos=frozenset({"forma"}), coeficientes={"forma": 0.9}
+        ),
+    )
+    artefactos = ArtefactosModelo(capa0=_CAPA0, capa1=_CAPA1, capa2=None)
+    predictor = PipelineBuilder(config, artefactos).construir()
+    assert isinstance(predictor, IntegradorCapa2)
+    factor = predictor.factores[0]
+    assert isinstance(factor, FactorForma)
+    assert factor._coeficiente == 0.9
