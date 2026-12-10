@@ -45,4 +45,5 @@ artefacto de ratings no guardaba su fecha de corte.
 
 ## Señal de cambio
 - La web necesita "acertamos X de Y" en vivo: pasar a backtest rolling.
-- Torneos con formato que el orden por fecha no puede reconstruir (rondas superpuestas).
+- Torneos con formato que el orden por fecha no puede reconstruir (rondas superpuestas, o un
+  tercer puesto jugado el mismo día que la final o después: hoy falla con "Sobran partidos").

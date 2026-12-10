@@ -10,7 +10,7 @@ capa mejora de verdad la predicción, medida contra resultados que el modelo no 
 ## Requisitos (EARS)
 - **R1 (RF-013):** `pipeline correr <torneo.yaml>` imprime, por cada partido de grupo, P(G)/P(E)/P(P), goles esperados, marcador más probable, marca de baja confianza y, en nivel 2, la base y el desglose por factor; al final, el resumen Monte Carlo (RF-012).
 - **R2 (RF-013):** los partidos se predicen con el historial cortado en el inicio del torneo, igual que el Monte Carlo.
-- **R3 (RF-014):** `backtest partidos --desde D [--hasta H] [--competicion C] [--niveles 0,1,2]` evalúa cada nivel sobre los mismos partidos jugados en [D, H) y reporta accuracy, Brier multiclase y log-loss, junto a la referencia uniforme (1/3 por resultado).
+- **R3 (RF-014):** `backtest partidos --desde D [--hasta H] [--competicion C] [--niveles 0,1,2]` evalúa cada nivel sobre los mismos partidos jugados en [D, H) y reporta accuracy, Brier multiclase y log-loss, junto a la referencia uniforme (1/3 por resultado; su accuracy no aplica y va vacía).
 - **R4 (RF-014):** los factores de Capa 2 de cada partido del test set miran solo partidos anteriores a su fecha.
 - **R5 (RF-014):** el reporte se identifica con la fecha y hora en que se generó, la versión del paquete y la fecha de corte de cada artefacto, y se puede guardar con `--salida`.
 - **R6 (RF-014, nivel 0+1+2+3):** `backtest torneo <torneo.yaml>` reconstruye la llave real desde el dataset (con `shootouts.csv` para los cruces empatados) y reporta, por nivel: P y puesto del campeón real, log-loss del campeón contra la referencia uniforme (ln N), P y puesto de la final real entre las 10 más frecuentes, y Brier por ronda contra la referencia sin modelo (la proporción real).

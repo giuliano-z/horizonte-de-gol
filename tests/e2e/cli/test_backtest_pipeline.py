@@ -163,3 +163,73 @@ def test_backtest_torneo_que_no_se_jugo_falla(artefactos: dict[str, Path], tmp_p
     r = runner.invoke(app, ["backtest", "torneo", str(futuro), "--n", "10", *_rutas(artefactos)])
     assert r.exit_code == 1
     assert "No se pudo reconstruir el torneo real" in r.stderr
+
+
+def test_pipeline_usa_la_foto_del_inicio_del_torneo(artefactos: dict[str, Path]) -> None:
+    """R2: un partido de la 3ra fecha se predice igual que si se jugara el dia inaugural."""
+    r = runner.invoke(app, ["pipeline", "correr", MUNDIAL, "--n", "10", *_rutas(artefactos)])
+    partido = next(
+        p
+        for p in json.loads(r.stdout)["partidos"]
+        if {p["local"], p["visitante"]} == {"Panama", "England"}
+    )
+    assert partido["fecha"] == "2026-06-27"
+    directo = runner.invoke(
+        app,
+        [
+            "predecir",
+            "completo",
+            "--local",
+            partido["local"],
+            "--visitante",
+            partido["visitante"],
+            "--sede",
+            partido["sede"],
+            "--fecha",
+            "2026-06-11",
+            *_rutas(artefactos),
+        ],
+    )
+    assert directo.exit_code == 0, directo.output
+    esperado = json.loads(directo.stdout)
+    for clave in ("p_local", "p_empate", "p_visitante"):
+        assert partido[clave] == esperado[clave]
+
+
+def test_ratings_sin_fecha_de_corte_avisa(artefactos: dict[str, Path], tmp_path: Path) -> None:
+    """N2: un artefacto de ratings viejo no permite chequear fuga, y se dice."""
+    datos = json.loads(artefactos["ratings"].read_text(encoding="utf-8"))
+    del datos["datos_hasta"]
+    viejo = tmp_path / "viejo.json"
+    viejo.write_text(json.dumps(datos), encoding="utf-8")
+    rutas = _rutas(artefactos)
+    rutas[1] = str(viejo)
+    r = runner.invoke(
+        app, ["backtest", "partidos", "--desde", "2026-06-11", "--niveles", "0", *rutas]
+    )
+    assert r.exit_code == 0, r.output
+    assert any("no dice hasta que fecha" in a for a in json.loads(r.stdout)["avisos"])
+
+
+def test_backtest_torneo_avisa_campeones_imposibles(artefactos: dict[str, Path]) -> None:
+    """N3: con 1 simulacion, 47 equipos quedan con P(campeon) = 0 exacta."""
+    r = runner.invoke(
+        app, ["backtest", "torneo", MUNDIAL, "--niveles", "1", "--n", "1", *_rutas(artefactos)]
+    )
+    assert r.exit_code == 0, r.output
+    avisos = json.loads(r.stdout)["avisos"]
+    assert sum("P(campeon) = 0 exacta" in a for a in avisos) == 47
+
+
+@pytest.mark.parametrize(
+    "comando",
+    [
+        ["backtest", "partidos", "--desde", "2026-06-11"],
+        ["backtest", "torneo", MUNDIAL, "--n", "10"],
+    ],
+)
+def test_backtest_sin_artefactos_dice_que_correr(comando: list[str], tmp_path: Path) -> None:
+    """N6."""
+    r = runner.invoke(app, [*comando, "--ratings", str(tmp_path / "no.json")])
+    assert r.exit_code == 1
+    assert "elo calcular" in r.stderr

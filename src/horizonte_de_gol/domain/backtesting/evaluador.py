@@ -6,7 +6,7 @@ prediccion de un partido: se evalua a nivel torneo en `backtesting.torneo`.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from horizonte_de_gol.domain.backtesting.metricas import (
     RESULTADOS,
@@ -25,8 +25,10 @@ _UNIFORME = PrediccionWDL(p_w=1 / 3, p_d=1 / 3, p_l=1 / 3)
 
 @dataclass(frozen=True)
 class MetricasModelo:
+    """`accuracy` es None para la referencia uniforme: sin resultado mas probable, no aplica."""
+
     etiqueta: str
-    accuracy: float
+    accuracy: float | None
     brier: float
     log_loss: float
 
@@ -92,7 +94,8 @@ def evaluar(
             log_loss=log_loss(predicciones, reales),
         )
 
-    modelos = [metricas(ETIQUETA_UNIFORME, [_UNIFORME] * len(partidos))]
+    uniforme = metricas(ETIQUETA_UNIFORME, [_UNIFORME] * len(partidos))
+    modelos = [replace(uniforme, accuracy=None)]
     for etiqueta, predictor in predictores.items():
         modelos.append(metricas(etiqueta, [predictor.predecir(c) for c in contextos]))
     return ReporteBacktest(

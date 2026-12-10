@@ -6,7 +6,7 @@
 
 import json
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
@@ -76,7 +76,7 @@ def _partidos(df: pd.DataFrame) -> list[Partido]:
 def _metadata(modelo: ModeloCargado) -> dict[str, object]:
     capa2 = modelo.artefactos.capa2
     return {
-        "generado": datetime.now().isoformat(timespec="seconds"),
+        "generado": datetime.now(UTC).isoformat(timespec="seconds"),
         "version": version("horizonte-de-gol"),
         "artefactos_hasta": {
             "elo": modelo.ratings_hasta.isoformat() if modelo.ratings_hasta else None,
@@ -158,7 +158,7 @@ def partidos(
             "modelos": [
                 {
                     "modelo": m.etiqueta,
-                    "accuracy": round(m.accuracy, 4),
+                    "accuracy": round(m.accuracy, 4) if m.accuracy is not None else None,
                     "brier": round(m.brier, 4),
                     "log_loss": round(m.log_loss, 4),
                 }
