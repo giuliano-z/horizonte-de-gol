@@ -71,3 +71,7 @@ jobs:
           docker stats --no-stream web
           docker logs web
           docker rm -f web
+
+      - name: Logs del contenedor si algo fallo
+        if: failure()
+        run: docker logs web || true
