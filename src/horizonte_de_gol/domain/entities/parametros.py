@@ -77,13 +77,95 @@ class ResultadoCalibracionD:
         }
 
 
+RHO_MAXIMO_ABSOLUTO = 0.5
+"""Fuera de |rho| <= 0.5 la correccion de Dixon-Coles deja de tener sentido."""
+
+
+@dataclass(frozen=True)
+class ParametrosEquipoDC:
+    """Ataque y defensa de un equipo en escala log (RF-003, ADR-007)."""
+
+    alpha: float
+    beta: float
+    baja_confianza: bool
+    """True si se derivo del Elo por tener menos partidos que el minimo (RF-003)."""
+    n_partidos: int
+    """Partidos del equipo dentro de la ventana de estimacion."""
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.alpha) and math.isfinite(self.beta)):
+            raise ValueError(f"alpha/beta deben ser finitos, recibido {self.alpha}, {self.beta}")
+        if self.n_partidos < 0:
+            raise ValueError(f"n_partidos no puede ser negativo: {self.n_partidos}")
+
+
+@dataclass(frozen=True)
+class ParametrosCapa1:
+    """Parametros Dixon-Coles entrenados (RF-003) que consume el predictor (RF-004).
+
+    `por_defecto` se usa para un equipo que no aparece en `equipos` (ni en el
+    Elo): es la regresion Elo -> (alpha, beta) evaluada en el rating inicial,
+    siempre con baja confianza. Igual que en Capa 0, un equipo desconocido no
+    rompe la prediccion pero queda marcado.
+    """
+
+    equipos: Mapping[Equipo, ParametrosEquipoDC]
+    intercepto: float
+    gamma: float
+    rho: float
+    por_defecto: ParametrosEquipoDC
+    fecha_referencia: date
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "equipos", MappingProxyType(dict(self.equipos)))
+        for nombre, valor in (("intercepto", self.intercepto), ("gamma", self.gamma)):
+            if not math.isfinite(valor):
+                raise ValueError(f"{nombre} debe ser finito, recibido {valor!r}")
+        if not (math.isfinite(self.rho) and abs(self.rho) <= RHO_MAXIMO_ABSOLUTO):
+            raise ValueError(
+                f"rho debe estar en [-{RHO_MAXIMO_ABSOLUTO}, {RHO_MAXIMO_ABSOLUTO}], "
+                f"recibido {self.rho!r}"
+            )
+        if not self.por_defecto.baja_confianza:
+            raise ValueError("los parametros por defecto siempre son de baja confianza")
+
+    def de(self, equipo: Equipo) -> ParametrosEquipoDC:
+        return self.equipos.get(equipo, self.por_defecto)
+
+    def conoce(self, equipo: Equipo) -> bool:
+        return equipo in self.equipos
+
+
+@dataclass(frozen=True)
+class DiagnosticoDixonColes:
+    """Metadatos de la estimacion Dixon-Coles (RF-003), para auditar el ajuste."""
+
+    log_verosimilitud: float
+    n_partidos: int
+    n_equipos_estimados: int
+    n_equipos_baja_confianza: int
+    iteraciones: int
+    fecha_referencia: date
+
+    def como_dict(self) -> dict[str, float | int | str]:
+        return {
+            "log_verosimilitud": self.log_verosimilitud,
+            "n_partidos": self.n_partidos,
+            "n_equipos_estimados": self.n_equipos_estimados,
+            "n_equipos_baja_confianza": self.n_equipos_baja_confianza,
+            "iteraciones": self.iteraciones,
+            "fecha_referencia": self.fecha_referencia.isoformat(),
+        }
+
+
 @dataclass(frozen=True)
 class ArtefactosModelo:
     """Todo lo entrenado que necesita PipelineBuilder (ADR-006).
 
-    Capa 0 siempre es obligatoria. Las capas superiores se agregan en sus RF;
-    PipelineBuilder falla explicitamente si el nivel pedido necesita una que
-    no esta.
+    Capa 0 siempre es obligatoria. Las capas superiores son obligatorias como
+    argumento pero pueden ser None: PipelineBuilder falla explicitamente si el
+    nivel pedido necesita una que no esta.
     """
 
     capa0: ParametrosCapa0
+    capa1: ParametrosCapa1 | None

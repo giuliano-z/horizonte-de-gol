@@ -29,15 +29,18 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
 - ✅ Base GZSM: CI (GitHub Actions), CLAUDE.md, constitución, glosario, lint y tipos limpios.
 - ✅ RF-002 cerrado: predictor sin defaults, dominio sin I/O (ADR-006), d = 0,2435 con
   corte 2026-06-11 (log-loss 0,921).
+- ✅ RF-003/004 Dixon-Coles (ADR-007): MAP con prior débil, ventana por peso, prior Elo para
+  equipos con pocos datos. Con corte 2026-06-11: γ = 0,240, ρ = −0,070, 217 equipos.
+  Fuera de muestra mejora a la Capa 0 (log-loss 0,861 contra 0,871).
 
 ## Próximo paso inmediato
-RF-003: EstimadorDixonColes (MLE ponderada con time-decay ξ, ρ y γ globales, Elo como prior
-para equipos con menos de 5 partidos).
+RF-005/006/007: factores de la Capa 2 (forma reciente, H2H, descanso) como deltas logit, y
+RF-009: integrador (suma de logits + softmax + desglose).
 
 ## Backlog (priorizado)
 1. [x] RF-002: PrediccionElo (cierre)
-2. [ ] RF-003: EstimadorDixonColes (MLE con time-decay, Elo como prior)
-3. [ ] RF-004: PrediccionDixonColes (matriz de goles)
+2. [x] RF-003: EstimadorDixonColes (MLE con time-decay, Elo como prior)
+3. [x] RF-004: PrediccionDixonColes (matriz de goles)
 4. [ ] RF-005/006/007: factores Capa 2 (forma, H2H, descanso)
 5. [ ] RF-009: integrador (suma de logits + softmax + desglose)
 6. [ ] ADR-004 impl: ClassificationEngine
@@ -51,4 +54,5 @@ F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año el
 Liga Argentina.
 
 ## Última sesión
-2026-12-10 — Se cerró el propósito y el alcance con Giuliano. Base GZSM y CI en curso.
+2026-12-10 — Se cerró el propósito y el alcance con Giuliano. Base GZSM y CI mergeadas,
+RF-002 cerrado y RF-003/004 (Dixon-Coles) implementados.

@@ -19,3 +19,10 @@ Un RF está hecho solo cuando todo esto está tildado en su PR.
 - [x] Guard d ∈ [0,15; 0,50] con `RuntimeError`.
 - [x] Estimador y calibrador sin I/O; persistencia en `ratings_store`.
 - [x] Error explícito si d no está calibrado o el artefacto está corrupto.
+
+## RF-003/004 (2026-12-10)
+- [x] Spec [RF-003/004](specs/RF-003-004-dixon-coles.md) y [ADR-007](F2_adr/ADR-007-dixon-coles-map-ventana-prior-elo.md).
+- [x] Gradiente analítico verificado contra diferencias finitas; recuperación de parámetros sintéticos.
+- [x] Sin fuga de datos: partidos posteriores a la referencia no cambian el ajuste.
+- [x] `Capa1Predictor(parametros)` sin defaults; builder falla explícito sin artefacto.
+- [x] Artefacto faltante o corrupto → `ArtefactoNoDisponibleError` con el comando.

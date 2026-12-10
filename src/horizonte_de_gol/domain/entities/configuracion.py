@@ -18,6 +18,10 @@ class ConfiguracionCapa0:
 class ConfiguracionCapa1:
     xi: float = 0.0019
     min_partidos_para_estimacion: int = 5
+    peso_minimo_partido: float = 0.01
+    """Partidos con e^(-xi*t) menor a esto no entran al ajuste (ADR-007)."""
+    sigma_prior: float = 1.0
+    """Desvio del prior N(0, sigma^2) sobre alpha y beta (MAP, ADR-007)."""
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@
 
 import typer
 
-from horizonte_de_gol.cli.comandos import backtest, elo, pipeline, predecir, simular
+from horizonte_de_gol.cli.comandos import backtest, dixon_coles, elo, pipeline, predecir, simular
 
 app = typer.Typer(
     name="horizonte-de-gol",
@@ -10,6 +10,7 @@ app = typer.Typer(
 )
 
 app.add_typer(elo.app, name="elo")
+app.add_typer(dixon_coles.app, name="dixon-coles")
 app.add_typer(predecir.app, name="predecir")
 app.add_typer(pipeline.app, name="pipeline")
 app.add_typer(backtest.app, name="backtest")
