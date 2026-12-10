@@ -28,7 +28,7 @@ con datos: si un factor no aporta sobre Dixon-Coles, su coeficiente queda en ~0 
 - **N3:** SI el optimizador no converge o un coeficiente queda en la cota ±3, ENTONCES la calibración lanza `RuntimeError` y no escribe nada.
 - **N4:** SI un factor activo no tiene coeficiente (ni calibrado ni override), ENTONCES `PipelineBuilder` lanza `ValueError` con el comando a correr, en vez de usar un default.
 - **N5:** SI P_base(E) = 0, ENTONCES el integrador lanza `ValueError` (no hay referencia para los logits). Si P_base(G) o P_base(P) es 0, queda en 0.
-- **N6:** SI el factor plantel está activo sin fuente de datos, ENTONCES aporta delta 0 con `aplicado = false` y el desglose lo muestra (RF-008).
+- **N6:** SI el factor plantel está activo sin fuente de datos, ENTONCES aporta delta 0 con `aplicado = false` y el desglose lo muestra (RF-008). Si se lo calibra, su coeficiente queda en 0 porque su valor siempre es 0.
 - **N7:** SI el artefacto de Capa 2 falta o está corrupto, ENTONCES la carga lanza `ArtefactoNoDisponibleError` con `capa2 calibrar`.
 - **N8:** SI el historial no viene en orden cronológico, ENTONCES `HistorialPartidos` lanza `ValueError`.
 

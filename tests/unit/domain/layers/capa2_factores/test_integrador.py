@@ -102,3 +102,8 @@ def test_integrador_decora_la_base() -> None:
     final = integrador.predecir(contexto())
     assert final.p_w > 0.5 and final.p_l < 0.25
     assert list(final.desglose) == ["fijo"]
+
+
+def test_factor_repetido_falla() -> None:
+    with pytest.raises(ValueError, match="repetidos"):
+        integrar(_BASE, [_d("forma", 0.1, 0.0), _d("forma", 0.2, 0.0)])

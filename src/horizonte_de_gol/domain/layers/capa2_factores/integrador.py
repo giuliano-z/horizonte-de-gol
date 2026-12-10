@@ -43,6 +43,9 @@ def integrar(base: PrediccionWDL, deltas: Sequence[DeltaLogit]) -> PrediccionWDL
     El desglose tiene una entrada por factor, aplicado o no, con el cambio de
     probabilidad que produciria ese factor solo.
     """
+    nombres = [d.nombre_factor for d in deltas]
+    if len(set(nombres)) != len(nombres):
+        raise ValueError(f"Factores repetidos en la integracion: {nombres}")
     logit_w, logit_l = _logits_base(base)
     aplicados = [d for d in deltas if d.aplicado]
     desglose: dict[str, ContribucionFactor] = {}

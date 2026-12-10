@@ -117,3 +117,30 @@ def test_no_convergencia_y_cota(monkeypatch: pytest.MonkeyPatch) -> None:
 class _BaseFija:
     def predecir(self, _contexto: object) -> SimpleNamespace:
         return SimpleNamespace(p_w=0.4, p_d=0.3, p_l=0.3)
+
+
+def test_base_de_cada_bloque_no_ve_partidos_desde_el_bloque(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sin fuga: la base de un bloque se estima solo con partidos anteriores a su inicio."""
+    vistos: list[tuple[date, date]] = []
+
+    def _espia(previos: pd.DataFrame, _config: object, desde: date) -> _BaseFija:
+        anteriores = previos[previos["fecha"] < desde]
+        ultimo = max(anteriores["fecha"]) if not anteriores.empty else date.min
+        vistos.append((desde, ultimo))
+        return _BaseFija()
+
+    df = pd.DataFrame(
+        [(date(2025, m, 1), "A", "B", m % 3, 1, "neutral") for m in range(1, 13)],
+        columns=_VACIO.columns,
+    )
+    monkeypatch.setattr(calibrador, "_base_al", _espia)
+    monkeypatch.setattr(
+        calibrador,
+        "minimize",
+        lambda *_a, **_k: SimpleNamespace(success=True, x=np.array([0.1]), fun=1.0),
+    )
+    calibrar_coeficientes(df, _config("forma"), date(2026, 1, 1))
+    assert vistos
+    assert all(ultimo < desde for desde, ultimo in vistos)
