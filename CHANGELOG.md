@@ -1,5 +1,25 @@
 # Changelog
 
+## RF-003/004 — Dixon-Coles: ataque, defensa y matriz de marcadores (2026-12-10)
+
+### Añadido
+- `EstimadorDixonColes` (RF-003): MAP con time-decay ξ, prior N(0, σ²) sobre α/β, ventana por
+  peso mínimo, gradiente analítico y prior Elo (regresión) para equipos con menos de 5
+  partidos, marcados de baja confianza. Ver [ADR-007](docs/F2_adr/ADR-007-dixon-coles-map-ventana-prior-elo.md).
+- `Capa1Predictor` (RF-004): matriz 9×9, P(G/E/P) agregados, marcador más probable y marca de
+  baja confianza; parámetros `por_defecto` para equipos desconocidos.
+- `ParametrosCapa1`, `ParametrosEquipoDC`, `DiagnosticoDixonColes`; `ArtefactosModelo.capa1`.
+- `PipelineBuilder` arma la Capa 1 con sus parámetros y falla explícito si faltan.
+- `dixon_coles_store` con escritura atómica y errores con el comando a correr.
+- CLI: `dixon-coles estimar --fecha-corte` y `predecir dc`.
+- Config: `peso_minimo_partido` y `sigma_prior` en `capa1_dixon_coles`.
+
+### Métricas (corte 2026-06-11)
+- 6.172 partidos, 217 equipos estimados, 120 de baja confianza, 0,2 s.
+- μ = 0,097 · γ = 0,240 · ρ = −0,070.
+- Fuera de muestra (649 partidos hasta 2026-11-17): log-loss 0,861 (Capa 0: 0,871),
+  Brier 0,504 (0,511), accuracy 62,1 % (62,9 %).
+
 ## RF-002 — cierre: dominio sin I/O y predictor sin defaults (2026-12-10)
 
 ### Cambiado

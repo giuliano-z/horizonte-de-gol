@@ -16,7 +16,9 @@ def test_help_general() -> None:
     assert resultado.exit_code == 0
 
 
-@pytest.mark.parametrize("subcomando", ["elo", "predecir", "pipeline", "backtest", "simular"])
+@pytest.mark.parametrize(
+    "subcomando", ["elo", "dixon-coles", "predecir", "pipeline", "backtest", "simular"]
+)
 def test_help_subcomandos(subcomando: str) -> None:
     resultado = runner.invoke(app, [subcomando, "--help"])
     assert resultado.exit_code == 0
@@ -133,3 +135,82 @@ def test_calibrar_d_fuera_de_rango_no_toca_el_artefacto(tmp_path: Path) -> None:
     assert r.exit_code == 1
     assert "fuera del rango esperado" in r.stderr
     assert ratings.read_text(encoding="utf-8") == original
+
+
+def test_flujo_capa1_estimar_y_predecir(tmp_path: Path) -> None:
+    """RF-003 → RF-004 por CLI con el dataset real (ADR-005)."""
+    parametros = tmp_path / "dc.json"
+    args_predecir = [
+        "predecir",
+        "dc",
+        "--parametros",
+        str(parametros),
+        "--local",
+        "Argentina",
+        "--visitante",
+        "Brazil",
+        "--sede",
+        "neutral",
+    ]
+    sin_estimar = runner.invoke(app, args_predecir)
+    assert sin_estimar.exit_code == 1
+    assert "dixon-coles estimar" in sin_estimar.stderr
+
+    r = runner.invoke(
+        app, ["dixon-coles", "estimar", "--fecha-corte", "2026-06-11", "--salida", str(parametros)]
+    )
+    assert r.exit_code == 0, r.output
+    resumen = json.loads(r.stdout)
+    assert resumen["n_equipos_estimados"] > 150
+    assert -0.3 < resumen["rho"] < 0.1
+    assert 0.0 < resumen["gamma"] < 0.6
+
+    r = runner.invoke(app, args_predecir)
+    assert r.exit_code == 0, r.output
+    salida = json.loads(r.stdout)
+    assert salida["p_local"] + salida["p_empate"] + salida["p_visitante"] == pytest.approx(
+        1.0, abs=0.002
+    )
+    assert len(salida["matriz"]) == 9
+    assert salida["baja_confianza"] is False
+
+
+def test_predecir_dc_avisa_equipo_desconocido(tmp_path: Path) -> None:
+    parametros = tmp_path / "dc.json"
+    r = runner.invoke(
+        app, ["dixon-coles", "estimar", "--fecha-corte", "2026-06-11", "--salida", str(parametros)]
+    )
+    assert r.exit_code == 0, r.output
+    r = runner.invoke(
+        app,
+        [
+            "predecir",
+            "dc",
+            "--parametros",
+            str(parametros),
+            "--local",
+            "Argentina",
+            "--visitante",
+            "Atlantis",
+        ],
+    )
+    assert r.exit_code == 0, r.output
+    assert "Atlantis" in r.stderr
+    assert json.loads(r.stdout)["baja_confianza"] is True
+
+
+def test_dixon_coles_estimar_sin_partidos_previos_falla(tmp_path: Path) -> None:
+    r = runner.invoke(
+        app,
+        [
+            "dixon-coles",
+            "estimar",
+            "--fecha-corte",
+            "1800-01-01",
+            "--salida",
+            str(tmp_path / "x.json"),
+        ],
+    )
+    assert r.exit_code == 1
+    assert "Training set vacio" in r.stderr
+    assert not (tmp_path / "x.json").exists()

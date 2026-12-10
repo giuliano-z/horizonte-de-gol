@@ -6,15 +6,17 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 |---|---|
 | **Selección / Equipo** | Un equipo nacional, identificado por su nombre en el dataset (en inglés: "Argentina", "Spain"). |
 | **Partido** | Enfrentamiento entre dos equipos en una fecha, con tipo de sede y, si ya se jugó, goles de cada uno. |
-| **Sede** | `local` (el primer equipo juega en su país, recibe ventaja de local) o `neutral`. |
+| **Sede** | `local` (el primer equipo juega en su país, recibe ventaja de local), `neutral` o `visitante` (el primero juega en casa del segundo). |
 | **G/E/P (W/D/L)** | Gana el local / empate / gana el visitante, siempre desde el equipo listado primero. |
 | **Rating Elo** | Número que resume la fuerza de un equipo; se actualiza después de cada partido (RF-001). |
 | **d (propensión al empate)** | Parámetro del modelo de Davidson que fija cuánta probabilidad va al empate entre dos equipos parejos (RF-002). |
-| **α / β (ataque / defensa)** | Parámetros Dixon-Coles por equipo, en escala logarítmica: goles esperados = exp(α_propio + β_rival + γ·local) (RF-003). |
+| **α / β (ataque / defensa)** | Parámetros Dixon-Coles por equipo, en escala logarítmica: goles esperados = exp(μ + α_propio − β_rival + γ·local). α alto = mucho ataque, β alto = buena defensa; las dos tienen media 0 (RF-003, ADR-007). |
+| **μ (intercepto)** | Nivel global de goles de Dixon-Coles: log de los goles esperados entre dos equipos promedio en cancha neutral. |
 | **γ (ventaja de local)** | Parámetro global Dixon-Coles que suma goles esperados al equipo local. |
 | **ρ (correlación de marcadores bajos)** | Parámetro global Dixon-Coles que corrige 0-0, 1-0, 0-1 y 1-1. |
 | **ξ (time-decay)** | Peso e^(−ξ·días) que hace que un partido viejo cuente menos en la estimación. |
-| **Baja confianza** | Equipo con menos partidos que el mínimo; sus α/β salen del Elo como prior. |
+| **Baja confianza** | Equipo con menos partidos que el mínimo en la ventana; sus α/β salen de una regresión sobre el Elo (ADR-007). |
+| **Ventana de estimación** | Partidos con peso e^(−ξ·días) ≥ 0,01 (unos 6,6 años antes de la fecha de corte). |
 | **Matriz de goles** | P(goles_local = i, goles_visitante = j) para i, j de 0 a 8 (RF-004). |
 | **P_base** | Probabilidad G/E/P de Capa 0 (Elo) o Capa 1 (Dixon-Coles) antes de los factores. |
 | **Factor (Capa 2)** | Ajuste circunstancial: forma, H2H, descanso (y plantel, fuera del MVP). |

@@ -14,6 +14,8 @@ class ConfiguracionCapa0Schema(BaseModel):
 class ConfiguracionCapa1Schema(BaseModel):
     xi: float = Field(0.0019, gt=0)
     min_partidos_para_estimacion: int = Field(5, ge=0)
+    peso_minimo_partido: float = Field(0.01, gt=0, lt=1)
+    sigma_prior: float = Field(1.0, gt=0)
 
 
 class ConfiguracionCapa2Schema(BaseModel):

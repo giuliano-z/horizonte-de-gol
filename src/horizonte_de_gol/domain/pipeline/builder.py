@@ -27,8 +27,13 @@ class PipelineBuilder:
 
     def construir(self) -> CapaPredictiva:
         if self._config.nivel_maximo_capa >= 1:
-            # TODO RF-004: Capa1Predictor recibe ParametrosCapa1 desde ArtefactosModelo.
-            p_base: CapaPredictiva = Capa1Predictor()
+            if self._artefactos.capa1 is None:
+                raise ValueError(
+                    f"nivel_maximo_capa={self._config.nivel_maximo_capa} necesita los "
+                    "parametros Dixon-Coles (Capa 1) y no estan cargados. "
+                    "Correr 'horizonte-de-gol dixon-coles estimar'."
+                )
+            p_base: CapaPredictiva = Capa1Predictor(self._artefactos.capa1)
         else:
             p_base = Capa0Predictor(self._artefactos.capa0)
 
