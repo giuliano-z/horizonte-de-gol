@@ -40,6 +40,7 @@ def test_head_responde_sin_cuerpo(cliente: TestClient, url: str) -> None:
     r = cliente.head(url)
     assert r.status_code == 200
     assert r.text == ""
+    assert "script-src 'none'" in r.headers["content-security-policy"]
 
 
 def test_partido_muestra_probabilidades_en_castellano(cliente: TestClient) -> None:
@@ -112,7 +113,10 @@ def test_retro_muestra_campeon_y_final_reales(cliente: TestClient) -> None:
     assert 'class="ronda-campeon"' in texto
 
 
-@pytest.mark.parametrize("url", ["/torneos/otro", "/torneos/mundial-2026?nivel=3", "/nada"])
+@pytest.mark.parametrize(
+    "url",
+    ["/torneos/otro", "/torneos/mundial-2026?nivel=3", "/torneos/mundial-2026?nivel=100", "/nada"],
+)
 def test_404(cliente: TestClient, url: str) -> None:
     r = cliente.get(url)
     assert r.status_code == 404

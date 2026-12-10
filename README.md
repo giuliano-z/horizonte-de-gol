@@ -69,6 +69,11 @@ Variables de entorno (prefijo `HDG_`): `ARTEFACTOS_ACTUAL`, `ARTEFACTOS_RETRO`,
 `N_SIMULACIONES`, `SEED`, `HOSTS` (lista separada por comas), `PROXY_DE_CONFIANZA` (0/1),
 `LIMITE_POR_MINUTO` y `URL_REPO`. Ver [configuracion.py](src/horizonte_de_gol/web/configuracion.py).
 
+En producción conviene fijar `HDG_HOSTS` con el dominio real (por defecto acepta cualquier
+Host). La imagen trae `HDG_PROXY_DE_CONFIANZA=1`: toma la IP del último salto de
+`X-Forwarded-For`, lo que es correcto con exactamente un proxy delante (Railway). Sin proxy,
+o con dos encadenados, hay que ajustarlo.
+
 ## Arquitectura
 
 ```

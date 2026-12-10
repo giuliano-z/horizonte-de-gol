@@ -4,6 +4,7 @@
 es la fabrica que usa uvicorn en produccion.
 """
 
+import functools
 import logging
 import os
 import re
@@ -90,6 +91,8 @@ def crear_app(
         title="Horizonte de Gol", docs_url=None, redoc_url=None, openapi_url=None, debug=False
     )
     plantillas = _plantillas(snapshot, url_repo)
+    # El snapshot es inmutable: la misma consulta no se recalcula (RNF-010).
+    predecir = functools.lru_cache(maxsize=1024)(snapshot.predecir)
 
     def ruta(path: str) -> Callable[[Callable[..., Response]], Callable[..., Response]]:
         # FastAPI no agrega HEAD a las rutas GET (Starlette si): lo declaramos explicito.
@@ -136,7 +139,7 @@ def crear_app(
             return error(request, 400, "elegí dos selecciones distintas.")
         if sede not in SEDES:
             return error(request, 400, "la sede tiene que ser neutral o la de una de las dos.")
-        vista = snapshot.predecir(a, b, sede)
+        vista = predecir(a, b, sede)
         return pagina(request, "partido.html", vista=vista, a=a, b=b, sede=sede)
 
     @ruta("/ranking")
@@ -161,7 +164,7 @@ def crear_app(
 
     @ruta("/torneos/{slug}")
     def torneo(
-        request: Request, slug: str, nivel: Annotated[str, Query(max_length=2)] = "2"
+        request: Request, slug: str, nivel: Annotated[str, Query(max_length=10)] = "2"
     ) -> Response:
         if slug != SLUG_RETRO or nivel not in {str(n) for n in NIVELES}:
             return error(request, 404)

@@ -166,5 +166,18 @@ def test_log_de_acceso_sin_ip_ni_query(caplog: pytest.LogCaptureFixture) -> None
     with caplog.at_level(logging.INFO, logger="horizonte_de_gol.web.acceso"):
         _cliente().get("/?a=privado", headers={"x-forwarded-for": "6.6.6.6"})
     registro = caplog.text
-    assert "GET / 200" in registro
+    assert "GET '/' 200" in registro
     assert "privado" not in registro and "6.6.6.6" not in registro and "testclient" not in registro
+
+
+def test_estaticos_no_cuentan_para_el_limite() -> None:
+    cliente = _cliente(limite=1)
+    assert cliente.get("/").status_code == 200
+    for _ in range(3):
+        assert cliente.get("/estaticos/estilo.css").status_code == 404  # no existe, pero no es 429
+
+
+def test_log_escapa_saltos_de_linea(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="horizonte_de_gol.web.acceso"):
+        _cliente().get("/a%0aFALSO 200")
+    assert all("FALSO" not in linea or "\\n" in linea for linea in caplog.text.splitlines())

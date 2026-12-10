@@ -1,7 +1,9 @@
 """Precalculo de la web (RNF-010) y sus invariantes (RF-015 a RF-019)."""
 
 import math
+import shutil
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -96,6 +98,17 @@ def test_no_arranca_si_el_modelo_retro_vio_el_torneo(config_web: ConfiguracionWe
     tramposa = replace(config_web, artefactos_retro=config_web.artefactos_actual)
     with pytest.raises(ValueError, match="vio datos del torneo"):
         construir_snapshot(tramposa)
+
+
+def test_no_arranca_si_los_cortes_del_modelo_retro_no_coinciden(
+    config_web: ConfiguracionWeb, tmp_path: Path
+) -> None:
+    """El historial de aciertos arranca en el corte: Capa 2 no puede haber visto mas que el Elo."""
+    mezcla = tmp_path / "mezcla"
+    shutil.copytree(config_web.artefactos_retro, mezcla)
+    shutil.copy(config_web.artefactos_actual / "capa2.json", mezcla / "capa2.json")
+    with pytest.raises(ValueError, match="fechas de corte distintas"):
+        construir_snapshot(replace(config_web, artefactos_retro=mezcla))
 
 
 def test_no_arranca_sin_penales(config_web: ConfiguracionWeb) -> None:

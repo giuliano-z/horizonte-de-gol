@@ -4,7 +4,6 @@ Por request solo se predice un partido; el Monte Carlo, la evaluacion contra la
 llave real y el backtest se calculan aca y quedan inmutables.
 """
 
-import functools
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -190,12 +189,10 @@ class SnapshotWeb:
     backtest: ReporteBacktest
     historial: HistorialAciertos
 
+    equipos_conocidos: frozenset[str]
+
     def conoce(self, equipo: str) -> bool:
         return equipo in self.equipos_conocidos
-
-    @property
-    def equipos_conocidos(self) -> frozenset[str]:
-        return _conjunto(self.equipos)
 
     def predecir(self, a: str, b: str, sede: str) -> VistaPartido:
         """RF-015. Raises ValueError si la consulta no es valida (la web responde 400)."""
@@ -255,11 +252,6 @@ class SnapshotWeb:
             pocos_datos=pocos_datos,
             datos_hasta=self.datos_hasta_actual,
         )
-
-
-@functools.cache
-def _conjunto(equipos: tuple[str, ...]) -> frozenset[str]:
-    return frozenset(equipos)
 
 
 def _activas(jugados: pd.DataFrame, hasta: date) -> frozenset[str]:
@@ -381,6 +373,15 @@ def construir_snapshot(config: ConfiguracionWeb) -> SnapshotWeb:
     retro = preparado.modelo
     if actual.ratings_hasta is None or retro.ratings_hasta is None:
         raise ValueError("los ratings no dicen hasta que fecha se entrenaron: regeneralos")
+    cortes_retro = {retro.ratings_hasta, retro.dixon_coles.fecha_referencia}
+    if retro.artefactos.capa2 is not None:
+        cortes_retro.add(retro.artefactos.capa2.fecha_corte)
+    if len(cortes_retro) != 1:
+        # El historial de aciertos arranca en el corte: todos los artefactos tienen que coincidir.
+        raise ValueError(
+            "los artefactos del modelo retro tienen fechas de corte distintas: "
+            + ", ".join(sorted(f.isoformat() for f in cortes_retro))
+        )
     if preparado.avisos:
         # Constitucion §7: la retro solo vale si el modelo no vio el torneo.
         raise ValueError("el modelo retro vio datos del torneo: " + " ".join(preparado.avisos))
@@ -423,6 +424,7 @@ def construir_snapshot(config: ConfiguracionWeb) -> SnapshotWeb:
         datos_hasta_actual=actual.ratings_hasta,
         datos_hasta_retro=retro.ratings_hasta,
         equipos=tuple(sorted(conocidas)),
+        equipos_conocidos=frozenset(conocidas),
         activas=tuple(sorted(activas, key=lambda n: (nombre_es(n).casefold(), n))),
         ranking=_ranking(actual, activas),
         torneo_nombre=torneo_def.nombre,

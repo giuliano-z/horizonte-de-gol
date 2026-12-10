@@ -18,6 +18,8 @@ logger = logging.getLogger("horizonte_de_gol.web.acceso")
 LARGO_MAXIMO_URL = 2048
 METODOS_PERMITIDOS = frozenset({"GET", "HEAD"})
 RUTAS_SIN_LIMITE = frozenset({"/salud"})
+PREFIJO_ESTATICOS = "/estaticos/"
+"""Un CSS y un favicon por pagina: no cuentan para el limite de tasa."""
 CSP = (
     "default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; "
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -153,12 +155,12 @@ class MiddlewareSeguridad:
                 await self.app(scope, receive, enviar)
         except Exception:
             # El detalle queda en el log del servidor, nunca en la respuesta (RNF-013).
-            logger.exception("error no controlado en %s %s", scope.get("method"), ruta)
+            logger.exception("error no controlado en %s %r", scope.get("method"), ruta)
             if not estado["empezada"]:
                 await self._error(500, enviar, scope)
         finally:
             logger.info(
-                "%s %s %s %.1fms",
+                "%s %r %s %.1fms",
                 scope.get("method"),
                 ruta,
                 estado["codigo"],
@@ -173,7 +175,8 @@ class MiddlewareSeguridad:
             return 405
         if not _host_permitido(scope, self.opciones.hosts_permitidos):
             return 400
-        if ruta not in RUTAS_SIN_LIMITE and not self.limitador.permitir(
+        exento = ruta in RUTAS_SIN_LIMITE or ruta.startswith(PREFIJO_ESTATICOS)
+        if not exento and not self.limitador.permitir(
             ip_cliente(scope, self.opciones.proxy_de_confianza)
         ):
             return 429
@@ -210,7 +213,7 @@ class MiddlewareSeguridad:
         if b"cache-control" not in nombres:
             if codigo >= 400:
                 valor = CACHE_ERRORES
-            elif ruta.startswith("/estaticos/"):
+            elif ruta.startswith(PREFIJO_ESTATICOS):
                 valor = CACHE_ESTATICOS
             else:
                 valor = CACHE_PAGINAS
