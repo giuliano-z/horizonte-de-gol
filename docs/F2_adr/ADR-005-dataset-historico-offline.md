@@ -13,7 +13,7 @@ integración de RF-001/002 no corrían en CI y cada clon tenía que bajarlo a ma
 Usar `results.csv` y `shootouts.csv` del repositorio público
 [martj42/international_results](https://github.com/martj42/international_results)
 (el mismo dataset que publica Kaggle como "International football results from 1872"),
-**commiteados** en `data/raw/` con su hash SHA-256 en `data/raw/SHA256SUMS`, que CI verifica.
+**commiteados** en `data/raw/` (`results.csv` se guarda renombrado como `international_results.csv`, el nombre que ya usaba el código) con su hash SHA-256 en `data/raw/SHA256SUMS`, que CI verifica.
 
 | Archivo | Filas | Contenido |
 |---|---|---|

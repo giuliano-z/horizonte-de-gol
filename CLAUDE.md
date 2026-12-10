@@ -3,7 +3,7 @@
 Motor de predicción de fútbol de selecciones por capas (Elo, Dixon-Coles, factores circunstanciales, Monte Carlo) con CLI y, desde la v1.2 del SRS, una web pública gratuita. Proyecto personal de portfolio: sin apuestas y sin monetización.
 
 ## Dónde está cada cosa
-- Estado, última sesión y próximo paso: [docs/estado.md](docs/estado.md) (fuente única; el vault neXus lo ve por symlink).
+- Estado, última sesión y próximo paso: [docs/estado.md](docs/estado.md) (fuente única).
 - Requisitos: [docs/F1_srs.md](docs/F1_srs.md). Decisiones: [docs/F2_adr/](docs/F2_adr/). Principios: [docs/constitucion.md](docs/constitucion.md). Glosario: [docs/glosario.md](docs/glosario.md).
 - Specs por RF (EARS): `docs/specs/RF-NNN-slug.md`.
 
@@ -24,4 +24,4 @@ Motor de predicción de fútbol de selecciones por capas (Elo, Dixon-Coles, fact
 - Las decisiones de arquitectura van a `docs/F2_adr/ADR-NNN-slug.md`, con señal de cambio.
 - Toda sesión cierra actualizando `docs/estado.md`.
 - Enlaces entre documentos del repo: Markdown relativo, nunca `[[ ]]`.
-- **Excepción de este repo (decidida por Giuliano el 2026-12-10, modo autónomo):** el agente commitea, pushea y abre un PR por RF, y lo mergea él mismo cuando CI está verde y lint y tipos están limpios. Nunca `git add .`. Nunca publica fuera del repo (deploys, redes, registros) sin el OK de Giuliano.
+- **Excepción de este repo (decidida por Giuliano el 2026-12-10, modo autónomo):** el agente commitea, pushea y abre un PR por RF, y lo mergea él mismo cuando CI está verde, lint y tipos están limpios y un agente revisor aparte (sin el contexto de quien escribió el código) no encontró bloqueantes. El plan gratis de GitHub no protege ramas en repos privados: la regla la cumple el agente, no GitHub. Nunca `git add .`. Nunca publica fuera del repo (deploys, redes, registros) sin el OK de Giuliano.

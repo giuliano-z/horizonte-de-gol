@@ -12,5 +12,9 @@ build/
 htmlcov/
 # data/raw/ se versiona a proposito (ADR-005): dataset CC0 pinneado para correr offline.
 data/artifacts/
+# Artefactos generados fuera de data/artifacts por error
+ratings*.json
+dixon_coles*.json
+*.tmp
 .DS_Store
 **/.DS_Store
