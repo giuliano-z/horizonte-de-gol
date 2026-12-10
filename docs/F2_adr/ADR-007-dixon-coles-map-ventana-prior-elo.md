@@ -24,7 +24,8 @@ números:
 - **Ventana por peso:** entran los partidos con e^(−ξ·t) ≥ `peso_minimo_partido` (0,01, unos
   6,6 años). El conteo de "menos de 5 partidos" del SRS se hace dentro de esa ventana, y solo
   contra rivales también estimables (se itera hasta que el conjunto no cambia).
-- **Prior Elo = regresión:** con los equipos estimados se ajusta α ≈ a₀ + a₁·z y
+- **Prior Elo = regresión:** con los equipos estimados se ajusta por mínimos cuadrados sin
+  ponderar α ≈ a₀ + a₁·z y
   β ≈ b₀ + b₁·z, con z = (Elo − rating_inicial)/400. Los equipos con pocos datos (y los que
   solo tienen Elo) toman α/β de esa recta y quedan `baja_confianza`. La misma recta en z = 0 da
   los parámetros `por_defecto` para equipos desconocidos.

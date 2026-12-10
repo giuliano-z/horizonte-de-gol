@@ -40,10 +40,11 @@ def _sinteticos(n: int, seed: int = 7, dias: int = 700) -> pd.DataFrame:
     filas = []
     for k in range(n):
         local, visitante = (str(e) for e in rng.choice(equipos, size=2, replace=False))
-        sede = "neutral" if k % 4 == 0 else "local"
-        h = 1.0 if sede == "local" else 0.0
-        lam = np.exp(_MU + _ALPHA[local] - _BETA[visitante] + _GAMMA * h)
-        mu = np.exp(_MU + _ALPHA[visitante] - _BETA[local])
+        sede = ("neutral", "local", "local", "visitante")[k % 4]
+        h_local = 1.0 if sede == "local" else 0.0
+        h_visit = 1.0 if sede == "visitante" else 0.0
+        lam = np.exp(_MU + _ALPHA[local] - _BETA[visitante] + _GAMMA * h_local)
+        mu = np.exp(_MU + _ALPHA[visitante] - _BETA[local] + _GAMMA * h_visit)
         m = matriz_marcadores(float(lam), float(mu), _RHO).ravel()
         celda = int(rng.choice(m.size, p=m))
         gl, gv = divmod(celda, 9)
@@ -108,9 +109,11 @@ class TestFechaYPeso:
         futuro = _df(
             [(_REFERENCIA + timedelta(days=i), "A", "G", 0, 7, "local") for i in range(50)]
         )
-        base, _ = _estimador().estimar(df)
-        con_futuro, _ = _estimador().estimar(pd.concat([df, futuro], ignore_index=True))
+        futuro_nuevo = _df([(_REFERENCIA + timedelta(days=3), "Recien", "A", 1, 0, "neutral")])
+        base = _estimador().estimar(df)
+        con_futuro = _estimador().estimar(pd.concat([df, futuro, futuro_nuevo], ignore_index=True))
         assert base == con_futuro
+        assert not con_futuro[0].conoce(Equipo("Recien"))
 
     def test_partidos_bajo_el_peso_minimo_quedan_fuera(self) -> None:
         df = _sinteticos(1500)

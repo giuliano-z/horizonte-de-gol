@@ -101,10 +101,12 @@ class EstimadorDixonColes:
         }
 
         prior = _regresion_elo([self._z(Equipo(nombre)) for nombre in nombres], alpha, beta)
+        # Solo equipos con Elo o con partidos en la ventana: nada posterior a la
+        # fecha de referencia entra al artefacto (ni siquiera un nombre).
         sin_datos = (
             {e.nombre for e in self._ratings_elo}
-            | set(historico["equipo_local"].astype(str))
-            | set(historico["equipo_visitante"].astype(str))
+            | set(ventana["equipo_local"].astype(str))
+            | set(ventana["equipo_visitante"].astype(str))
         ) - estimables
         for nombre in sorted(sin_datos):
             a, b = prior(self._z(Equipo(nombre)))

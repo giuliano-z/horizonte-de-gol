@@ -18,7 +18,7 @@ modelo (`_modelo.py`).
 - **R5 (RF-003):** el sistema guarda también unos parámetros `por_defecto` (la regresión evaluada en el rating inicial, siempre de baja confianza) para equipos que no aparecen en el artefacto.
 - **R6 (RF-003):** las medias de α y de β de los equipos estimados son 0 (la escala la absorbe μ), y el resultado es determinista para la misma entrada.
 - **R7 (RF-004):** CUANDO se pide una predicción de Capa 1, el sistema devuelve la matriz P(goles_local = i, goles_visitante = j) para i, j en 0..8 que suma 1, P(G), P(E), P(P) agregados de esa matriz y el marcador más probable.
-- **R8 (RF-004):** el sistema aplica γ al equipo que juega en casa: al local con sede `local`, al segundo con sede `visitante`, a ninguno en sede neutral.
+- **R8 (RF-004):** el sistema aplica γ al equipo que juega en casa: al local con sede `local`, al segundo con sede `visitante`, a ninguno en sede neutral. La CLI expone `local` y `neutral` (igual que `predecir elo`); `visitante` se usa desde el dominio (fixtures de torneos).
 - **R9 (RF-004):** CUANDO alguno de los dos equipos es de baja confianza o desconocido, la matriz lo indica (`baja_confianza = true`) y la CLI avisa del desconocido por stderr.
 - **R10:** el `Capa1Predictor` exige los parámetros en el constructor e implementa `CapaPredictiva`; `PipelineBuilder` lo arma con `ArtefactosModelo.capa1`.
 
