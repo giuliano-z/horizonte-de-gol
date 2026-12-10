@@ -120,9 +120,16 @@ def crear_app(
         # Sin eco de lo recibido (RNF-013).
         return error(request, 400, "algún parámetro no tiene un valor válido.")
 
+    # La vitrina del inicio: los dos primeros del ranking en cancha neutral, calculada una vez.
+    destacado = (
+        predecir(snapshot.ranking[0].equipo, snapshot.ranking[1].equipo, "neutral")
+        if len(snapshot.ranking) >= 2
+        else None
+    )
+
     @ruta("/")
     def inicio(request: Request) -> Response:
-        return pagina(request, "inicio.html", retro=snapshot.retro[2])
+        return pagina(request, "inicio.html", retro=snapshot.retro[2], destacado=destacado)
 
     @ruta("/partido")
     def partido(

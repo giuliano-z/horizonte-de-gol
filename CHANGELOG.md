@@ -1,5 +1,14 @@
 # Changelog
 
+## Estética de la web (2026-12-10)
+
+### Cambiado
+- La web adopta el lenguaje visual de Zelwex sin sus signos de marca
+  ([ADR-012](docs/F2_adr/ADR-012-estetica-visual-de-la-web.md)): cuadrícula fina, Newsreader,
+  Figtree y Chivo Mono autoalojadas, azul y celeste, pie oscuro, esquinas rectas.
+- El inicio muestra en vitrina el partido entre los dos primeros del ranking y las tres
+  secciones en columnas. Favicon nuevo.
+
 ## Web pública (2026-12-10)
 
 ### Añadido

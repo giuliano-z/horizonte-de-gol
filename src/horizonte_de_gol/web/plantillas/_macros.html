@@ -7,9 +7,9 @@
     <rect class="barra-b" x="{{ '%.3f' % ((p_a + p_e) * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"></rect>
   </svg>
   <figcaption>
-    <span class="leyenda-a">{{ etiqueta_a }} <strong>{{ p_a | pct }}</strong></span>
-    <span class="leyenda-e">Empate <strong>{{ p_e | pct }}</strong></span>
-    <span class="leyenda-b">{{ etiqueta_b }} <strong>{{ p_b | pct }}</strong></span>
+    <span class="leyenda-a"><span class="muestra muestra-a" aria-hidden="true"></span>{{ etiqueta_a }} <strong>{{ p_a | pct }}</strong></span>
+    <span class="leyenda-e"><span class="muestra muestra-e" aria-hidden="true"></span>Empate <strong>{{ p_e | pct }}</strong></span>
+    <span class="leyenda-b"><span class="muestra muestra-b" aria-hidden="true"></span>{{ etiqueta_b }} <strong>{{ p_b | pct }}</strong></span>
   </figcaption>
 </figure>
 {%- endmacro %}

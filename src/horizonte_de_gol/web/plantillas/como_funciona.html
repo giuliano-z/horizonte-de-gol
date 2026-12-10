@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Cómo funciona{% endblock %}
 {% block contenido %}
-<h1>Cómo funciona</h1>
+<p class="eti">Metodología</p>
+<h1>Cómo <span class="dos">funciona</span></h1>
 <p class="bajada">Cuatro capas que se suman. Cada una se valida contra partidos que el modelo no vio: si una capa no
   mejora a la anterior fuera de muestra, no se usa.</p>
 
@@ -37,7 +38,7 @@
 </div>
 
 <h2>Límites</h2>
-<ul>
+<ul class="limites">
   <li>No sabe de lesiones, convocatorias ni cambios de técnico: solo ve resultados.</li>
   <li>Los amistosos cuentan igual que los partidos oficiales en el Elo, aunque muchos se juegan con suplentes.</li>
   <li>Los desempates de grupo usan puntos, diferencia de gol y goles; no modela fair play.</li>
