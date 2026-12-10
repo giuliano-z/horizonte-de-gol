@@ -8,7 +8,6 @@ import typer
 
 from horizonte_de_gol.domain.entities import Equipo
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import (
-    TipoSede,
     predecir,
 )
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
@@ -24,14 +23,11 @@ def elo(
     ratings: Path = typer.Option(
         ..., "--ratings", help="JSON con ratings Elo (output de 'elo calcular')."
     ),
-    local: str = typer.Option(
-        ..., "--local", help="Nombre del equipo local."
-    ),
-    visitante: str = typer.Option(
-        ..., "--visitante", help="Nombre del equipo visitante."
-    ),
+    local: str = typer.Option(..., "--local", help="Nombre del equipo local."),
+    visitante: str = typer.Option(..., "--visitante", help="Nombre del equipo visitante."),
     sede: str = typer.Option(
-        "local-visitante", "--sede",
+        "local-visitante",
+        "--sede",
         help="Tipo de sede: 'local-visitante' o 'neutral'.",
     ),
 ) -> None:
@@ -41,7 +37,8 @@ def elo(
 
     Ejemplo:
 
-        horizonte-de-gol predecir elo --ratings data/processed/ratings.json --local "Argentina" --visitante "Brazil" --sede local-visitante
+        horizonte-de-gol predecir elo --ratings data/artifacts/ratings.json \
+            --local "Argentina" --visitante "Brazil" --sede local-visitante
     """
     if not ratings.exists():
         typer.echo(f"Error: el archivo '{ratings}' no existe.", err=True)
@@ -49,8 +46,7 @@ def elo(
 
     if sede not in ("local-visitante", "neutral"):
         typer.echo(
-            f"Error: sede debe ser 'local-visitante' o 'neutral', "
-            f"recibido '{sede}'.",
+            f"Error: sede debe ser 'local-visitante' o 'neutral', recibido '{sede}'.",
             err=True,
         )
         raise typer.Exit(code=1)
@@ -58,9 +54,9 @@ def elo(
     # Cargar ratings y d
     try:
         ratings_dict, d = cargar_ratings(ratings)
-    except Exception as e:
+    except (OSError, KeyError, ValueError) as e:
         typer.echo(f"Error al leer '{ratings}': {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
     # Verificar que d esta calibrado
     if d == 0.0:
@@ -83,7 +79,7 @@ def elo(
         prediccion = predecir(r_local, r_visitante, sede, d)  # type: ignore[arg-type]
     except ValueError as e:
         typer.echo(f"Error en prediccion: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
     # Output JSON
     output = {

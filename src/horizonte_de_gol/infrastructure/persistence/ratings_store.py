@@ -49,7 +49,10 @@ def _escribir_json_atomico(path: Path, data: dict[str, Any]) -> None:
     """Escribe JSON con escritura atomica."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False,
+        mode="w",
+        encoding="utf-8",
+        dir=path.parent,
+        delete=False,
         suffix=".tmp",
     ) as tmp:
         json.dump(data, tmp, indent=2, ensure_ascii=False)

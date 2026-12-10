@@ -79,9 +79,7 @@ def _reconstruir_rolling(
         # Actualizar Elo para el siguiente partido
         score_a = 1.0 if resultado == "W" else 0.5 if resultado == "D" else 0.0
         ventaja = _VENTAJA_LOCAL if sede == "local" else 0.0
-        nuevo_a, nuevo_b = actualizar_elo(
-            r_A, r_B, score_a, _K, ventaja_local=ventaja
-        )
+        nuevo_a, nuevo_b = actualizar_elo(r_A, r_B, score_a, _K, ventaja_local=ventaja)
         ratings_vigentes[local] = nuevo_a
         ratings_vigentes[visitante] = nuevo_b
 
@@ -128,15 +126,14 @@ def calibrar(
     training = training.sort_values("fecha", kind="stable", ignore_index=True)
 
     # 3. Reconstruccion rolling de ratings (helper compartido con tests)
-    print(f"Reconstruyendo ratings rolling sobre {len(training)} partidos...",
-          file=sys.stderr)
+    print(f"Reconstruyendo ratings rolling sobre {len(training)} partidos...", file=sys.stderr)
     tuplas = _reconstruir_rolling(training)
     print(f"Generadas {len(tuplas)} tuplas para optimizacion.", file=sys.stderr)
 
     # 4. Funcion objetivo
     def neg_log_loss(d: float) -> float:
         loss = 0.0
-        for (r_A, r_B, sede, real) in tuplas:
+        for r_A, r_B, sede, real in tuplas:
             pred = predecir(r_A, r_B, sede, d)
             if real == "W":
                 p_real = pred.p_w
@@ -151,9 +148,7 @@ def calibrar(
     print("Optimizando d con minimize_scalar (bounded)...", file=sys.stderr)
     result = minimize_scalar(neg_log_loss, bounds=(0.01, 0.99), method="bounded")
     if not result.success:
-        raise RuntimeError(
-            f"Optimizacion de d no convergio: {result.message}"
-        )
+        raise RuntimeError(f"Optimizacion de d no convergio: {result.message}")
     d_optimo = result.x
 
     if not (0.15 <= d_optimo <= 0.50):
@@ -164,20 +159,21 @@ def calibrar(
             f"testear componentes en aislamiento."
         )
 
-    print(f"d_optimo={d_optimo:.6f}, log_loss={result.fun:.6f}, "
-          f"iteraciones={result.nit}", file=sys.stderr)
+    print(
+        f"d_optimo={d_optimo:.6f}, log_loss={result.fun:.6f}, iteraciones={result.nit}",
+        file=sys.stderr,
+    )
 
     # 6. Contar clamps con d_optimo
     contador_clamp = 0
-    for (r_A, r_B, sede, _) in tuplas:
+    for r_A, r_B, sede, _ in tuplas:
         _, fue_clampeado = predecir_con_diagnostico(r_A, r_B, sede, d_optimo)
         if fue_clampeado:
             contador_clamp += 1
 
     n_total = len(tuplas)
     pct_clamp = contador_clamp / n_total * 100 if n_total > 0 else 0.0
-    print(f"Partidos clampeados: {contador_clamp}/{n_total} "
-          f"({pct_clamp:.2f}%)", file=sys.stderr)
+    print(f"Partidos clampeados: {contador_clamp}/{n_total} ({pct_clamp:.2f}%)", file=sys.stderr)
 
     # 7. Persistir reescribiendo solo d_calibrado
     datos_json["d_calibrado"] = d_optimo
@@ -199,7 +195,10 @@ def _escribir_json_atomico(path: Path, datos: dict[str, Any]) -> None:
     """Escribe JSON con escritura atomica (tempfile + rename)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False,
+        mode="w",
+        encoding="utf-8",
+        dir=path.parent,
+        delete=False,
         suffix=".tmp",
     ) as tmp:
         json.dump(datos, tmp, indent=2, ensure_ascii=False)

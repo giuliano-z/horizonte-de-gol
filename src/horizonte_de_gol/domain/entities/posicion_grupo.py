@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-
 from horizonte_de_gol.domain.entities.equipo import Equipo
 
 
@@ -19,13 +18,14 @@ class PosicionGrupo:
     simulación. Contiene todos los campos necesarios para aplicar
     los criterios de desempate de mejores terceros.
     """
+
     equipo: Equipo
-    grupo: str           # Identificador del grupo, ej. "A", "B", ..., "L"
-    posicion: int        # 1, 2, 3 o 4 — posición final en el grupo
+    grupo: str  # Identificador del grupo, ej. "A", "B", ..., "L"
+    posicion: int  # 1, 2, 3 o 4 — posición final en el grupo
     puntos: int
     diferencia_goles: int
     goles_a_favor: int
-    tarjetas: int        # suma ponderada (amarilla=1, roja=3) para fair play
+    tarjetas: int  # suma ponderada (amarilla=1, roja=3) para fair play
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ class CriterioClasificacion:
         criterios_desempate=["puntos", "diferencia_goles",
                              "goles_a_favor", "tarjetas", "sorteo"]
     """
+
     primeros: int
     segundos: int
     mejores_terceros: int  # 0 si el formato no incluye mejores terceros
@@ -51,13 +52,15 @@ class CriterioClasificacion:
     )
 
     # Valores permitidos para criterios_desempate:
-    CRITERIOS_VALIDOS: ClassVar[frozenset[str]] = frozenset({
-        "puntos",
-        "diferencia_goles",
-        "goles_a_favor",
-        "tarjetas",
-        "sorteo",
-    })
+    CRITERIOS_VALIDOS: ClassVar[frozenset[str]] = frozenset(
+        {
+            "puntos",
+            "diferencia_goles",
+            "goles_a_favor",
+            "tarjetas",
+            "sorteo",
+        }
+    )
 
     def __post_init__(self) -> None:
         invalidos = set(self.criterios_desempate) - self.CRITERIOS_VALIDOS
@@ -78,7 +81,8 @@ class ResultadoClasificacion:
     """
     Output de ClassificationEngine para una simulación concreta.
     """
-    primeros: list[Equipo]    # ordenados: 1ro_GrupoA, 1ro_GrupoB, ...
+
+    primeros: list[Equipo]  # ordenados: 1ro_GrupoA, 1ro_GrupoB, ...
     segundos: list[Equipo]
     mejores_terceros: list[Equipo]  # vacío si CriterioClasificacion.mejores_terceros == 0
 

@@ -33,8 +33,7 @@ class Capa0Predictor:
         rating_a = self._ratings.get(contexto.partido.equipo_local.nombre, 1500.0)
         rating_b = self._ratings.get(contexto.partido.equipo_visitante.nombre, 1500.0)
         tipo_sede: TipoSede = (
-            "neutral" if contexto.partido.tipo_sede.name == "NEUTRAL"
-            else "local-visitante"
+            "neutral" if contexto.partido.tipo_sede.name == "NEUTRAL" else "local-visitante"
         )
         return predecir(rating_a, rating_b, tipo_sede, self._d)
 
@@ -72,8 +71,7 @@ def predecir(
         raise ValueError(f"d debe estar en (0, 1), recibido {d!r}")
     if rating_a <= 0 or rating_b <= 0:
         raise ValueError(
-            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, "
-            f"rating_b={rating_b!r}"
+            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, rating_b={rating_b!r}"
         )
 
     # 1. Ajuste de sede
@@ -123,8 +121,7 @@ def predecir_con_diagnostico(
         raise ValueError(f"d debe estar en (0, 1), recibido {d!r}")
     if rating_a <= 0 or rating_b <= 0:
         raise ValueError(
-            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, "
-            f"rating_b={rating_b!r}"
+            f"ratings deben ser > 0, recibidos rating_a={rating_a!r}, rating_b={rating_b!r}"
         )
 
     ventaja = 100.0 if tipo_sede == "local-visitante" else 0.0

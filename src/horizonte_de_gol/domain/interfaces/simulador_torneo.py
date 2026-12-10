@@ -19,5 +19,4 @@ class SimuladorTorneo(Protocol):
         predicciones_por_partido: dict[str, PrediccionWDL],
         rng: np.random.Generator,
         n_simulaciones: int,
-    ) -> list[ProbabilidadesEquipo]:
-        ...
+    ) -> list[ProbabilidadesEquipo]: ...

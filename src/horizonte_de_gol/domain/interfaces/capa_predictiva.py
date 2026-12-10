@@ -12,5 +12,4 @@ from horizonte_de_gol.domain.entities import ContextoPrediccion, PrediccionWDL
 class CapaPredictiva(Protocol):
     """Algo que, dado el contexto de un partido, produce una PrediccionWDL."""
 
-    def predecir(self, contexto: ContextoPrediccion) -> PrediccionWDL:
-        ...
+    def predecir(self, contexto: ContextoPrediccion) -> PrediccionWDL: ...

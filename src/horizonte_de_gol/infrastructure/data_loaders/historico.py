@@ -70,7 +70,7 @@ def cargar_historico(path: Path, incluir_sin_resultado: bool = False) -> pd.Data
     try:
         raw = pd.read_csv(path, nrows=0)  # solo header
     except FileNotFoundError:
-        raise FileNotFoundError(f"Archivo no encontrado: {path}")
+        raise FileNotFoundError(f"Archivo no encontrado: {path}") from None
 
     columnas_presentes = set(raw.columns)
     columnas_esperadas = set(_COLUMNAS_KAGGLE)

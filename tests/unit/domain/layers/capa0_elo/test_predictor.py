@@ -142,7 +142,9 @@ class TestPredictorElo:
             predecir(1500.0, 1500.0, "neutral", d_invalido)
 
     @pytest.mark.parametrize("rating_a,rating_b", [(0.0, 1500.0), (1500.0, 0.0), (-100.0, 1500.0)])
-    def test_ratings_no_positivos_lanzan_value_error(self, rating_a: float, rating_b: float) -> None:
+    def test_ratings_no_positivos_lanzan_value_error(
+        self, rating_a: float, rating_b: float
+    ) -> None:
         """Ratings <= 0 → ValueError."""
         with pytest.raises(ValueError, match="ratings deben ser > 0"):
             predecir(rating_a, rating_b, "neutral", 0.3)

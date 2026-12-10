@@ -12,7 +12,6 @@ from horizonte_de_gol.infrastructure.persistence.ratings_store import (
     cargar_ratings,
 )
 
-
 RUTA_CSV = Path("data/raw/international_results.csv")
 
 
@@ -59,8 +58,6 @@ class TestPipelineElo:
     def test_dataset_invalido_lanza_error_claro(self, tmp_path: Path) -> None:
         """CSV con columnas faltantes lanza ValueError con mensaje especifico."""
         csv_path = tmp_path / "invalido.csv"
-        csv_path.write_text(
-            "date,home_team,away_team\n2020-01-01,A,B\n", encoding="utf-8"
-        )
+        csv_path.write_text("date,home_team,away_team\n2020-01-01,A,B\n", encoding="utf-8")
         with pytest.raises(ValueError, match="Columnas faltantes"):
             cargar_historico(csv_path)
