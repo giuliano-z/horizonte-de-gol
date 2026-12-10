@@ -1,235 +1,169 @@
-"""Tests unitarios del CalibradorElo (RF-002)."""
+"""Tests unitarios de la calibracion rolling de d (RF-002).
 
-import json
-from datetime import date
-from pathlib import Path
+Dominio puro (ADR-006): los tests construyen DataFrames en memoria, sin archivos.
+"""
+
+from datetime import date, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from horizonte_de_gol.domain.entities import ConfiguracionCapa0
+from horizonte_de_gol.domain.layers.capa0_elo import calibrador
+from horizonte_de_gol.domain.layers.capa0_elo._formulas import actualizar_elo
 from horizonte_de_gol.domain.layers.capa0_elo.calibrador import (
-    _mapear_resultado,
-    _reconstruir_rolling,
-    _sede_a_tipo_sede,
-    calibrar,
+    EMPATE,
+    GANA_LOCAL,
+    GANA_VISITANTE,
+    calibrar_d,
+    log_loss_promedio,
+    reconstruir_rolling,
 )
-from horizonte_de_gol.domain.layers.capa0_elo.predictor import TipoSede, predecir
+from horizonte_de_gol.domain.layers.capa0_elo.predictor import predecir
 
-# ── Helpers ──────────────────────────────────────────────────────────
-
-
-def _csv_lineas(path: Path, lineas: list[str]) -> Path:
-    """Escribe un CSV con header + lineas."""
-    header = "date,home_team,away_team,home_score,away_score,tournament,city,country,neutral\n"
-    path.write_text(header + "\n".join(lineas), encoding="utf-8")
-    return path
+_CONFIG = ConfiguracionCapa0()
+_COLUMNAS = ["fecha", "equipo_local", "equipo_visitante", "goles_local", "goles_visitante"]
 
 
-def _ratings_json(path: Path, ratings: dict[str, float], d: float = 0.0) -> Path:
-    """Escribe un JSON de ratings."""
-    data = {"d_calibrado": d, "ratings": ratings}
-    path.write_text(json.dumps(data), encoding="utf-8")
-    return path
+def _df(filas: list[tuple[date, str, str, int, int, bool]]) -> pd.DataFrame:
+    """Filas (fecha, local, visitante, gl, gv, neutral) en el formato de cargar_partidos_jugados."""
+    df = pd.DataFrame([f[:5] for f in filas], columns=_COLUMNAS)
+    df["tipo_sede"] = ["neutral" if f[5] else "local" for f in filas]
+    return df
 
 
-def _partido_csv(
-    fecha: str, local: str, visitante: str, gl: int, gv: int, neutral: bool = False
-) -> str:
-    """Genera una linea de CSV."""
-    return f"{fecha},{local},{visitante},{gl},{gv},Friendly,City,Country,{str(neutral).upper()}"
+def _sinteticos(
+    n_partidos: int, d_real: float, seed: int = 42, separacion: float = 40.0
+) -> pd.DataFrame:
+    """Simula partidos con el MISMO proceso que el modelo asume.
 
-
-def _generar_partidos_sinteticos(
-    n_partidos: int,
-    d_real: float,
-    seed: int = 42,
-) -> list[str]:
-    """Genera n_partidos muestreando del predictor con d_real.
-
-    Retorna lineas CSV listas para escribir.
+    Para cada partido: P(G/E/P) = Davidson(ratings vigentes, d_real), se sortea
+    el resultado y los ratings se actualizan con la regla Elo de la config.
+    Con suficientes partidos, calibrar_d tiene que recuperar d_real.
     """
-    np.random.seed(seed)
-    equipos = ["A", "B", "C", "D", "E"]
-    r_actuales: dict[str, float] = {e: 1500.0 for e in equipos}
-    lineas = []
-
+    rng = np.random.default_rng(seed)
+    equipos = [f"E{i}" for i in range(12)]
+    ratings: dict[str, float] = {e: 1500.0 + separacion * i for i, e in enumerate(equipos)}
+    filas: list[tuple[date, str, str, int, int, bool]] = []
+    inicio = date(2000, 1, 1)
     for i in range(n_partidos):
-        local = equipos[i % len(equipos)]
-        visitante = equipos[(i + 1) % len(equipos)]
-        r_a = r_actuales[local]
-        r_b = r_actuales[visitante]
-        sede: TipoSede = "local-visitante" if i % 2 == 0 else "neutral"
-
-        pred = predecir(r_a, r_b, sede, d_real)
-        rnd = np.random.random()
-        if rnd < pred.p_w:
-            gl, gv = 2, 0
-        elif rnd < pred.p_w + pred.p_d:
-            gl, gv = 1, 1
+        local, visitante = rng.choice(equipos, size=2, replace=False)
+        neutral = bool(i % 3 == 0)
+        ventaja = 0.0 if neutral else _CONFIG.ventaja_local
+        pred = predecir(ratings[local], ratings[visitante], ventaja=ventaja, d=d_real)
+        u = rng.random()
+        if u < pred.p_w:
+            gl, gv, score = 2, 0, 1.0
+        elif u < pred.p_w + pred.p_d:
+            gl, gv, score = 1, 1, 0.5
         else:
-            gl, gv = 0, 2
-
-        fecha = f"2020-{(i % 12) + 1:02d}-{(i % 28) + 1:02d}"
-        neutral_str = "TRUE" if sede == "neutral" else "FALSE"
-        lineas.append(f"{fecha},{local},{visitante},{gl},{gv},Friendly,City,Country,{neutral_str}")
-
-        # Actualizar ratings para el siguiente partido
-        r_actuales[local] = r_a + (1.0 if gl > gv else 0.5 if gl == gv else 0.0)
-        r_actuales[visitante] = r_b + (1.0 if gv > gl else 0.5 if gl == gv else 0.0)
-
-    return lineas
-
-
-# ── Tests ────────────────────────────────────────────────────────────
-
-
-class TestCalibradorElo:
-    """Suite de 9 tests para CalibradorElo (RF-002)."""
-
-    def test_calibracion_recupera_d_sintetico(self, tmp_path: Path) -> None:
-        """Generar 2000 partidos con d=0.30, verificar |d_recuperado - 0.30| < 0.03."""
-        d_real = 0.30
-        ratings_iniciales = {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0}
-
-        lineas = _generar_partidos_sinteticos(2000, d_real, seed=42)
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(tmp_path / "ratings.json", ratings_iniciales)
-
-        meta = calibrar(csv_path, ratings_path, date(2022, 1, 1))
-
-        assert abs(meta["d_calibrado"] - d_real) < 0.03, (
-            f"d_recuperado={meta['d_calibrado']:.4f}, esperado ~{d_real}"
+            gl, gv, score = 0, 1, 0.0
+        filas.append((inicio + timedelta(days=i), str(local), str(visitante), gl, gv, neutral))
+        ratings[local], ratings[visitante] = actualizar_elo(
+            ratings[local], ratings[visitante], score, _CONFIG.k, ventaja_local=ventaja
         )
+    return _df(filas)
 
-    def test_log_loss_convexa_en_rango(self, tmp_path: Path) -> None:
-        """1000 partidos sinteticos con d=0.30, verificar d ∈ [0.15, 0.50]
-        y que la curva de log-loss evaluada en grid tiene minimo unico interior."""
-        d_real = 0.30
-        ratings_iniciales = {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0}
 
-        lineas = _generar_partidos_sinteticos(1000, d_real, seed=42)
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(tmp_path / "ratings.json", ratings_iniciales)
+class TestReconstruccionRolling:
+    def test_rolling_usa_ratings_previos_al_partido(self) -> None:
+        """Cada partido se evalua con los ratings vigentes ANTES de jugarse."""
+        df = _df(
+            [
+                (date(2020, 1, 1), "A", "B", 2, 0, True),  # A sube, B baja
+                (date(2020, 1, 2), "B", "C", 1, 0, True),  # B arranca < 1500, C = 1500
+                (date(2020, 1, 3), "C", "A", 1, 1, True),  # C < 1500 (perdio), A > 1500
+            ]
+        )
+        muestra = reconstruir_rolling(df, _CONFIG)
 
-        meta = calibrar(csv_path, ratings_path, date(2022, 1, 1))
+        assert len(muestra) == 3
+        assert muestra.e_local[0] == pytest.approx(0.5)  # 1500 vs 1500 neutral
+        assert muestra.e_local[1] < 0.5  # B perdio el partido 1
+        assert muestra.e_local[2] < 0.5  # C perdio el 2 y A gano el 1
+        assert muestra.resultado.tolist() == [GANA_LOCAL, GANA_LOCAL, EMPATE]
 
-        # Guarda real: d debe estar en rango esperado
-        assert 0.15 <= meta["d_calibrado"] <= 0.50
-        # El optimo debe estar cerca del d_real
-        assert abs(meta["d_calibrado"] - d_real) < 0.05
+    def test_resultado_codifica_derrota_local(self) -> None:
+        muestra = reconstruir_rolling(_df([(date(2020, 1, 1), "A", "B", 0, 3, False)]), _CONFIG)
+        assert muestra.resultado.tolist() == [GANA_VISITANTE]
 
-    def test_calibracion_falla_con_training_vacio(self, tmp_path: Path) -> None:
-        """Training vacio → ValueError."""
-        lineas = [_partido_csv("2023-01-01", "A", "B", 2, 0)]
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(tmp_path / "ratings.json", {"A": 1500.0, "B": 1500.0})
+    def test_rolling_aplica_ventaja_local_de_la_config(self) -> None:
+        df = _df([(date(2020, 1, 1), "A", "B", 1, 0, False)])
+        sin_ventaja = reconstruir_rolling(df, ConfiguracionCapa0(ventaja_local=0.0))
+        con_ventaja = reconstruir_rolling(df, _CONFIG)
+        assert sin_ventaja.e_local[0] == pytest.approx(0.5)
+        assert con_ventaja.e_local[0] > 0.5
 
+
+class TestCalibrarD:
+    def test_calibracion_recupera_d_sintetico(self) -> None:
+        """3000 partidos simulados con d=0.30: |d_recuperado - 0.30| < 0.03."""
+        resultado = calibrar_d(_sinteticos(3000, 0.30), _CONFIG, date(2030, 1, 1))
+        assert resultado.d_calibrado == pytest.approx(0.30, abs=0.03)
+
+    def test_optimo_es_minimo_de_la_curva_de_log_loss(self) -> None:
+        """El d calibrado no es peor que ningun punto de una grilla en [0.15, 0.50]."""
+        df = _sinteticos(1500, 0.30)
+        resultado = calibrar_d(df, _CONFIG, date(2030, 1, 1))
+        muestra = reconstruir_rolling(df, _CONFIG)
+        for d in np.linspace(0.15, 0.50, 15):
+            assert resultado.log_loss_final <= log_loss_promedio(muestra, float(d)) + 1e-9
+
+    def test_solo_usa_partidos_anteriores_a_la_fecha_de_corte(self) -> None:
+        df = _sinteticos(1500, 0.30)
+        corte = date(2000, 1, 1) + timedelta(days=1000)
+        resultado = calibrar_d(df, _CONFIG, corte)
+        assert resultado.n_partidos_training == 1000
+        assert resultado.fecha_corte == corte
+
+    def test_determinismo_misma_entrada_mismo_d(self) -> None:
+        df = _sinteticos(800, 0.30)
+        r1 = calibrar_d(df, _CONFIG, date(2030, 1, 1))
+        r2 = calibrar_d(df, _CONFIG, date(2030, 1, 1))
+        assert r1 == r2
+
+    def test_metadata_incluye_conteo_de_clamps(self) -> None:
+        resultado = calibrar_d(_sinteticos(1000, 0.30), _CONFIG, date(2030, 1, 1))
+        assert 0 <= resultado.n_partidos_clampeados < resultado.n_partidos_training
+        assert resultado.iteraciones > 0
+        assert resultado.como_dict()["fecha_corte"] == "2030-01-01"
+
+
+class TestComportamientoNoDeseado:
+    def test_n4_training_vacio_lanza_value_error(self) -> None:
+        df = _df([(date(2023, 1, 1), "A", "B", 2, 0, False)])
         with pytest.raises(ValueError, match="Training set vacio"):
-            calibrar(csv_path, ratings_path, date(2020, 1, 1))
+            calibrar_d(df, _CONFIG, date(2020, 1, 1))
 
-    def test_determinismo_misma_entrada_mismo_d(self, tmp_path: Path) -> None:
-        """Mismo CSV, mismo JSON, misma fecha_corte → mismo d ± 1e-9."""
-        lineas = _generar_partidos_sinteticos(500, 0.30, seed=42)
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(
-            tmp_path / "ratings.json",
-            {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0},
+    def test_n2_d_fuera_de_rango_lanza_runtime_error(self) -> None:
+        """Puros empates entre parejos empujan d al techo: RuntimeError, no warning."""
+        filas = [(date(2000, 1, 1) + timedelta(days=i), "A", "B", 1, 1, True) for i in range(600)]
+        with pytest.raises(RuntimeError, match="fuera del rango esperado"):
+            calibrar_d(_df(filas), _CONFIG, date(2030, 1, 1))
+
+    def test_n2_sin_empates_tambien_queda_fuera_de_rango(self) -> None:
+        filas = [(date(2000, 1, 1) + timedelta(days=i), "A", "B", 1, 0, True) for i in range(600)]
+        with pytest.raises(RuntimeError, match="fuera del rango esperado"):
+            calibrar_d(_df(filas), _CONFIG, date(2030, 1, 1))
+
+    def test_n5_optimizador_que_no_converge_lanza_runtime_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """N5: success=False del optimizador se propaga como RuntimeError."""
+
+        def _no_converge(*_args: object, **_kwargs: object) -> SimpleNamespace:
+            return SimpleNamespace(x=0.3, fun=1.0, success=False, message="max iter", nfev=500)
+
+        monkeypatch.setattr(calibrador, "minimize_scalar", _no_converge)
+        with pytest.raises(RuntimeError, match="no convergio"):
+            calibrar_d(_sinteticos(300, 0.30), _CONFIG, date(2030, 1, 1))
+
+    def test_n6_mismatches_extremos_se_cuentan_como_clamps(self) -> None:
+        """N6: con diferencias de rating enormes hay clamps y se reportan, sin error."""
+        resultado = calibrar_d(_sinteticos(2000, 0.30, separacion=150.0), _CONFIG, date(2030, 1, 1))
+        assert resultado.n_partidos_clampeados > 0
+        assert resultado.porcentaje_clampeados == pytest.approx(
+            resultado.n_partidos_clampeados / resultado.n_partidos_training * 100, abs=0.01
         )
-
-        meta1 = calibrar(csv_path, ratings_path, date(2022, 1, 1))
-        meta2 = calibrar(csv_path, ratings_path, date(2022, 1, 1))
-
-        assert abs(meta1["d_calibrado"] - meta2["d_calibrado"]) < 1e-9
-
-    def test_mapeo_resultado_real_cubre_W_D_L(self) -> None:
-        """_mapear_resultado cubre W, D, L."""
-        assert _mapear_resultado(2, 0) == "W"
-        assert _mapear_resultado(0, 2) == "L"
-        assert _mapear_resultado(1, 1) == "D"
-
-    def test_rolling_usa_ratings_previos_al_partido(self, tmp_path: Path) -> None:
-        """Testear _reconstruir_rolling directamente con 3 partidos donde
-        el rating evoluciona de forma observable."""
-        # Partido 1: A 2-0 B → A sube, B baja
-        # Partido 2: B 1-0 C → B usa rating post-partido 1
-        # Partido 3: C 1-0 A → C usa rating post-partido 2
-        lineas = [
-            _partido_csv("2020-01-01", "A", "B", 2, 0),
-            _partido_csv("2020-01-02", "B", "C", 1, 0),
-            _partido_csv("2020-01-03", "C", "A", 1, 0),
-        ]
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-
-        # Cargar como DataFrame y pasar a _reconstruir_rolling
-        df = pd.read_csv(csv_path)
-        df["fecha"] = pd.to_datetime(df["date"]).dt.date
-        df = df.sort_values("fecha", kind="stable", ignore_index=True)
-
-        tuplas = _reconstruir_rolling(df)
-
-        assert len(tuplas) == 3
-
-        # Partido 1: ambos ratings iniciales = 1500
-        r_a1, r_b1, _sede1, res1 = tuplas[0]
-        assert r_a1 == 1500.0
-        assert r_b1 == 1500.0
-        assert res1 == "W"
-
-        # Partido 2: B (local) vs C. B perdio partido 1 → r_a2 < 1500.
-        # C no jugo antes → r_b2 == 1500.
-        r_a2, r_b2, _sede2, res2 = tuplas[1]
-        assert r_a2 < 1500.0  # B perdio partido 1
-        assert r_b2 == 1500.0  # C no jugo antes
-        assert res2 == "W"
-
-        # Partido 3: C (local) vs A. C perdio partido 2 → r_a3 < 1500.
-        # A gano partido 1 → r_b3 > 1500.
-        r_a3, r_b3, _sede3, res3 = tuplas[2]
-        assert r_a3 < 1500.0  # C perdio partido 2
-        assert r_b3 > 1500.0  # A gano partido 1
-        assert res3 == "W"
-
-    def test_metadata_incluye_conteo_de_clamps(self, tmp_path: Path) -> None:
-        """1000 partidos sinteticos muestreados del predictor con d=0.30.
-        Verificar n_partidos_clampeados en metadata."""
-        d_real = 0.30
-        ratings_iniciales = {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0}
-
-        lineas = _generar_partidos_sinteticos(1000, d_real, seed=42)
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(tmp_path / "ratings.json", ratings_iniciales)
-
-        meta = calibrar(csv_path, ratings_path, date(2022, 1, 1))
-
-        assert "n_partidos_clampeados" in meta
-        assert meta["n_partidos_clampeados"] >= 0
-        assert meta["n_partidos_clampeados"] < meta["n_partidos_training"]
-
-    def test_sede_a_tipo_sede_mapping(self) -> None:
-        """_sede_a_tipo_sede mapea correctamente."""
-        assert _sede_a_tipo_sede("neutral") == "neutral"
-        assert _sede_a_tipo_sede("local") == "local-visitante"
-
-    def test_calibracion_preserva_json_existente(self, tmp_path: Path) -> None:
-        """500 partidos sinteticos. JSON preserva ratings y metadata
-        existente, solo actualiza d_calibrado."""
-        d_real = 0.30
-        ratings_iniciales = {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0}
-
-        lineas = _generar_partidos_sinteticos(500, d_real, seed=42)
-        csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(
-            tmp_path / "ratings.json",
-            ratings_iniciales,
-            d=0.0,
-        )
-
-        calibrar(csv_path, ratings_path, date(2022, 1, 1))
-
-        with open(ratings_path, encoding="utf-8") as f:
-            data = json.load(f)
-
-        assert data["d_calibrado"] != 0.0
-        assert data["ratings"]["A"] == 1500.0
-        assert data["ratings"]["B"] == 1500.0

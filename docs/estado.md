@@ -26,17 +26,16 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
 - ✅ F1 cerrado (SRS v1.1). Pendiente SRS v1.2 con los requisitos de la web.
 - ✅ F2 cerrado (ADR-001 a ADR-004). ADR-005: dataset martj42 (CC0) versionado en el repo.
 - ✅ RF-001 (EstimadorElo).
-- 🔄 Base GZSM: CI (GitHub Actions), CLAUDE.md, constitución, glosario, lint y tipos limpios.
-- ⏳ RF-002: código existente, falta cerrarlo (Capa0Predictor con `ratings=None, d=0.3`
-  por default, calibrador con I/O dentro del dominio, estimador importando infraestructura).
+- ✅ Base GZSM: CI (GitHub Actions), CLAUDE.md, constitución, glosario, lint y tipos limpios.
+- ✅ RF-002 cerrado: predictor sin defaults, dominio sin I/O (ADR-006), d = 0,2435 con
+  corte 2026-06-11 (log-loss 0,921).
 
 ## Próximo paso inmediato
-Cerrar RF-002: `Capa0Predictor` con ratings y d obligatorios, dominio sin I/O (estimador y
-calibrador devuelven datos; la persistencia queda en infraestructura), guard
-d ∈ [0.15, 0.50] con RuntimeError, error explícito si d no está calibrado.
+RF-003: EstimadorDixonColes (MLE ponderada con time-decay ξ, ρ y γ globales, Elo como prior
+para equipos con menos de 5 partidos).
 
 ## Backlog (priorizado)
-1. [ ] RF-002: PrediccionElo (cierre)
+1. [x] RF-002: PrediccionElo (cierre)
 2. [ ] RF-003: EstimadorDixonColes (MLE con time-decay, Elo como prior)
 3. [ ] RF-004: PrediccionDixonColes (matriz de goles)
 4. [ ] RF-005/006/007: factores Capa 2 (forma, H2H, descanso)

@@ -1,5 +1,26 @@
 # Changelog
 
+## RF-002 — cierre: dominio sin I/O y predictor sin defaults (2026-12-10)
+
+### Cambiado
+- `Capa0Predictor` exige `ParametrosCapa0` (ratings, d, ventaja local, rating inicial): se
+  eliminaron los defaults `ratings=None, d=0.3` que permitían predicciones con datos inventados.
+- La ventaja de local sale de la config (`capa0_elo.ventaja_local`); antes estaba fija en 100.
+- `EstimadorElo.estimar()` devuelve los ratings y `calibrar_d()` devuelve un
+  `ResultadoCalibracionD`; ninguno lee ni escribe archivos (ADR-006).
+- La calibración usa la misma regla de actualización que el estimador (`recorrer_historico`) y
+  la config, en vez de constantes duplicadas, y evalúa el log-loss vectorizado con numpy.
+- `ratings_store` guarda `d_calibrado: null` hasta calibrar (antes, un placeholder 0.0) y la
+  metadata de calibración; `cargar_parametros_capa0` falla con el comando a correr.
+- CLI: `elo calcular` acepta `--fecha-corte` y `--config`; `predecir elo` usa `--sede local|neutral`
+  y avisa por stderr si un equipo no tiene historial.
+
+### Añadido
+- Spec RF-002 (EARS), ADR-006 y test de arquitectura del dominio.
+
+### Métricas (dataset completo, corte 2026-06-11)
+- `d_calibrado`: 0.2435 · `log_loss`: 0.9212 · 49.444 partidos · 2,28 % con clamp.
+
 ## RF-002 — Predicción Elo + Davidson y calibración de d (2026-06-19)
 
 ### Añadido

@@ -4,7 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_historico
+from horizonte_de_gol.infrastructure.data_loaders.historico import (
+    cargar_historico,
+    cargar_partidos_jugados,
+)
 
 # ── helpers ──────────────────────────────────────────────────────────
 
@@ -109,3 +112,37 @@ class TestCargadorHistorico:
         assert df["goles_visitante"].isna().sum() == 1, (
             "La fila futura debe tener NaN en goles_visitante"
         )
+
+
+class TestCargarPartidosJugados:
+    """cargar_partidos_jugados descarta fixtures futuros y rechaza huecos (RNF-009)."""
+
+    def test_descarta_futuros_y_castea_goles(self, tmp_path: Path) -> None:
+        csv_path = _crear_csv(
+            tmp_path,
+            "futuros.csv",
+            [
+                CSV_HEADER,
+                "2020-01-01,Argentina,Brasil,2,1,Friendly,BA,Argentina,FALSE",
+                "2020-06-15,Chile,Peru,3,2,CopaAmerica,Santiago,Chile,FALSE",
+                "2026-06-16,Francia,Italia,,,WorldCup,Paris,France,TRUE",
+            ],
+        )
+        df = cargar_partidos_jugados(csv_path)
+        assert len(df) == 2
+        assert df["goles_local"].tolist() == [2, 3]
+        assert str(df["goles_local"].dtype).startswith("int")
+
+    def test_partido_sin_resultado_en_el_pasado_falla(self, tmp_path: Path) -> None:
+        csv_path = _crear_csv(
+            tmp_path,
+            "hueco.csv",
+            [
+                CSV_HEADER,
+                "2020-01-01,Argentina,Brasil,2,1,Friendly,BA,Argentina,FALSE",
+                "2020-03-01,Uruguay,Paraguay,,,Friendly,Montevideo,Uruguay,FALSE",
+                "2020-06-15,Chile,Peru,3,2,CopaAmerica,Santiago,Chile,FALSE",
+            ],
+        )
+        with pytest.raises(ValueError, match="Uruguay vs Paraguay"):
+            cargar_partidos_jugados(csv_path)

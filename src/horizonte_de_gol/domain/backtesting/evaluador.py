@@ -17,7 +17,7 @@ def evaluar(test_set: pd.DataFrame, config: ConfiguracionPipeline) -> dict[str, 
     """TODO RF-014.
 
     Para cada partido del test_set: predecir con
-    PipelineBuilder(config).construir(), comparar contra el resultado real,
+    PipelineBuilder(config, artefactos).construir(), comparar contra el resultado real,
     y devolver accuracy/Brier/Log-Loss (ver metricas.py). Advertir si hay
     overlap temporal con el dataset de entrenamiento (RF-014, RNF-009).
     """

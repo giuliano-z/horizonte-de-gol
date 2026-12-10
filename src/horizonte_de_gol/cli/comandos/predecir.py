@@ -2,96 +2,71 @@
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import typer
 
-from horizonte_de_gol.domain.entities import Equipo
-from horizonte_de_gol.domain.layers.capa0_elo.predictor import (
-    predecir,
-)
-from horizonte_de_gol.infrastructure.persistence.ratings_store import (
-    cargar_ratings,
-    rating_de,
-)
+from horizonte_de_gol.cli._comun import RUTA_CONFIG, RUTA_RATINGS, salir_con_error
+from horizonte_de_gol.domain.entities import ContextoPrediccion, Equipo, Partido, TipoSede
+from horizonte_de_gol.domain.layers.capa0_elo.predictor import Capa0Predictor
+from horizonte_de_gol.infrastructure.config.loader import cargar_configuracion
+from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
+from horizonte_de_gol.infrastructure.persistence.ratings_store import cargar_parametros_capa0
 
-app = typer.Typer(help="Predice W/D/L para un partido (RF-002/004/009).")
+app = typer.Typer(help="Predice G/E/P para un partido (RF-002/004/009).")
+
+_SEDES = {"local": TipoSede.LOCAL, "neutral": TipoSede.NEUTRAL}
 
 
 @app.command()
 def elo(
+    local: str = typer.Option(..., "--local", help="Equipo listado primero (local si sede=local)."),
+    visitante: str = typer.Option(..., "--visitante", help="Equipo listado segundo."),
+    sede: str = typer.Option("local", "--sede", help="'local' o 'neutral'."),
     ratings: Path = typer.Option(
-        ..., "--ratings", help="JSON con ratings Elo (output de 'elo calcular')."
+        RUTA_RATINGS, "--ratings", help="JSON con ratings Elo y d calibrado."
     ),
-    local: str = typer.Option(..., "--local", help="Nombre del equipo local."),
-    visitante: str = typer.Option(..., "--visitante", help="Nombre del equipo visitante."),
-    sede: str = typer.Option(
-        "local-visitante",
-        "--sede",
-        help="Tipo de sede: 'local-visitante' o 'neutral'.",
-    ),
+    config: Path = typer.Option(RUTA_CONFIG, help="Archivo de configuracion."),
 ) -> None:
-    """Predice P(W)/P(D)/P(L) para un partido usando Elo + Davidson.
+    """Predice P(G)/P(E)/P(P) para un partido usando Elo + Davidson (Capa 0).
 
-    Requiere ratings calibrados (ejecutar 'elo calibrar' primero).
+    Requiere ratings con d calibrado ('elo calcular' y luego 'elo calibrar').
 
     Ejemplo:
 
-        horizonte-de-gol predecir elo --ratings data/artifacts/ratings.json \
-            --local "Argentina" --visitante "Brazil" --sede local-visitante
+        horizonte-de-gol predecir elo --local Argentina --visitante Brazil --sede neutral
     """
-    if not ratings.exists():
-        typer.echo(f"Error: el archivo '{ratings}' no existe.", err=True)
-        raise typer.Exit(code=1)
-
-    if sede not in ("local-visitante", "neutral"):
-        typer.echo(
-            f"Error: sede debe ser 'local-visitante' o 'neutral', recibido '{sede}'.",
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    # Cargar ratings y d
+    if sede not in _SEDES:
+        salir_con_error(f"--sede debe ser 'local' o 'neutral', recibido '{sede}'.")
+    cfg = cargar_configuracion(config).capa0
     try:
-        ratings_dict, d = cargar_ratings(ratings)
-    except (OSError, KeyError, ValueError) as e:
-        typer.echo(f"Error al leer '{ratings}': {e}", err=True)
-        raise typer.Exit(code=1) from e
+        parametros = cargar_parametros_capa0(ratings, cfg)
+    except ArtefactoNoDisponibleError as e:
+        salir_con_error(str(e))
 
-    # Verificar que d esta calibrado
-    if d == 0.0:
-        typer.echo(
-            "Error: d no calibrado. Ejecutá: horizonte-de-gol elo calibrar "
-            "--ratings <archivo> --dataset <csv> --fecha-corte YYYY-MM-DD",
-            err=True,
-        )
-        raise typer.Exit(code=1)
+    equipo_local, equipo_visitante = Equipo(local), Equipo(visitante)
+    for equipo in (equipo_local, equipo_visitante):
+        if not parametros.conoce(equipo):
+            typer.echo(
+                f"Aviso: '{equipo.nombre}' no tiene partidos en el historico; "
+                f"se usa el rating inicial ({parametros.rating_inicial:.0f}).",
+                err=True,
+            )
 
-    # Obtener ratings de los equipos
-    equipo_local = Equipo(local)
-    equipo_visitante = Equipo(visitante)
+    partido = Partido(equipo_local, equipo_visitante, date.today(), _SEDES[sede])
+    prediccion = Capa0Predictor(parametros).predecir(ContextoPrediccion(partido=partido))
 
-    r_local = rating_de(ratings_dict, equipo_local)
-    r_visitante = rating_de(ratings_dict, equipo_visitante)
-
-    # Predecir
-    try:
-        prediccion = predecir(r_local, r_visitante, sede, d)  # type: ignore[arg-type]
-    except ValueError as e:
-        typer.echo(f"Error en prediccion: {e}", err=True)
-        raise typer.Exit(code=1) from e
-
-    # Output JSON
-    output = {
+    salida = {
         "local": local,
         "visitante": visitante,
-        "rating_local": round(r_local, 1),
-        "rating_visitante": round(r_visitante, 1),
         "sede": sede,
-        "d": round(d, 4),
+        "rating_local": round(parametros.rating_de(equipo_local), 1),
+        "rating_visitante": round(parametros.rating_de(equipo_visitante), 1),
+        "d": round(parametros.d, 4),
         "p_local": round(prediccion.p_w, 3),
         "p_empate": round(prediccion.p_d, 3),
         "p_visitante": round(prediccion.p_l, 3),
     }
-    json.dump(output, sys.stdout, indent=2, ensure_ascii=False)
+    json.dump(salida, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

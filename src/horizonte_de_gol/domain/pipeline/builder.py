@@ -1,15 +1,16 @@
-"""PipelineBuilder - composition root. ADR-002 S2/S3.
+"""PipelineBuilder - composition root del dominio. ADR-002 S2/S3, ADR-006.
 
 Unico lugar que sabe como se arma predictor_final a partir de una
-ConfiguracionPipeline: elige Capa0Predictor o Capa1Predictor como P_base
-segun nivel_maximo_capa, y lo decora con IntegradorCapa2 si
-nivel_maximo_capa >= 2, usando los factores activos del registry.
+ConfiguracionPipeline y de los artefactos ya cargados: elige Capa0Predictor o
+Capa1Predictor como P_base segun nivel_maximo_capa, y lo decora con
+IntegradorCapa2 si nivel_maximo_capa >= 2, usando los factores activos del
+registry.
 
 RF-014 (backtesting) reutiliza esta misma clase variando
 ConfiguracionPipeline.nivel_maximo_capa.
 """
 
-from horizonte_de_gol.domain.entities import ConfiguracionPipeline
+from horizonte_de_gol.domain.entities import ArtefactosModelo, ConfiguracionPipeline
 from horizonte_de_gol.domain.interfaces import CapaPredictiva
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import Capa0Predictor
 from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import Capa1Predictor
@@ -18,24 +19,28 @@ from horizonte_de_gol.domain.layers.capa2_factores.integrador import IntegradorC
 
 
 class PipelineBuilder:
-    """Construye predictor_final: CapaPredictiva, a partir de una ConfiguracionPipeline."""
+    """Construye predictor_final: CapaPredictiva, a partir de config + artefactos."""
 
-    def __init__(self, config: ConfiguracionPipeline) -> None:
+    def __init__(self, config: ConfiguracionPipeline, artefactos: ArtefactosModelo) -> None:
         self._config = config
+        self._artefactos = artefactos
 
     def construir(self) -> CapaPredictiva:
         if self._config.nivel_maximo_capa >= 1:
+            # TODO RF-004: Capa1Predictor recibe ParametrosCapa1 desde ArtefactosModelo.
             p_base: CapaPredictiva = Capa1Predictor()
         else:
-            p_base = Capa0Predictor()
+            p_base = Capa0Predictor(self._artefactos.capa0)
 
         if self._config.nivel_maximo_capa < 2:
             return p_base
 
         disponibles = capa2_registry.factores_disponibles()
-        factores = [
-            disponibles[nombre]()
-            for nombre in self._config.capa2.factores_activos
-            if nombre in disponibles
-        ]
+        desconocidos = self._config.capa2.factores_activos - disponibles.keys()
+        if desconocidos:
+            raise ValueError(
+                f"Factores de Capa 2 no registrados: {sorted(desconocidos)}. "
+                f"Disponibles: {sorted(disponibles)}"
+            )
+        factores = [disponibles[nombre]() for nombre in sorted(self._config.capa2.factores_activos)]
         return IntegradorCapa2(p_base, factores)

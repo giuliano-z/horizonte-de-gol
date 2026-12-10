@@ -1,60 +1,94 @@
 """Persistencia JSON de artefactos de Capa 0: ratings Elo + d calibrado.
 
-RF-001/002, ADR-003 S6.
+RF-001/002, ADR-003 S6, ADR-006. Formato:
+
+    {
+      "d_calibrado": 0.2873 | null,   # null hasta correr `elo calibrar`
+      "calibracion": {...} | null,    # metadata de ResultadoCalibracionD
+      "ratings": {"Argentina": 2081.1, ...}
+    }
 """
 
-import json
-import tempfile
 from pathlib import Path
-from typing import Any
 
-from horizonte_de_gol.domain.entities import Equipo
+from horizonte_de_gol.domain.entities import (
+    ConfiguracionCapa0,
+    Equipo,
+    ParametrosCapa0,
+    ResultadoCalibracionD,
+)
+from horizonte_de_gol.infrastructure.persistence._json_atomico import (
+    escribir_json_atomico,
+    leer_json,
+)
+from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 
-RATING_INICIAL_DEFAULT = 1500.0
-
-
-def guardar_ratings(path: Path, ratings: dict[Equipo, float], d_calibrado: float) -> None:
-    """Persiste equipo->rating y el parametro d calibrado (RF-002) como JSON."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = {
-        "d_calibrado": d_calibrado,
-        "ratings": {equipo.nombre: rating for equipo, rating in ratings.items()},
-    }
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
-def cargar_ratings(path: Path) -> tuple[dict[Equipo, float], float]:
-    """Lee equipo->rating y d_calibrado."""
-    data = json.loads(path.read_text(encoding="utf-8"))
-    ratings = {Equipo(nombre): rating for nombre, rating in data["ratings"].items()}
-    return ratings, float(data["d_calibrado"])
+COMANDO_CALCULAR = "horizonte-de-gol elo calcular"
+COMANDO_CALIBRAR = "horizonte-de-gol elo calibrar --fecha-corte AAAA-MM-DD"
 
 
-def rating_de(ratings: dict[Equipo, float], equipo: Equipo) -> float:
-    """RF-001: un equipo sin partidos devuelve el rating inicial (1500), sin error."""
-    return ratings.get(equipo, RATING_INICIAL_DEFAULT)
+def guardar_ratings(path: Path, ratings: dict[Equipo, float], d_calibrado: float | None) -> None:
+    """Persiste equipo->rating y d (None = todavia sin calibrar), de forma atomica."""
+    escribir_json_atomico(
+        path,
+        {
+            "d_calibrado": d_calibrado,
+            "calibracion": None,
+            "ratings": {equipo.nombre: rating for equipo, rating in ratings.items()},
+        },
+    )
 
 
-def actualizar_d_calibrado(path: Path, d_calibrado: float) -> None:
-    """Actualiza solo el campo d_calibrado del JSON, preservando el resto.
+def cargar_ratings(path: Path) -> tuple[dict[Equipo, float], float | None]:
+    """Lee equipo->rating y d_calibrado (None si no se calibro).
 
-    Escritura atomica (tempfile + rename) para evitar corrupcion.
+    Artefactos viejos guardaban 0.0 como placeholder: se lee como None.
     """
-    data = json.loads(path.read_text(encoding="utf-8"))
-    data["d_calibrado"] = d_calibrado
-    _escribir_json_atomico(path, data)
+    data = leer_json(path)
+    ratings = {Equipo(nombre): float(rating) for nombre, rating in data["ratings"].items()}
+    d_raw = data.get("d_calibrado")
+    d = float(d_raw) if d_raw else None
+    return ratings, d
 
 
-def _escribir_json_atomico(path: Path, data: dict[str, Any]) -> None:
-    """Escribe JSON con escritura atomica."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=path.parent,
-        delete=False,
-        suffix=".tmp",
-    ) as tmp:
-        json.dump(data, tmp, indent=2, ensure_ascii=False)
-        tmp_path = Path(tmp.name)
-    tmp_path.replace(path)
+def guardar_calibracion(path: Path, resultado: ResultadoCalibracionD) -> None:
+    """Actualiza solo d_calibrado y la metadata de calibracion, preservando el resto."""
+    data = leer_json(path)
+    data["d_calibrado"] = resultado.d_calibrado
+    data["calibracion"] = resultado.como_dict()
+    escribir_json_atomico(path, data)
+
+
+def cargar_parametros_capa0(path: Path, config: ConfiguracionCapa0) -> ParametrosCapa0:
+    """Carga el artefacto de Capa 0 listo para el predictor (ADR-006).
+
+    Raises:
+        ArtefactoNoDisponibleError: si no existe el archivo o d no esta calibrado.
+    """
+    if not path.exists():
+        raise ArtefactoNoDisponibleError(
+            f"No hay ratings Elo en {path}. Corré primero: {COMANDO_CALCULAR}"
+        )
+    try:
+        ratings, d = cargar_ratings(path)
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise ArtefactoNoDisponibleError(
+            f"{path} esta corrupto o tiene un formato inesperado ({e!r}). "
+            f"Regeneralo con: {COMANDO_CALCULAR}"
+        ) from e
+    if d is None:
+        raise ArtefactoNoDisponibleError(
+            f"Los ratings de {path} no tienen d calibrado. Corré primero: {COMANDO_CALIBRAR}"
+        )
+    try:
+        return ParametrosCapa0(
+            ratings=ratings,
+            d=d,
+            ventaja_local=config.ventaja_local,
+            rating_inicial=config.rating_inicial,
+        )
+    except ValueError as e:
+        raise ArtefactoNoDisponibleError(
+            f"{path} tiene valores invalidos ({e}). Regeneralo con: {COMANDO_CALCULAR} "
+            f"y {COMANDO_CALIBRAR}"
+        ) from e

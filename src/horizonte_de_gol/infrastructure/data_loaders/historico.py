@@ -128,3 +128,33 @@ def cargar_historico(path: Path, incluir_sin_resultado: bool = False) -> pd.Data
     resultado = resultado.sort_values("fecha", kind="stable", ignore_index=True)
 
     return resultado
+
+
+def cargar_partidos_jugados(path: Path) -> pd.DataFrame:
+    """Historico validado (RNF-009) con solo los partidos que ya tienen resultado.
+
+    Acepta partidos futuros en el CSV (sin goles) y los descarta; los goles
+    quedan como enteros. Orden cronologico estable.
+
+    Raises:
+        ValueError: si hay partidos sin resultado con fecha anterior al ultimo
+            partido jugado. Un hueco en el pasado no es un fixture futuro: es
+            un dato faltante y se rechaza (RNF-009) en vez de descartarlo.
+    """
+    df = cargar_historico(path, incluir_sin_resultado=True)
+    sin_resultado = df["goles_local"].isna() | df["goles_visitante"].isna()
+    if sin_resultado.any() and not sin_resultado.all():
+        ultimo_jugado = df.loc[~sin_resultado, "fecha"].max()
+        huecos = df[sin_resultado & (df["fecha"] < ultimo_jugado)]
+        if not huecos.empty:
+            primero = huecos.iloc[0]
+            raise ValueError(
+                f"{path}: {len(huecos)} partido(s) sin resultado anteriores al "
+                f"ultimo partido jugado ({ultimo_jugado}); el primero es "
+                f"{primero['fecha']} {primero['equipo_local']} vs "
+                f"{primero['equipo_visitante']}. Corregi el dataset."
+            )
+    jugados = df[~sin_resultado].copy()
+    jugados["goles_local"] = jugados["goles_local"].astype(int)
+    jugados["goles_visitante"] = jugados["goles_visitante"].astype(int)
+    return jugados.reset_index(drop=True)
