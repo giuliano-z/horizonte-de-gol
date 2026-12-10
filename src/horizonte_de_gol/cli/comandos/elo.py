@@ -90,7 +90,8 @@ def calibrar(
 
     Ejemplo:
 
-        horizonte-de-gol elo calibrar --ratings data/processed/ratings.json --dataset data/raw/international_results.csv --fecha-corte 2022-01-01
+        horizonte-de-gol elo calibrar --ratings data/artifacts/ratings.json \
+            --dataset data/raw/international_results.csv --fecha-corte 2022-01-01
     """
     if not ratings.exists():
         typer.echo(f"Error: el archivo '{ratings}' no existe.", err=True)
@@ -101,12 +102,12 @@ def calibrar(
 
     try:
         fecha = date.fromisoformat(fecha_corte)
-    except ValueError:
+    except ValueError as e:
         typer.echo(
             f"Error: fecha-corte debe ser YYYY-MM-DD, recibido '{fecha_corte}'.",
             err=True,
         )
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
     try:
         metadata = _calibrar(
@@ -116,7 +117,7 @@ def calibrar(
         )
     except (ValueError, RuntimeError) as e:
         typer.echo(f"Error de calibracion: {e}", err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
     # Stdout exclusivo para JSON
     json.dump(metadata, sys.stdout, indent=2, ensure_ascii=False)

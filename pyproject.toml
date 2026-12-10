@@ -25,10 +25,30 @@ dev = [
     "mypy>=1.10",
     "pip-audit>=2.7",
     "pandas-stubs>=2.2",
+    "scipy-stubs>=1.13",
+    "types-PyYAML>=6.0",
 ]
 
 [tool.ruff]
 line-length = 100
+target-version = "py311"
+# Los ADR y docs son registros historicos: ruff no reformatea su codigo embebido.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# Seleccion explicita: no depender de los defaults de cada version de ruff.
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "BLE", "PIE", "S110", "S112"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # texto en espanol: tildes y signos son intencionales
+    "UP042",                       # TipoSede(str, Enum) se mantiene por compatibilidad de JSON
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# Typer declara argumentos con llamadas en defaults: es su API, no un bug.
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S110"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -38,6 +58,10 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=horizonte_de_gol --cov-report=term-missing"
+
+[tool.coverage.report]
+# RNF-004: >=80% en dominio. CI lo verifica con --cov-fail-under sobre el paquete domain.
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
 
 [build-system]
 requires = ["hatchling"]

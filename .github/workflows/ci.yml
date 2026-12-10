@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    name: lint, tipos, tests y auditoria
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Instalar dependencias (lockfile)
+        run: uv sync --locked
+
+      - name: Verificar integridad del dataset (ADR-005)
+        working-directory: data/raw
+        run: sha256sum --check SHA256SUMS
+
+      - name: Ruff (lint)
+        run: uv run ruff check .
+
+      - name: Ruff (formato)
+        run: uv run ruff format --check .
+
+      - name: Mypy --strict
+        run: uv run mypy src tests
+
+      - name: Tests
+        run: uv run pytest -q
+
+      - name: Cobertura del dominio >= 80% (RNF-004)
+        run: uv run coverage report --include="src/horizonte_de_gol/domain/*" --fail-under=80
+
+      - name: pip-audit (RNF-008)
+        run: uv run pip-audit --skip-editable

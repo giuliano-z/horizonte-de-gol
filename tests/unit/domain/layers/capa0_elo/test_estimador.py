@@ -12,7 +12,6 @@ from horizonte_de_gol.infrastructure.persistence.ratings_store import (
     rating_de,
 )
 
-
 # ── helpers ──────────────────────────────────────────────────────────
 
 
@@ -23,7 +22,7 @@ def _fila(
     gv: int,
     neutral: bool = False,
     fecha: str = "2024-01-01",
-) -> dict:
+) -> dict[str, object]:
     """Crea una fila de DataFrame en el formato de COLUMNAS_REQUERIDAS."""
     return {
         "fecha": date.fromisoformat(fecha),
@@ -35,16 +34,22 @@ def _fila(
     }
 
 
-def _df(filas: list[dict]) -> pd.DataFrame:
+def _df(filas: list[dict[str, object]]) -> pd.DataFrame:
     """Construye un DataFrame con el formato que produce cargar_historico()."""
     return pd.DataFrame(
         filas,
-        columns=["fecha", "equipo_local", "equipo_visitante",
-                 "goles_local", "goles_visitante", "tipo_sede"],
+        columns=[
+            "fecha",
+            "equipo_local",
+            "equipo_visitante",
+            "goles_local",
+            "goles_visitante",
+            "tipo_sede",
+        ],
     )
 
 
-def _estimador(tmp_path: Path, **kwargs) -> EstimadorElo:
+def _estimador(tmp_path: Path, **kwargs: float) -> EstimadorElo:
     """Crea un EstimadorElo con config por defecto + salida en tmp_path."""
     config = ConfiguracionCapa0(**kwargs)
     return EstimadorElo(config=config, salida=tmp_path / "ratings.json")
@@ -84,7 +89,7 @@ class TestEstimadorElo:
         est_neutral = _estimador(tmp_path)
         est_neutral.estimar(_df([_fila("A", "B", 2, 1, neutral=True)]))
 
-        ratings_local, _ = cargar_ratings(tmp_path / "ratings.json")
+        _ratings_local, _ = cargar_ratings(tmp_path / "ratings.json")
         # El segundo estimador usó el mismo archivo, pero tmp_path es
         # por función, así que usamos subdirectorios
         est_local2 = _estimador(tmp_path / "local")
@@ -121,9 +126,13 @@ class TestEstimadorElo:
         """Si A tiene rating más alto que B, un empate los acerca."""
         # Primero: procesar partidos para que A tenga rating > B
         est = _estimador(tmp_path)
-        est.estimar(_df([
-            _fila("A", "B", 3, 0),  # A gana, se distancia
-        ]))
+        est.estimar(
+            _df(
+                [
+                    _fila("A", "B", 3, 0),  # A gana, se distancia
+                ]
+            )
+        )
         ratings_antes, _ = cargar_ratings(tmp_path / "ratings.json")
         r_a_antes = ratings_antes[Equipo("A")]
         r_b_antes = ratings_antes[Equipo("B")]
@@ -146,8 +155,7 @@ class TestEstimadorElo:
         diff_antes = r_a_antes - r_b_antes
         diff_despues = r_a_despues - r_b_despues
         assert diff_despues < diff_antes, (
-            f"La diferencia debería reducirse: antes={diff_antes:.4f}, "
-            f"después={diff_despues:.4f}"
+            f"La diferencia debería reducirse: antes={diff_antes:.4f}, después={diff_despues:.4f}"
         )
 
     def test_empate_entre_iguales_no_cambia_ratings(self, tmp_path: Path) -> None:
@@ -185,12 +193,11 @@ class TestEstimadorElo:
 
         # Al menos un equipo debe tener rating distinto
         distintos = sum(
-            1 for eq in [Equipo("A"), Equipo("B"), Equipo("C")]
+            1
+            for eq in [Equipo("A"), Equipo("B"), Equipo("C")]
             if abs(r1.get(eq, 1500) - r2.get(eq, 1500)) > 1e-9
         )
-        assert distintos >= 1, (
-            "Todos los ratings son iguales sin importar el orden"
-        )
+        assert distintos >= 1, "Todos los ratings son iguales sin importar el orden"
 
     def test_k_y_ventaja_son_configurables(self, tmp_path: Path) -> None:
         """Dos estimadores con distinto K producen ratings distintos
@@ -210,6 +217,5 @@ class TestEstimadorElo:
         delta_k32 = abs(r_k32[Equipo("A")] - 1500.0)
         delta_k20 = abs(r_k20[Equipo("A")] - 1500.0)
         assert delta_k32 > delta_k20, (
-            f"Con K=32 el cambio ({delta_k32:.4f}) debería ser mayor "
-            f"que con K=20 ({delta_k20:.4f})"
+            f"Con K=32 el cambio ({delta_k32:.4f}) debería ser mayor que con K=20 ({delta_k20:.4f})"
         )

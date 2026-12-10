@@ -8,7 +8,6 @@ RF-001/002.
 """
 
 
-
 def expected_score(
     rating_a: float,
     rating_b: float,

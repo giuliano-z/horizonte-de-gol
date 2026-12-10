@@ -3,6 +3,7 @@
 import json
 from datetime import date
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -14,7 +15,6 @@ from horizonte_de_gol.domain.layers.capa0_elo.calibrador import (
     calibrar,
 )
 from horizonte_de_gol.domain.layers.capa0_elo.predictor import TipoSede, predecir
-
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
@@ -72,9 +72,7 @@ def _generar_partidos_sinteticos(
 
         fecha = f"2020-{(i % 12) + 1:02d}-{(i % 28) + 1:02d}"
         neutral_str = "TRUE" if sede == "neutral" else "FALSE"
-        lineas.append(
-            f"{fecha},{local},{visitante},{gl},{gv},Friendly,City,Country,{neutral_str}"
-        )
+        lineas.append(f"{fecha},{local},{visitante},{gl},{gv},Friendly,City,Country,{neutral_str}")
 
         # Actualizar ratings para el siguiente partido
         r_actuales[local] = r_a + (1.0 if gl > gv else 0.5 if gl == gv else 0.0)
@@ -134,7 +132,10 @@ class TestCalibradorElo:
         """Mismo CSV, mismo JSON, misma fecha_corte → mismo d ± 1e-9."""
         lineas = _generar_partidos_sinteticos(500, 0.30, seed=42)
         csv_path = _csv_lineas(tmp_path / "partidos.csv", lineas)
-        ratings_path = _ratings_json(tmp_path / "ratings.json", {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0})
+        ratings_path = _ratings_json(
+            tmp_path / "ratings.json",
+            {"A": 1500.0, "B": 1500.0, "C": 1500.0, "D": 1500.0, "E": 1500.0},
+        )
 
         meta1 = calibrar(csv_path, ratings_path, date(2022, 1, 1))
         meta2 = calibrar(csv_path, ratings_path, date(2022, 1, 1))
@@ -170,21 +171,21 @@ class TestCalibradorElo:
         assert len(tuplas) == 3
 
         # Partido 1: ambos ratings iniciales = 1500
-        r_a1, r_b1, sede1, res1 = tuplas[0]
+        r_a1, r_b1, _sede1, res1 = tuplas[0]
         assert r_a1 == 1500.0
         assert r_b1 == 1500.0
         assert res1 == "W"
 
         # Partido 2: B (local) vs C. B perdio partido 1 → r_a2 < 1500.
         # C no jugo antes → r_b2 == 1500.
-        r_a2, r_b2, sede2, res2 = tuplas[1]
+        r_a2, r_b2, _sede2, res2 = tuplas[1]
         assert r_a2 < 1500.0  # B perdio partido 1
         assert r_b2 == 1500.0  # C no jugo antes
         assert res2 == "W"
 
         # Partido 3: C (local) vs A. C perdio partido 2 → r_a3 < 1500.
         # A gano partido 1 → r_b3 > 1500.
-        r_a3, r_b3, sede3, res3 = tuplas[2]
+        r_a3, r_b3, _sede3, res3 = tuplas[2]
         assert r_a3 < 1500.0  # C perdio partido 2
         assert r_b3 > 1500.0  # A gano partido 1
         assert res3 == "W"

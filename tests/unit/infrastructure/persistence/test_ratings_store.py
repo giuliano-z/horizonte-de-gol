@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
+from horizonte_de_gol.domain.entities import Equipo
 from horizonte_de_gol.infrastructure.persistence.ratings_store import (
-    guardar_ratings,
     cargar_ratings,
+    guardar_ratings,
     rating_de,
 )
-from horizonte_de_gol.domain.entities import Equipo
 
 
 class TestRatingsStore:

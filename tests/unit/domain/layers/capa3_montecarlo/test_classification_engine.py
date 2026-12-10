@@ -9,7 +9,6 @@ def test_sin_mejores_terceros() -> None:
     cuando se llama a seleccionar(),
     entonces ResultadoClasificacion.mejores_terceros es lista vacía.
     """
-    pass
 
 
 def test_seleccion_basica() -> None:
@@ -19,7 +18,6 @@ def test_seleccion_basica() -> None:
     entonces los 8 seleccionados son los que tienen mayor puntuación
     (criterio primario) y la lista tiene exactamente 8 elementos.
     """
-    pass
 
 
 def test_desempate_por_diferencia_de_goles() -> None:
@@ -28,7 +26,6 @@ def test_desempate_por_diferencia_de_goles() -> None:
     cuando se aplica el desempate,
     entonces el de mayor diferencia de goles clasifica.
     """
-    pass
 
 
 def test_desempate_por_tarjetas() -> None:
@@ -37,7 +34,6 @@ def test_desempate_por_tarjetas() -> None:
     cuando se aplica el criterio de tarjetas,
     entonces el de menor suma de tarjetas clasifica.
     """
-    pass
 
 
 def test_desempate_por_sorteo_es_determinista() -> None:
@@ -46,7 +42,6 @@ def test_desempate_por_sorteo_es_determinista() -> None:
     cuando se ejecuta la selección dos veces con el mismo seed,
     entonces el mismo equipo clasifica en ambas ejecuciones.
     """
-    pass
 
 
 def test_cantidad_exacta_de_clasificados() -> None:
@@ -56,7 +51,6 @@ def test_cantidad_exacta_de_clasificados() -> None:
     entonces ResultadoClasificacion.mejores_terceros tiene exactamente 8
     elementos.
     """
-    pass
 
 
 def test_criterio_invalido_lanza_excepcion() -> None:
@@ -65,4 +59,3 @@ def test_criterio_invalido_lanza_excepcion() -> None:
     cuando se construye el objeto,
     entonces lanza ValueError antes de llegar a la simulación.
     """
-    pass

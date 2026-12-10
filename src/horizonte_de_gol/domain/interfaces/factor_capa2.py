@@ -15,5 +15,4 @@ class FactorCapa2(Protocol):
 
     nombre: str
 
-    def calcular_delta(self, contexto: ContextoPrediccion) -> DeltaLogit:
-        ...
+    def calcular_delta(self, contexto: ContextoPrediccion) -> DeltaLogit: ...
