@@ -15,3 +15,18 @@ class DeltaLogit:
     delta_l: float
     aplicado: bool = True
     """False si el factor no pudo aplicarse (ej. RF-008 sin Transfermarkt configurado)."""
+
+
+@dataclass(frozen=True)
+class ContribucionFactor:
+    """Desglose de un factor en la prediccion final (RF-009).
+
+    `cambio_p_*` es cuanto cambiaria la probabilidad respecto de la base si
+    este factor fuera el unico activo: una aproximacion, porque los deltas se
+    suman en espacio logit y sus efectos en probabilidad no son aditivos.
+    """
+
+    delta: DeltaLogit
+    cambio_p_w: float
+    cambio_p_d: float
+    cambio_p_l: float

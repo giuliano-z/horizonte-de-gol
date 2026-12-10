@@ -7,13 +7,15 @@ from horizonte_de_gol.domain.entities.configuracion import (
     ConfiguracionPipeline,
 )
 from horizonte_de_gol.domain.entities.contexto import ContextoPrediccion
-from horizonte_de_gol.domain.entities.delta_logit import DeltaLogit
+from horizonte_de_gol.domain.entities.delta_logit import ContribucionFactor, DeltaLogit
 from horizonte_de_gol.domain.entities.equipo import Equipo
 from horizonte_de_gol.domain.entities.parametros import (
     ArtefactosModelo,
+    DiagnosticoCapa2,
     DiagnosticoDixonColes,
     ParametrosCapa0,
     ParametrosCapa1,
+    ParametrosCapa2,
     ParametrosEquipoDC,
     ResultadoCalibracionD,
 )
@@ -33,13 +35,16 @@ __all__ = [
     "ConfiguracionCapa2",
     "ConfiguracionPipeline",
     "ContextoPrediccion",
+    "ContribucionFactor",
     "CriterioClasificacion",
     "DeltaLogit",
+    "DiagnosticoCapa2",
     "DiagnosticoDixonColes",
     "Equipo",
     "MatrizGoles",
     "ParametrosCapa0",
     "ParametrosCapa1",
+    "ParametrosCapa2",
     "ParametrosEquipoDC",
     "Partido",
     "PosicionGrupo",

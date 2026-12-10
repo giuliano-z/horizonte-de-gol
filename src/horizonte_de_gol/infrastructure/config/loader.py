@@ -33,5 +33,8 @@ def cargar_configuracion(path: Path) -> ConfiguracionPipeline:
         n_simulaciones=schema.n_simulaciones,
         capa0=ConfiguracionCapa0(**schema.capa0.model_dump()),
         capa1=ConfiguracionCapa1(**schema.capa1.model_dump()),
-        capa2=ConfiguracionCapa2(factores_activos=frozenset(schema.capa2.activos)),
+        capa2=ConfiguracionCapa2(
+            factores_activos=frozenset(schema.capa2.activos),
+            **schema.capa2.model_dump(exclude={"activos"}),
+        ),
     )

@@ -2,15 +2,21 @@
 
 import json
 import sys
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import typer
 
+from horizonte_de_gol.cli._artefactos import cargar_artefactos
 from horizonte_de_gol.cli._comun import (
+    RUTA_CAPA2,
     RUTA_CONFIG,
+    RUTA_DATASET,
     RUTA_DIXON_COLES,
     RUTA_RATINGS,
+    exigir_archivo,
+    parsear_fecha,
     salir_con_error,
 )
 from horizonte_de_gol.domain.entities import ContextoPrediccion, Equipo, Partido, TipoSede
@@ -19,7 +25,11 @@ from horizonte_de_gol.domain.layers.capa1_dixon_coles.predictor import (
     Capa1Predictor,
     goles_esperados,
 )
+from horizonte_de_gol.domain.layers.capa2_factores.historial import HistorialPartidos
+from horizonte_de_gol.domain.layers.capa2_factores.integrador import IntegradorCapa2
+from horizonte_de_gol.domain.pipeline.builder import PipelineBuilder
 from horizonte_de_gol.infrastructure.config.loader import cargar_configuracion
+from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
 from horizonte_de_gol.infrastructure.persistence.dixon_coles_store import cargar_parametros_capa1
 from horizonte_de_gol.infrastructure.persistence.errores import ArtefactoNoDisponibleError
 from horizonte_de_gol.infrastructure.persistence.ratings_store import cargar_parametros_capa0
@@ -137,5 +147,81 @@ def dc(
         "p_visitante": round(prediccion.p_l, 3),
         "matriz": [[round(float(p), 4) for p in fila] for fila in matriz.matriz],
     }
+    json.dump(salida, sys.stdout, indent=2, ensure_ascii=False)
+    sys.stdout.write("\n")
+
+
+@app.command()
+def completo(
+    local: str = typer.Option(..., "--local", help="Equipo listado primero (local si sede=local)."),
+    visitante: str = typer.Option(..., "--visitante", help="Equipo listado segundo."),
+    sede: str = typer.Option("local", "--sede", help="'local' o 'neutral'."),
+    fecha: str | None = typer.Option(
+        None, "--fecha", help="Fecha del partido (AAAA-MM-DD). Por defecto, hoy."
+    ),
+    nivel: int = typer.Option(2, "--nivel", min=0, max=2, help="Capa maxima: 0, 1 o 2."),
+    dataset: Path = typer.Option(RUTA_DATASET, help="Historico para forma, H2H y descanso."),
+    ratings: Path = typer.Option(RUTA_RATINGS, help="Artefacto de Capa 0."),
+    parametros_dc: Path = typer.Option(
+        RUTA_DIXON_COLES, "--dixon-coles", help="Artefacto de Capa 1."
+    ),
+    coeficientes: Path = typer.Option(RUTA_CAPA2, "--capa2", help="Artefacto de Capa 2."),
+    config: Path = typer.Option(RUTA_CONFIG, help="Archivo de configuracion."),
+) -> None:
+    """Predice con el pipeline hasta NIVEL y muestra el desglose de cada factor (RF-009).
+
+    Nivel 2 = Dixon-Coles + forma, H2H y descanso. Los factores miran solo
+    partidos anteriores a FECHA.
+
+    Ejemplo:
+
+        horizonte-de-gol predecir completo --local Spain --visitante Argentina \\
+            --sede neutral --fecha 2026-07-19
+    """
+    if sede not in _SEDES:
+        salir_con_error(f"--sede debe ser 'local' o 'neutral', recibido '{sede}'.")
+    dia = parsear_fecha(fecha, "--fecha") if fecha is not None else date.today()
+    exigir_archivo(dataset, "el dataset")
+    base_cfg = cargar_configuracion(config)
+    cfg = replace(base_cfg, nivel_maximo_capa=nivel)
+    try:
+        artefactos = cargar_artefactos(cfg, ratings, parametros_dc, coeficientes)
+        predictor = PipelineBuilder(cfg, artefactos).construir()
+    except (ArtefactoNoDisponibleError, ValueError) as e:
+        salir_con_error(str(e))
+
+    historial = HistorialPartidos(cargar_partidos_jugados(dataset), cfg.capa2)
+    partido = Partido(Equipo(local), Equipo(visitante), dia, _SEDES[sede])
+    contexto = historial.contexto(partido)
+    prediccion = predictor.predecir(contexto)
+
+    salida: dict[str, object] = {
+        "local": local,
+        "visitante": visitante,
+        "sede": sede,
+        "fecha": dia.isoformat(),
+        "nivel": nivel,
+        "p_local": round(prediccion.p_w, 3),
+        "p_empate": round(prediccion.p_d, 3),
+        "p_visitante": round(prediccion.p_l, 3),
+    }
+    if isinstance(predictor, IntegradorCapa2):
+        base = predictor.p_base.predecir(contexto)
+        salida["base"] = {
+            "p_local": round(base.p_w, 3),
+            "p_empate": round(base.p_d, 3),
+            "p_visitante": round(base.p_l, 3),
+        }
+        salida["desglose"] = {
+            nombre: {
+                "aplicado": c.delta.aplicado,
+                "delta_w": round(c.delta.delta_w, 4),
+                "delta_l": round(c.delta.delta_l, 4),
+                "cambio_p_local": round(c.cambio_p_w, 4),
+                "cambio_p_empate": round(c.cambio_p_d, 4),
+                "cambio_p_visitante": round(c.cambio_p_l, 4),
+            }
+            for nombre, c in prediccion.desglose.items()
+        }
     json.dump(salida, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

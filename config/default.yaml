@@ -24,3 +24,11 @@ capa2_factores:
     - h2h
     - descanso
     # plantel omitido: RF-008 requiere Transfermarkt (no configurado en MVP)
+  n_forma: 5                    # RF-005: ultimos N partidos
+  m_h2h: 10                     # RF-006: ultimos M cruces
+  min_h2h: 3                    # RF-006: con menos cruces el H2H vale 0
+  techo_descanso_dias: 7        # RF-007: la ventaja crece hasta 7 dias de diferencia
+  tope_descanso_dias: 10        # ADR-008: mas de 10 dias de descanso cuenta como 10
+  ventana_calibracion_dias: 730 # ADR-008: partidos previos al corte para calibrar coeficientes
+  bloque_refit_dias: 90         # ADR-008: la base se re-estima cada 90 dias dentro de la ventana
+  coeficientes: {}              # override manual por factor, p. ej. {h2h: 0.3}; vacio = calibrados

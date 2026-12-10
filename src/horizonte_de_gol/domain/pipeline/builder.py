@@ -47,5 +47,21 @@ class PipelineBuilder:
                 f"Factores de Capa 2 no registrados: {sorted(desconocidos)}. "
                 f"Disponibles: {sorted(disponibles)}"
             )
-        factores = [disponibles[nombre]() for nombre in sorted(self._config.capa2.factores_activos)]
+        factores = [
+            disponibles[nombre](self._config.capa2, self._coeficiente(nombre))
+            for nombre in sorted(self._config.capa2.factores_activos)
+        ]
         return IntegradorCapa2(p_base, factores)
+
+    def _coeficiente(self, nombre: str) -> float:
+        """Override de la config si existe; si no, el calibrado. Nunca un default (ADR-008)."""
+        override = self._config.capa2.coeficientes.get(nombre)
+        if override is not None:
+            return override
+        capa2 = self._artefactos.capa2
+        if capa2 is None or nombre not in capa2.coeficientes:
+            raise ValueError(
+                f"El factor '{nombre}' no tiene coeficiente: correr "
+                "'horizonte-de-gol capa2 calibrar' o fijarlo en capa2_factores.coeficientes."
+            )
+        return capa2.coeficientes[nombre]
