@@ -28,6 +28,9 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 | **Torneo** | Definición configurable (YAML): grupos, fixture, criterios de clasificación y llaves. |
 | **Mejores terceros** | Terceros de grupo que avanzan por ranking entre grupos (Mundial 2026: 8 de 12). |
 | **Llave / Bracket** | Estructura de cruces eliminatorios por ronda. |
+| **Origen de cruce** | De dónde sale cada lado de un cruce: `1A` (primero del grupo A), `2B`, `3ABCDF` (tercero de alguno de esos grupos) o `W74` (ganador del cruce 74). |
+| **Cupo de tercero** | Lugar de la llave reservado a un mejor tercero de ciertos grupos; la asignación por combinación está en ADR-009. |
+| **P(elimina)** | Probabilidad de pasar un cruce: gana en 90 minutos, o empata y gana el alargue o los penales. |
 | **Simulación** | Una realización completa del torneo con resultados sorteados; el Monte Carlo repite N veces. |
 | **Backtest** | Evaluar predicciones contra resultados reales de un período posterior a la fecha de corte. |
 | **Brier / Log-loss / Accuracy** | Métricas de calidad probabilística: error cuadrático, penalización logarítmica y tasa de acierto del resultado más probable. |

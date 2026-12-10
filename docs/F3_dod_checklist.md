@@ -33,3 +33,12 @@ Un RF está hecho solo cuando todo esto está tildado en su PR.
 - [x] Integrador: base exacta sin factores, softmax exacto, desglose, P(E) = 0 falla.
 - [x] Calibración sin fuga: base re-estimada por bloque con datos anteriores.
 - [x] Factor sin coeficiente → error explícito; artefacto corrupto → error con el comando.
+
+## RF-010..012 (2026-12-10)
+- [x] Spec [RF-010..012](specs/RF-010-012-montecarlo.md) y [ADR-009](F2_adr/ADR-009-montecarlo-vectorizado-llave-terceros.md) (enmienda ADR-004).
+- [x] `ClassificationEngine` con los tests de ADR-004 (sin terceros, DG, tarjetas, sorteo determinista).
+- [x] YAML del Mundial 2026 cruzado contra el dataset: 72 partidos de grupo y 16 dieciseisavos.
+- [x] Las 495 combinaciones de terceros tienen lugar en la llave.
+- [x] Invariantes: P(campeón) suma 1, rondas no crecientes, mismo seed → mismo resultado.
+- [x] 100.000 simulaciones del Mundial en ~1,5 s (RNF: < 5 min).
+- [x] Torneo incoherente, `tarjetas` sin datos o Dixon-Coles faltante → error explícito.

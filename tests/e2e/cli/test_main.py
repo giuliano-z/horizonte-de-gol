@@ -264,3 +264,77 @@ def test_flujo_capa2_calibrar_y_predecir_completo(tmp_path: Path) -> None:
     nivel1 = runner.invoke(app, [*args, "--nivel", "1"])
     assert nivel1.exit_code == 0, nivel1.output
     assert "desglose" not in json.loads(nivel1.stdout)
+
+
+def test_simular_torneo_mundial_2026(tmp_path: Path) -> None:
+    """RF-010/011/012 por CLI: corre, es reproducible y avisa si hay fuga de datos."""
+    ratings, dc = tmp_path / "r.json", tmp_path / "dc.json"
+    corte = ["--fecha-corte", "2026-06-11"]
+    assert runner.invoke(app, ["elo", "calcular", "--salida", str(ratings), *corte]).exit_code == 0
+    assert runner.invoke(app, ["elo", "calibrar", "--ratings", str(ratings), *corte]).exit_code == 0
+    assert (
+        runner.invoke(app, ["dixon-coles", "estimar", "--salida", str(dc), *corte]).exit_code == 0
+    )
+    salida = tmp_path / "out" / "mundial.json"
+    args = [
+        "simular",
+        "torneo",
+        "data/torneos/mundial_2026.yaml",
+        "--nivel",
+        "1",
+        "--n",
+        "2000",
+        "--seed",
+        "7",
+        "--ratings",
+        str(ratings),
+        "--dixon-coles",
+        str(dc),
+    ]
+    r = runner.invoke(app, [*args, "--salida", str(salida)])
+    assert r.exit_code == 0, r.output
+    resultado = json.loads(r.stdout)
+    assert resultado["n_simulaciones"] == 2000
+    assert len(resultado["equipos"]) == 48
+    assert sum(f["p_campeon"] for f in resultado["equipos"]) == pytest.approx(1.0, abs=0.01)
+    assert json.loads(salida.read_text(encoding="utf-8")) == resultado
+    assert "No es una prediccion previa" not in r.stderr
+
+    otra = runner.invoke(app, args)
+    assert json.loads(otra.stdout)["equipos"] == resultado["equipos"]
+
+    por_clasificar = runner.invoke(app, [*args, "--ordenar-por", "p_clasifica"])
+    columnas = [f["p_clasifica"] for f in json.loads(por_clasificar.stdout)["equipos"]]
+    assert columnas == sorted(columnas, reverse=True)
+
+    con_fuga = tmp_path / "dc_tarde.json"
+    assert (
+        runner.invoke(
+            app,
+            ["dixon-coles", "estimar", "--salida", str(con_fuga), "--fecha-corte", "2026-08-01"],
+        ).exit_code
+        == 0
+    )
+    r = runner.invoke(app, [*args[:-1], str(con_fuga), "--n", "100"])
+    assert r.exit_code == 0, r.output
+    assert "No es una prediccion previa honesta" in r.stderr
+
+    # Nivel 0 decide G/E/P con Elo, pero el marcador y el alargue siguen necesitando DC.
+    sin_dc = [*args[:-1], str(tmp_path / "no.json"), "--nivel", "0"]
+    r = runner.invoke(app, sin_dc)
+    assert r.exit_code == 1
+    assert "dixon-coles estimar" in r.stderr
+
+
+def test_simular_torneo_errores(tmp_path: Path) -> None:
+    roto = tmp_path / "roto.yaml"
+    roto.write_text("nombre: X\n", encoding="utf-8")
+    r = runner.invoke(app, ["simular", "torneo", str(roto)])
+    assert r.exit_code == 1
+    assert "Torneo invalido" in r.stderr
+
+    r = runner.invoke(
+        app, ["simular", "torneo", "data/torneos/mundial_2026.yaml", "--ordenar-por", "goles"]
+    )
+    assert r.exit_code == 1
+    assert "--ordenar-por" in r.stderr

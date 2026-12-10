@@ -1,0 +1,130 @@
+# Mundial 2026 (48 equipos). Reconstruido del dataset de ADR-005 y de la llave oficial
+# (cruces 73-88 de la FIFA; octavos en adelante, deducidos de los partidos jugados).
+# Spec: docs/specs/RF-010-012-montecarlo.md · ADR-009.
+nombre: Mundial 2026
+fecha_inicio: 2026-06-11
+clasificacion:
+  primeros: 12
+  segundos: 12
+  mejores_terceros: 8
+  # Sin datos de tarjetas ni H2H dentro del grupo: ver ADR-009.
+  criterios_grupo: [puntos, diferencia_goles, goles_a_favor, sorteo]
+  criterios_terceros: [puntos, diferencia_goles, goles_a_favor, sorteo]
+grupos:
+  A: ["Mexico", "South Africa", "South Korea", "Czech Republic"]
+  B: ["Canada", "Bosnia and Herzegovina", "Qatar", "Switzerland"]
+  C: ["Brazil", "Morocco", "Haiti", "Scotland"]
+  D: ["United States", "Paraguay", "Australia", "Turkey"]
+  E: ["Germany", "Curaçao", "Ivory Coast", "Ecuador"]
+  F: ["Netherlands", "Japan", "Sweden", "Tunisia"]
+  G: ["Belgium", "Egypt", "Iran", "New Zealand"]
+  H: ["Spain", "Cape Verde", "Saudi Arabia", "Uruguay"]
+  I: ["France", "Senegal", "Iraq", "Norway"]
+  J: ["Argentina", "Algeria", "Austria", "Jordan"]
+  K: ["Portugal", "DR Congo", "Uzbekistan", "Colombia"]
+  L: ["England", "Croatia", "Ghana", "Panama"]
+partidos_grupo:
+  - {fecha: 2026-06-11, local: "Mexico", visitante: "South Africa", sede: local}
+  - {fecha: 2026-06-11, local: "South Korea", visitante: "Czech Republic", sede: neutral}
+  - {fecha: 2026-06-12, local: "Canada", visitante: "Bosnia and Herzegovina", sede: local}
+  - {fecha: 2026-06-12, local: "United States", visitante: "Paraguay", sede: local}
+  - {fecha: 2026-06-13, local: "Qatar", visitante: "Switzerland", sede: neutral}
+  - {fecha: 2026-06-13, local: "Brazil", visitante: "Morocco", sede: neutral}
+  - {fecha: 2026-06-13, local: "Haiti", visitante: "Scotland", sede: neutral}
+  - {fecha: 2026-06-13, local: "Australia", visitante: "Turkey", sede: neutral}
+  - {fecha: 2026-06-14, local: "Germany", visitante: "Curaçao", sede: neutral}
+  - {fecha: 2026-06-14, local: "Ivory Coast", visitante: "Ecuador", sede: neutral}
+  - {fecha: 2026-06-14, local: "Netherlands", visitante: "Japan", sede: neutral}
+  - {fecha: 2026-06-14, local: "Sweden", visitante: "Tunisia", sede: neutral}
+  - {fecha: 2026-06-15, local: "Belgium", visitante: "Egypt", sede: neutral}
+  - {fecha: 2026-06-15, local: "Iran", visitante: "New Zealand", sede: neutral}
+  - {fecha: 2026-06-15, local: "Spain", visitante: "Cape Verde", sede: neutral}
+  - {fecha: 2026-06-15, local: "Saudi Arabia", visitante: "Uruguay", sede: neutral}
+  - {fecha: 2026-06-16, local: "France", visitante: "Senegal", sede: neutral}
+  - {fecha: 2026-06-16, local: "Iraq", visitante: "Norway", sede: neutral}
+  - {fecha: 2026-06-16, local: "Argentina", visitante: "Algeria", sede: neutral}
+  - {fecha: 2026-06-16, local: "Austria", visitante: "Jordan", sede: neutral}
+  - {fecha: 2026-06-17, local: "Portugal", visitante: "DR Congo", sede: neutral}
+  - {fecha: 2026-06-17, local: "Uzbekistan", visitante: "Colombia", sede: neutral}
+  - {fecha: 2026-06-17, local: "England", visitante: "Croatia", sede: neutral}
+  - {fecha: 2026-06-17, local: "Ghana", visitante: "Panama", sede: neutral}
+  - {fecha: 2026-06-18, local: "Czech Republic", visitante: "South Africa", sede: neutral}
+  - {fecha: 2026-06-18, local: "Mexico", visitante: "South Korea", sede: local}
+  - {fecha: 2026-06-18, local: "Switzerland", visitante: "Bosnia and Herzegovina", sede: neutral}
+  - {fecha: 2026-06-18, local: "Canada", visitante: "Qatar", sede: local}
+  - {fecha: 2026-06-19, local: "Scotland", visitante: "Morocco", sede: neutral}
+  - {fecha: 2026-06-19, local: "Brazil", visitante: "Haiti", sede: neutral}
+  - {fecha: 2026-06-19, local: "United States", visitante: "Australia", sede: local}
+  - {fecha: 2026-06-19, local: "Turkey", visitante: "Paraguay", sede: neutral}
+  - {fecha: 2026-06-20, local: "Germany", visitante: "Ivory Coast", sede: neutral}
+  - {fecha: 2026-06-20, local: "Ecuador", visitante: "Curaçao", sede: neutral}
+  - {fecha: 2026-06-20, local: "Netherlands", visitante: "Sweden", sede: neutral}
+  - {fecha: 2026-06-20, local: "Tunisia", visitante: "Japan", sede: neutral}
+  - {fecha: 2026-06-21, local: "Belgium", visitante: "Iran", sede: neutral}
+  - {fecha: 2026-06-21, local: "New Zealand", visitante: "Egypt", sede: neutral}
+  - {fecha: 2026-06-21, local: "Spain", visitante: "Saudi Arabia", sede: neutral}
+  - {fecha: 2026-06-21, local: "Uruguay", visitante: "Cape Verde", sede: neutral}
+  - {fecha: 2026-06-22, local: "France", visitante: "Iraq", sede: neutral}
+  - {fecha: 2026-06-22, local: "Norway", visitante: "Senegal", sede: neutral}
+  - {fecha: 2026-06-22, local: "Argentina", visitante: "Austria", sede: neutral}
+  - {fecha: 2026-06-22, local: "Jordan", visitante: "Algeria", sede: neutral}
+  - {fecha: 2026-06-23, local: "Portugal", visitante: "Uzbekistan", sede: neutral}
+  - {fecha: 2026-06-23, local: "Colombia", visitante: "DR Congo", sede: neutral}
+  - {fecha: 2026-06-23, local: "England", visitante: "Ghana", sede: neutral}
+  - {fecha: 2026-06-23, local: "Panama", visitante: "Croatia", sede: neutral}
+  - {fecha: 2026-06-24, local: "Mexico", visitante: "Czech Republic", sede: local}
+  - {fecha: 2026-06-24, local: "South Africa", visitante: "South Korea", sede: neutral}
+  - {fecha: 2026-06-24, local: "Canada", visitante: "Switzerland", sede: local}
+  - {fecha: 2026-06-24, local: "Bosnia and Herzegovina", visitante: "Qatar", sede: neutral}
+  - {fecha: 2026-06-24, local: "Scotland", visitante: "Brazil", sede: neutral}
+  - {fecha: 2026-06-24, local: "Morocco", visitante: "Haiti", sede: neutral}
+  - {fecha: 2026-06-25, local: "United States", visitante: "Turkey", sede: local}
+  - {fecha: 2026-06-25, local: "Paraguay", visitante: "Australia", sede: neutral}
+  - {fecha: 2026-06-25, local: "Curaçao", visitante: "Ivory Coast", sede: neutral}
+  - {fecha: 2026-06-25, local: "Ecuador", visitante: "Germany", sede: neutral}
+  - {fecha: 2026-06-25, local: "Japan", visitante: "Sweden", sede: neutral}
+  - {fecha: 2026-06-25, local: "Tunisia", visitante: "Netherlands", sede: neutral}
+  - {fecha: 2026-06-26, local: "Egypt", visitante: "Iran", sede: neutral}
+  - {fecha: 2026-06-26, local: "New Zealand", visitante: "Belgium", sede: neutral}
+  - {fecha: 2026-06-26, local: "Cape Verde", visitante: "Saudi Arabia", sede: neutral}
+  - {fecha: 2026-06-26, local: "Uruguay", visitante: "Spain", sede: neutral}
+  - {fecha: 2026-06-26, local: "Norway", visitante: "France", sede: neutral}
+  - {fecha: 2026-06-26, local: "Senegal", visitante: "Iraq", sede: neutral}
+  - {fecha: 2026-06-27, local: "Algeria", visitante: "Austria", sede: neutral}
+  - {fecha: 2026-06-27, local: "Jordan", visitante: "Argentina", sede: neutral}
+  - {fecha: 2026-06-27, local: "Colombia", visitante: "Portugal", sede: neutral}
+  - {fecha: 2026-06-27, local: "DR Congo", visitante: "Uzbekistan", sede: neutral}
+  - {fecha: 2026-06-27, local: "Panama", visitante: "England", sede: neutral}
+  - {fecha: 2026-06-27, local: "Croatia", visitante: "Ghana", sede: neutral}
+llave:
+  - {id: 73, ronda: dieciseisavos, a: "2A", b: "2B", pais_sede: "United States"}
+  - {id: 74, ronda: dieciseisavos, a: "1E", b: "3ABCDF", pais_sede: "United States"}
+  - {id: 75, ronda: dieciseisavos, a: "1F", b: "2C", pais_sede: "Mexico"}
+  - {id: 76, ronda: dieciseisavos, a: "1C", b: "2F", pais_sede: "United States"}
+  - {id: 77, ronda: dieciseisavos, a: "1I", b: "3CDFGH", pais_sede: "United States"}
+  - {id: 78, ronda: dieciseisavos, a: "2E", b: "2I", pais_sede: "United States"}
+  - {id: 79, ronda: dieciseisavos, a: "1A", b: "3CEFHI", pais_sede: "Mexico"}
+  - {id: 80, ronda: dieciseisavos, a: "1L", b: "3EHIJK", pais_sede: "United States"}
+  - {id: 81, ronda: dieciseisavos, a: "1D", b: "3BEFIJ", pais_sede: "United States"}
+  - {id: 82, ronda: dieciseisavos, a: "1G", b: "3AEHIJ", pais_sede: "United States"}
+  - {id: 83, ronda: dieciseisavos, a: "2K", b: "2L", pais_sede: "Canada"}
+  - {id: 84, ronda: dieciseisavos, a: "1H", b: "2J", pais_sede: "United States"}
+  - {id: 85, ronda: dieciseisavos, a: "1B", b: "3EFGIJ", pais_sede: "Canada"}
+  - {id: 86, ronda: dieciseisavos, a: "1J", b: "2H", pais_sede: "United States"}
+  - {id: 87, ronda: dieciseisavos, a: "1K", b: "3DEIJL", pais_sede: "United States"}
+  - {id: 88, ronda: dieciseisavos, a: "2D", b: "2G", pais_sede: "United States"}
+  - {id: 89, ronda: octavos, a: "W74", b: "W77", pais_sede: "United States"}
+  - {id: 90, ronda: octavos, a: "W73", b: "W75", pais_sede: "United States"}
+  - {id: 91, ronda: octavos, a: "W76", b: "W78", pais_sede: "United States"}
+  - {id: 92, ronda: octavos, a: "W79", b: "W80", pais_sede: "Mexico"}
+  - {id: 93, ronda: octavos, a: "W83", b: "W84", pais_sede: "United States"}
+  - {id: 94, ronda: octavos, a: "W81", b: "W82", pais_sede: "United States"}
+  - {id: 95, ronda: octavos, a: "W86", b: "W88", pais_sede: "United States"}
+  - {id: 96, ronda: octavos, a: "W85", b: "W87", pais_sede: "Canada"}
+  - {id: 97, ronda: cuartos, a: "W89", b: "W90", pais_sede: "United States"}
+  - {id: 98, ronda: cuartos, a: "W93", b: "W94", pais_sede: "United States"}
+  - {id: 99, ronda: cuartos, a: "W91", b: "W92", pais_sede: "United States"}
+  - {id: 100, ronda: cuartos, a: "W95", b: "W96", pais_sede: "United States"}
+  - {id: 101, ronda: semis, a: "W97", b: "W98", pais_sede: "United States"}
+  - {id: 102, ronda: semis, a: "W99", b: "W100", pais_sede: "United States"}
+  - {id: 104, ronda: final, a: "W101", b: "W102", pais_sede: "United States"}
