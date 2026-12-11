@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import barra %}
+{% from "_macros.html" import barra, ayuda %}
 {% block titulo %}{% if vista %}{{ vista.a | es }} vs {{ vista.b | es }}{% else %}Partido{% endif %}{% endblock %}
 {% block descripcion %}{% if vista %}{{ vista.a | es }} {{ vista.final.gana_a | pct }}, empate {{ vista.final.empate | pct }}, {{ vista.b | es }} {{ vista.final.gana_b | pct }}.{% else %}Elegí dos selecciones y mirá las probabilidades.{% endif %}{% endblock %}
 {% block contenido %}
@@ -27,10 +27,18 @@
 
 {% if vista %}
 <section class="tarjeta resultado">
-  <h2>{{ vista.a | es }} vs {{ vista.b | es }}
+  <h2>{{ vista.a | bandera("bandera bandera-grande") }}{{ vista.a | es }} vs {{ vista.b | bandera("bandera bandera-grande") }}{{ vista.b | es }}
     <small>{% if vista.sede == "neutral" %}cancha neutral{% elif vista.sede == "a" %}{{ vista.a | es }} de local{% else %}{{ vista.b | es }} de local{% endif %}</small>
   </h2>
   {{ barra(vista.final.gana_a, vista.final.empate, vista.final.gana_b, vista.a | es, vista.b | es) }}
+  <details class="explica">
+    <summary>¿Cómo se lee esto?</summary>
+    <p>La barra reparte 100 % entre los tres resultados posibles. Si {{ vista.a | es }} tiene
+      {{ vista.final.gana_a | pct }}, quiere decir que si este partido se jugara 100 veces,
+      ganaría {{ vista.final.gana_a | veces_en_100 }}. No dice quién va a ganar: dice qué tan probable es cada cosa.</p>
+    <p>Un 60 % no es un "seguro": 4 de cada 10 veces gana el otro o empatan. Por eso el modelo se juzga
+      con muchos partidos, no con uno. Ver <a href="/aciertos">cuánto acierta</a>.</p>
+  </details>
   {% if vista.pocos_datos %}
   <p class="aviso">Pocos datos recientes de {{ vista.pocos_datos | map("es") | join(" y ") }}: la estimación de goles sale
     del Elo y es menos confiable.</p>
@@ -38,19 +46,19 @@
 
   <div class="grilla">
     <div>
-      <h3>Goles esperados</h3>
+      <h3>Goles esperados{{ ayuda("Goles que el modelo Dixon-Coles espera en este partido, según cómo ataca y defiende cada uno. No es un pronóstico de marcador.") }}</h3>
       <p class="goles"><span>{{ vista.a | es }} <strong>{{ vista.goles_a | num }}</strong></span>
         <span>{{ vista.b | es }} <strong>{{ vista.goles_b | num }}</strong></span></p>
     </div>
     <div>
-      <h3>Marcadores más probables</h3>
+      <h3>Marcadores más probables{{ ayuda("Los cinco resultados exactos con más chances. Ni el más probable es muy probable: suele rondar el 10 al 15 %.") }}</h3>
       <ol class="marcadores">
         {% for ga, gb, p in vista.marcadores %}<li>{{ ga }}-{{ gb }} <span>{{ p | pct }}</span></li>{% endfor %}
       </ol>
     </div>
   </div>
 
-  <h3>Qué aporta cada capa</h3>
+  <h3>Qué aporta cada capa{{ ayuda("Cada fila suma una capa: el Elo solo, después los goles de Dixon-Coles y por último la forma, los cruces previos y el descanso.") }}</h3>
   <table>
     <caption>Probabilidad con cada nivel del modelo</caption>
     <thead><tr><th scope="col">Nivel</th><th scope="col">{{ vista.a | es }}</th><th scope="col">Empate</th><th scope="col">{{ vista.b | es }}</th></tr></thead>
@@ -61,7 +69,7 @@
     </tbody>
   </table>
 
-  <h3>Factores del último nivel</h3>
+  <h3>Factores del último nivel{{ ayuda("Cuántos puntos porcentuales suma o resta cada factor a la probabilidad. Sus pesos se calibraron con partidos que el modelo no había visto.") }}</h3>
   <table>
     <caption>Cuánto mueve cada factor la probabilidad, en puntos porcentuales</caption>
     <thead><tr><th scope="col">Factor</th><th scope="col">{{ vista.a | es }}</th><th scope="col">Empate</th><th scope="col">{{ vista.b | es }}</th></tr></thead>

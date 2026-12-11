@@ -135,3 +135,8 @@ def test_eliminacion_con_el_local_como_b_espeja_la_de_local_a(
     assert b_local.penales == pytest.approx(a_local.penales)
     assert b_local.pasa_a == pytest.approx(a_local.pasa_b)
     assert b_local.pasa_a + b_local.pasa_b == pytest.approx(1.0)
+
+
+def test_ventanita_de_la_final_dice_quien_sale_campeon(cliente: TestClient) -> None:
+    texto = cliente.get("/clubes/final-clausura-2026").text
+    assert 'role="tooltip">River Plate sale campeón:' in texto

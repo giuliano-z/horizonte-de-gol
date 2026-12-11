@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ snapshot.torneo_nombre }}: ¿lo vio venir?{% endblock %}
 {% block descripcion %}El modelo le daba a {{ snapshot.real.campeon.nombre | es }} un {{ retro.evaluacion.p_campeon_real | pct }} de salir campeón antes de empezar el Mundial.{% endblock %}
+{% from "_macros.html" import ayuda, eq %}
 {% block contenido %}
 {% set ev = retro.evaluacion %}
 <p class="eti">Retro · {{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} simulaciones</p>
@@ -16,19 +17,27 @@
 
 <section class="grilla metricas">
   <div class="tarjeta"><h2>Campeón real</h2>
-    <p class="cifra">{{ snapshot.real.campeon.nombre | es }}</p>
+    <p class="cifra">{{ eq(snapshot.real.campeon.nombre) }}</p>
     <p>{{ ev.p_campeon_real | pct }} de chances según el modelo: la {{ ev.puesto_campeon_real }}ª favorita.</p></div>
   <div class="tarjeta"><h2>Final real</h2>
     <p class="cifra">{{ snapshot.real.finalistas[0].nombre | es }} – {{ snapshot.real.finalistas[1].nombre | es }}</p>
     <p>{% if ev.p_final_real is not none %}{{ ev.p_final_real | pct }}: la {{ ev.puesto_final_real }}ª final más probable.{% else %}No estuvo entre las finales más frecuentes.{% endif %}</p></div>
-  <div class="tarjeta"><h2>Contra tirar una moneda</h2>
+  <div class="tarjeta"><h2>Contra tirar una moneda{{ ayuda("Log-loss del campeón real: castiga haberle dado pocas chances. Darle a los 48 la misma chance da 3,87; más bajo es mejor.") }}</h2>
     <p class="cifra">{{ ev.log_loss_campeon | num }} <small>vs {{ ev.log_loss_campeon_uniforme | num }}</small></p>
     <p>Log-loss del campeón real contra darle a todos la misma chance (más bajo es mejor).</p></div>
 </section>
 
+<details class="explica">
+  <summary>¿Qué es simular un torneo?</summary>
+  <p>El modelo juega el Mundial entero {{ "{:,}".format(snapshot.n_simulaciones).replace(",", ".") }} veces: cada partido se
+    sortea con sus probabilidades, se arman las tablas, se eligen los mejores terceros y se juega la llave con alargue y
+    penales. Que una selección salga campeona en el 10 % de esos torneos es su probabilidad de ganarlo.</p>
+  <p>Ser la favorita con 15 % quiere decir que 85 de cada 100 veces gana otra: en un Mundial, nadie es favorito de verdad.</p>
+</details>
+
 <h2>Finales más probables</h2>
 <ol class="finales">
-  {% for f in retro.finales %}<li>{{ f.equipo_a.nombre | es }} – {{ f.equipo_b.nombre | es }} <span>{{ f.probabilidad | pct }}</span></li>{% endfor %}
+  {% for f in retro.finales %}<li>{{ eq(f.equipo_a.nombre) }} – {{ eq(f.equipo_b.nombre) }} <span>{{ f.probabilidad | pct }}</span></li>{% endfor %}
 </ol>
 
 <h2>Selección por selección</h2>
@@ -39,7 +48,7 @@
     <th scope="col">Cuartos</th><th scope="col">Semis</th><th scope="col">Final</th><th scope="col">Campeón</th><th scope="col">Llegó a</th></tr></thead>
   <tbody>
     {% for f in retro.filas %}
-    <tr class="ronda-{{ f.ronda_real }}"><th scope="row">{{ f.equipo | es }}</th><td>{{ f.grupo }}</td>
+    <tr class="ronda-{{ f.ronda_real }}"><th scope="row">{{ eq(f.equipo) }}</th><td>{{ f.grupo }}</td>
       <td>{{ f.p_clasifica | pct(0) }}</td><td>{{ f.p_octavos | pct(0) }}</td><td>{{ f.p_cuartos | pct(0) }}</td>
       <td>{{ f.p_semis | pct(0) }}</td><td>{{ f.p_final | pct(0) }}</td><td>{{ f.p_campeon | pct(1) }}</td>
       <td>{{ nombre_ronda[f.ronda_real] }}</td></tr>

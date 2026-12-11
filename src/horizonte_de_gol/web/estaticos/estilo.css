@@ -306,3 +306,56 @@ ul, ol { padding-left: 1.4rem; }
   button, .boton { width: 100%; }
   .form-filtro button { width: auto; }
 }
+
+/* Banderas (flag-icons, MIT): decorativas, el nombre va al lado */
+.bandera { width: 20px; height: 15px; margin-right: 8px; vertical-align: -2px; outline: 1px solid var(--linea); object-fit: cover; }
+.bandera-grande { width: 32px; height: 24px; margin-right: 10px; vertical-align: -3px; }
+.eq { white-space: nowrap; }
+
+/* Ventanitas sin JavaScript: aparecen con el mouse o al enfocar con Tab */
+.tip { position: relative; cursor: help; border-bottom: 1px dotted var(--suave); }
+.tip:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.tip-texto {
+  /* Oculto a la vista pero presente para lectores de pantalla */
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.tip:hover .tip-texto, .tip:focus .tip-texto {
+  clip: auto; width: max-content; max-width: min(280px, 80vw); height: auto; overflow: visible; white-space: normal;
+  left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 10;
+  padding: 10px 12px; background: var(--noche); color: var(--claro);
+  font: 400 14px/1.45 var(--san); letter-spacing: 0; text-transform: none; text-align: left;
+}
+.tip:hover .tip-texto::after, .tip:focus .tip-texto::after {
+  content: ""; position: absolute; top: 100%; left: 50%; margin-left: -6px;
+  border: 6px solid transparent; border-top-color: var(--noche);
+}
+.leyenda-a .tip:hover .tip-texto, .leyenda-a .tip:focus .tip-texto { left: 0; transform: none; }
+.leyenda-a .tip .tip-texto::after { left: 16px; }
+.leyenda-b .tip:hover .tip-texto, .leyenda-b .tip:focus .tip-texto { left: auto; right: 0; transform: none; }
+.leyenda-b .tip .tip-texto::after { left: auto; right: 10px; }
+.ayuda {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px;
+  border: 1px solid var(--azul); color: var(--azul);
+  font: 600 12px/1 var(--san); vertical-align: 2px; text-transform: none;
+}
+th .ayuda .tip-texto { font-weight: 400; }
+
+/* Explicaciones desplegables */
+details.explica { margin: 18px 0 28px; border-left: 3px solid var(--celeste); background: var(--campo); padding: 12px 18px; }
+details.explica summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+details.explica[open] summary { margin-bottom: 8px; }
+details.explica p { margin: 8px 0; max-width: 68ch; }
+/* En las cabeceras de tabla la ventanita abre hacia abajo: el contenedor con scroll corta lo de arriba */
+thead .tip:hover .tip-texto, thead .tip:focus .tip-texto { top: calc(100% + 10px); bottom: auto; left: auto; right: -8px; transform: none; }
+thead .tip:hover .tip-texto::after, thead .tip:focus .tip-texto::after { top: auto; bottom: 100%; left: auto; right: 10px; margin-left: 0; border-top-color: transparent; border-bottom-color: var(--noche); }
+/* En el teléfono no hay lugar al costado: la ventanita es una franja fija abajo de la pantalla */
+@media (max-width: 640px) {
+  .tip:hover .tip-texto, .tip:focus .tip-texto,
+  thead .tip:hover .tip-texto, thead .tip:focus .tip-texto,
+  .leyenda-a .tip:hover .tip-texto, .leyenda-a .tip:focus .tip-texto,
+  .leyenda-b .tip:hover .tip-texto, .leyenda-b .tip:focus .tip-texto {
+    position: fixed; left: 12px; right: 12px; bottom: 12px; top: auto; transform: none;
+    width: auto; max-width: none; z-index: 50; font-size: 15px;
+  }
+  .tip:hover .tip-texto::after, .tip:focus .tip-texto::after { display: none; }
+}

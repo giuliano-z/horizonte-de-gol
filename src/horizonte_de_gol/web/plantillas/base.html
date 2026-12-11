@@ -35,12 +35,12 @@
   <footer class="pie">
     <div class="w">
       <p class="pie-marca">Horizonte <span class="dos">de Gol</span></p>
-      <p class="prop">Probabilidades para partidos de selecciones, con el historial de aciertos a la vista.</p>
+      <p class="prop">Probabilidades para partidos de selecciones y de la liga argentina, con el historial de aciertos a la vista.</p>
       <div class="pie-fila">
         <p>Datos: <a href="{{ url_fuente }}" rel="noopener">{{ fuente }}</a>.
           Modelo actual con datos hasta el {{ snapshot.datos_hasta_actual | fecha }}.</p>
         <p><strong>No es consejo de apuestas.</strong> Es un proyecto personal de datos, sin publicidad ni cuentas.
-          {% if url_repo %}<a href="{{ url_repo }}" rel="noopener">Código fuente</a>.{% endif %}</p>
+          {% if url_repo %}<a href="{{ url_repo }}" rel="noopener">Código fuente</a>. Banderas: flag-icons (MIT).{% else %}Banderas: flag-icons (MIT).{% endif %}</p>
       </div>
     </div>
   </footer>

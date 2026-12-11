@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Acertamos {{ historial.aciertos }} de {{ historial.n_partidos }}{% endblock %}
+{% from "_macros.html" import ayuda, eq %}
 {% block contenido %}
 {% set h = historial %}
 <p class="eti">Aciertos fuera de muestra</p>
@@ -10,9 +11,16 @@
 <section class="grilla metricas">
   <div class="tarjeta"><h2>Aciertos</h2><p class="cifra">{{ (h.aciertos / h.n_partidos) | pct }}</p>
     <p>Elegir al azar acierta un 33 %.</p></div>
-  <div class="tarjeta"><h2>Log-loss</h2><p class="cifra">{{ h.log_loss | num(3) }} <small>vs {{ h.log_loss_uniforme | num(3) }}</small></p>
+  <div class="tarjeta"><h2>Log-loss{{ ayuda("Mide qué tan bien repartidas estaban las probabilidades: castiga mucho dar casi seguro algo que no pasó. Más bajo es mejor; dar 1/3 a cada resultado da 1,099.") }}</h2><p class="cifra">{{ h.log_loss | num(3) }} <small>vs {{ h.log_loss_uniforme | num(3) }}</small></p>
     <p>Mide si las probabilidades estaban bien calibradas; más bajo es mejor.</p></div>
 </section>
+<details class="explica">
+  <summary>¿Por qué no acierta más?</summary>
+  <p>En fútbol hay pocos goles y mucha suerte: hasta los mejores modelos del mundo aciertan entre la mitad y dos tercios de
+    los partidos. Un modelo que dice 60 % y acierta 6 de cada 10 veces está bien calibrado, aunque "falle" las otras 4.</p>
+  <p>Por eso la medida que importa es el log-loss, que premia dar probabilidades justas y no solo adivinar el ganador.</p>
+</details>
+
 <h2>Últimos partidos</h2>
 <div class="tabla-scroll">
 <table class="dos-izq">
@@ -20,7 +28,7 @@
     <th scope="col">Local</th><th scope="col">Empate</th><th scope="col">Visitante</th><th scope="col">¿Acertó?</th></tr></thead>
   <tbody>
     {% for p in h.ultimos %}
-    <tr><td>{{ p.fecha | fecha }}</td><th scope="row">{{ p.local | es }} – {{ p.visitante | es }}<br><small>{{ p.torneo }}</small></th>
+    <tr><td>{{ p.fecha | fecha }}</td><th scope="row">{{ eq(p.local) }} – {{ eq(p.visitante) }}<br><small>{{ p.torneo }}</small></th>
       <td>{{ p.goles_local }}-{{ p.goles_visitante }}</td>
       <td>{{ p.prediccion.p_w | pct(0) }}</td><td>{{ p.prediccion.p_d | pct(0) }}</td><td>{{ p.prediccion.p_l | pct(0) }}</td>
       <td>{% if p.acierto %}<span class="si">Sí</span>{% else %}<span class="no">No</span>{% endif %}</td></tr>

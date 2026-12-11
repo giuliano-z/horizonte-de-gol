@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import barra, barra2 %}
+{% from "_macros.html" import barra, barra2, eq %}
 {% block titulo %}Predicciones de selecciones{% endblock %}
 {% block contenido %}
 {% set ev = retro.evaluacion %}
@@ -7,7 +7,7 @@
   <div>
     <p class="eti">Selecciones · Elo · Dixon-Coles · Monte Carlo</p>
     <h1>¿Quién gana? <span class="dos">Probabilidades, no corazonadas.</span></h1>
-    <p class="bajada">Un modelo de datos para partidos de selecciones: ratings Elo, goles con
+    <p class="bajada">Un modelo de datos para partidos de selecciones y de la liga argentina: ratings Elo, goles con
       Dixon-Coles, forma y enfrentamientos previos, y miles de torneos simulados con Monte Carlo.
       Con el historial de aciertos a la vista, también cuando falla.</p>
     <form class="form-rapido" action="/partido" method="get">
@@ -31,13 +31,13 @@
     <p class="eti">{{ prox.destacado.titulo }} · {{ prox.destacado.fecha | dia }}</p>
     <h2 id="vitrina-titulo">{{ prox.vista.a | es }} vs {{ prox.vista.b | es }}</h2>
     <p class="nota">Probabilidad de salir campeón, con 90 minutos, alargue y penales.</p>
-    {{ barra2(prox.eliminacion.pasa_a, prox.eliminacion.pasa_b, prox.vista.a | es, prox.vista.b | es) }}
+    {{ barra2(prox.eliminacion.pasa_a, prox.eliminacion.pasa_b, prox.vista.a | es, prox.vista.b | es, "sale campeón") }}
     <a href="/clubes/{{ prox.destacado.slug }}">Ver el partido</a>
   </aside>
   {% elif destacado %}
   <aside class="vitrina" aria-labelledby="vitrina-titulo">
     <p class="eti">Los dos primeros del ranking</p>
-    <h2 id="vitrina-titulo">{{ destacado.a | es }} vs {{ destacado.b | es }}</h2>
+    <h2 id="vitrina-titulo">{{ eq(destacado.a) }} vs {{ eq(destacado.b) }}</h2>
     <p class="nota">En cancha neutral, con datos hasta el {{ destacado.datos_hasta | fecha }}.</p>
     {{ barra(destacado.final.gana_a, destacado.final.empate, destacado.final.gana_b, destacado.a | es, destacado.b | es) }}
     <a href="/partido?a={{ destacado.a | urlencode }}&amp;b={{ destacado.b | urlencode }}&amp;sede=neutral">Ver el detalle</a>

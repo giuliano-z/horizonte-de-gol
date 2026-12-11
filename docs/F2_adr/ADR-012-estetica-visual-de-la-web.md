@@ -33,3 +33,17 @@ deja a Horizonte de Gol fuera de la marca Zelwex y a nombre de Giuliano.
 - Giuliano decide sumar Horizonte de Gol a la marca Zelwex: entonces sí entran logotipo y nombre.
 - Lighthouse o un teléfono lento muestran que Newsreader (132 KB) frena la primera carga: se
   recorta a los pesos usados o se precarga solo Figtree.
+
+## Enmienda 2026-12-11: banderas, ventanitas y explicaciones
+Giuliano pidió banderas, una ventanita al pasar el mouse por las probabilidades y más
+explicaciones. Duda de la estética Zelwex, pero la mantiene por marca.
+- **Banderas** de [flag-icons](https://github.com/lipis/flag-icons) (MIT), autoalojadas en
+  `web/estaticos/banderas/` con su licencia; solo las de selecciones activas. Van en `<img>`,
+  así que un SVG no puede ejecutar nada, y la CSP no cambia. Las regiones sin estado propio, o
+  cuya bandera de juego no es la del territorio (Taiwán juega como China Taipéi), van sin
+  bandera. Clubes sin escudo: son marcas registradas.
+- **Ventanitas sin JavaScript:** CSS con `:hover` y `:focus` sobre un elemento enfocable; el
+  texto está en el HTML, así que lo lee un lector de pantalla y funciona con teclado. En el
+  teléfono se muestran como una franja fija abajo. La barra SVG suma `<title>` por segmento.
+- **Explicaciones** en `<details>` ("¿Cómo se lee esto?") y signos de pregunta junto a cada
+  término técnico (Elo, goles esperados, log-loss, capas).

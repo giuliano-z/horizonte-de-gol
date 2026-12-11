@@ -18,8 +18,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from starlette.exceptions import HTTPException
 
+from horizonte_de_gol.web.banderas import codigo_bandera
 from horizonte_de_gol.web.clubes import (
     FUENTE_CLUBES,
     URL_FUENTE_CLUBES,
@@ -69,6 +71,27 @@ def _num(valor: float, decimales: int = 2) -> str:
     return f"{valor:.{decimales}f}".replace(".", ",")
 
 
+def _veces_en_100(valor: float) -> str:
+    """0.385 -> 'unas 38 veces'; los extremos no se redondean a 0 o 100."""
+    n = round(valor * 100)
+    if n == 0:
+        return "menos de una vez"
+    if n == 100:
+        return "más de 99 veces"
+    return "una vez" if n == 1 else f"unas {n} veces"
+
+
+def _bandera(nombre: str, clase: str = "bandera") -> Markup:
+    """Imagen de la bandera (decorativa: el nombre va al lado), o nada si no tiene."""
+    codigo = codigo_bandera(nombre)
+    if codigo is None:
+        return Markup("")
+    return Markup(
+        '<img class="{}" src="/estaticos/banderas/{}.svg" alt="" width="20" height="15" '
+        'loading="lazy" decoding="async">'
+    ).format(clase, codigo)
+
+
 def _fecha(valor: date) -> str:
     return valor.strftime("%d/%m/%Y")
 
@@ -87,7 +110,16 @@ def _plantillas(
     plantillas = Jinja2Templates(directory=str(AQUI / "plantillas"))
     entorno = plantillas.env
     entorno.autoescape = True
-    entorno.filters.update(pct=_pct, pp=_pp, num=_num, fecha=_fecha, dia=_dia, es=nombre_es)
+    entorno.filters.update(
+        pct=_pct,
+        pp=_pp,
+        num=_num,
+        fecha=_fecha,
+        dia=_dia,
+        es=nombre_es,
+        bandera=_bandera,
+        veces_en_100=_veces_en_100,
+    )
     entorno.globals.update(
         snapshot=snapshot,
         clubes=clubes,
