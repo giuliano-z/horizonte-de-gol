@@ -20,6 +20,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 
+from horizonte_de_gol.web.clubes import (
+    FUENTE_CLUBES,
+    URL_FUENTE_CLUBES,
+    SnapshotClubes,
+    construir_clubes,
+)
 from horizonte_de_gol.web.configuracion import ConfiguracionWeb
 from horizonte_de_gol.web.nombres import nombre_es
 from horizonte_de_gol.web.seguridad import MiddlewareSeguridad, OpcionesSeguridad
@@ -67,13 +73,26 @@ def _fecha(valor: date) -> str:
     return valor.strftime("%d/%m/%Y")
 
 
-def _plantillas(snapshot: SnapshotWeb, url_repo: str | None) -> Jinja2Templates:
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def _dia(valor: date) -> str:
+    """date(2026, 12, 12) -> 'sábado 12/12'."""
+    return f"{_DIAS[valor.weekday()]} {valor.day}/{valor.month}"
+
+
+def _plantillas(
+    snapshot: SnapshotWeb, clubes: SnapshotClubes, url_repo: str | None
+) -> Jinja2Templates:
     plantillas = Jinja2Templates(directory=str(AQUI / "plantillas"))
     entorno = plantillas.env
     entorno.autoescape = True
-    entorno.filters.update(pct=_pct, pp=_pp, num=_num, fecha=_fecha, es=nombre_es)
+    entorno.filters.update(pct=_pct, pp=_pp, num=_num, fecha=_fecha, dia=_dia, es=nombre_es)
     entorno.globals.update(
         snapshot=snapshot,
+        clubes=clubes,
+        fuente_clubes=FUENTE_CLUBES,
+        url_fuente_clubes=URL_FUENTE_CLUBES,
         url_repo=url_repo,
         fuente=FUENTE_DATOS,
         url_fuente=URL_FUENTE,
@@ -85,12 +104,15 @@ def _plantillas(snapshot: SnapshotWeb, url_repo: str | None) -> Jinja2Templates:
 
 
 def crear_app(
-    snapshot: SnapshotWeb, seguridad: OpcionesSeguridad, url_repo: str | None = None
+    snapshot: SnapshotWeb,
+    clubes: SnapshotClubes,
+    seguridad: OpcionesSeguridad,
+    url_repo: str | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Horizonte de Gol", docs_url=None, redoc_url=None, openapi_url=None, debug=False
     )
-    plantillas = _plantillas(snapshot, url_repo)
+    plantillas = _plantillas(snapshot, clubes, url_repo)
     # El snapshot es inmutable: la misma consulta no se recalcula (RNF-010).
     predecir = functools.lru_cache(maxsize=1024)(snapshot.predecir)
 
@@ -193,6 +215,17 @@ def crear_app(
             backtest=snapshot.backtest,
         )
 
+    @ruta("/clubes")
+    def clubes_inicio(request: Request) -> Response:
+        return pagina(request, "clubes.html")
+
+    @ruta("/clubes/{slug}")
+    def clubes_destacado(request: Request, slug: str) -> Response:
+        destacado = clubes.destacado(slug)
+        if destacado is None:
+            return error(request, 404)
+        return pagina(request, "destacado.html", d=destacado)
+
     @app.api_route("/salud", methods=["GET", "HEAD"])
     def salud() -> JSONResponse:
         return JSONResponse({"estado": "ok"}, headers={"cache-control": "no-store"})
@@ -207,8 +240,10 @@ def app_desde_entorno() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     config = ConfiguracionWeb.desde_entorno(os.environ)
     snapshot = construir_snapshot(config)
+    clubes = construir_clubes(config)
     return crear_app(
         snapshot,
+        clubes,
         OpcionesSeguridad(
             hosts_permitidos=config.hosts_permitidos,
             proxy_de_confianza=config.proxy_de_confianza,

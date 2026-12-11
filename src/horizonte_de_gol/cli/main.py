@@ -5,6 +5,7 @@ import typer
 from horizonte_de_gol.cli.comandos import (
     backtest,
     capa2,
+    datos,
     dixon_coles,
     elo,
     pipeline,
@@ -24,6 +25,7 @@ app.add_typer(predecir.app, name="predecir")
 app.add_typer(pipeline.app, name="pipeline")
 app.add_typer(backtest.app, name="backtest")
 app.add_typer(simular.app, name="simular")
+app.add_typer(datos.app, name="datos")
 
 
 if __name__ == "__main__":

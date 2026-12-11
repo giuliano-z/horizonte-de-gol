@@ -1,5 +1,20 @@
 # Changelog
 
+## Clubes argentinos (2026-12-11)
+
+### Añadido
+- Modelo de clubes con datos de football-data.co.uk (solo resultados) y config propia
+  ([ADR-013](docs/F2_adr/ADR-013-modelo-de-clubes.md), [spec](docs/specs/RF-020-021-clubes.md)).
+- Páginas `/clubes` (ranking y aciertos de la temporada) y `/clubes/{slug}` (partido
+  destacado). Primera: final del Clausura 2026, River Plate vs Rosario Central.
+- Probabilidades de eliminación directa: 90 minutos, alargue y penales
+  (`capa3_montecarlo/eliminacion.py`), que también usa el Monte Carlo.
+- Comando `datos importar-football-data` y `data/destacados.yaml`.
+
+### Cambiado
+- `scripts/generar_artefactos.sh` acepta dataset y config.
+- El inicio muestra el próximo partido destacado en vitrina.
+
 ## Estética de la web (2026-12-10)
 
 ### Cambiado

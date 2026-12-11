@@ -3,7 +3,7 @@ proyecto: Horizonte de Gol
 tipo: motor de prediccion de futbol de selecciones (libreria + CLI + web publica)
 estado: activo
 fase: F3 · Construcción (GZSM 2.0, módulo Construir) · modo autónomo
-ultimo_update: 2026-12-10
+ultimo_update: 2026-12-11
 stack: Python 3.11+ · numpy/scipy/pandas · Pydantic v2 + PyYAML · Typer · pytest+Hypothesis · ruff+mypy+pip-audit · (web) FastAPI
 ---
 
@@ -48,11 +48,17 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   en <10 ms. Capa `aplicacion/` compartida con la CLI. Spec: [RF-015..019](specs/RF-015-019-web.md).
 - ✅ Estética de la web (ADR-012): lenguaje visual de Zelwex sin sus signos de marca, fuentes
   autoalojadas (OFL), vitrina con los dos primeros del ranking en el inicio.
+- ✅ **Publicada** en Railway (cuenta Zelwex, OK de Giuliano el 2026-12-10):
+  https://web-production-3faf86b5.up.railway.app — autodeploy desde `main`.
+- ✅ Clubes argentinos (SRS v1.3, RF-020/021, [ADR-013](F2_adr/ADR-013-modelo-de-clubes.md)):
+  mismo motor con datos de football-data.co.uk, K=16/V=60 elegidos en 2025, nivel final 0+1.
+  Temporada 2026 fuera de muestra (508 partidos): 44,7 % de aciertos, log-loss 1,057 (uniforme
+  1,099). Página de la final del Clausura (River–Central) con 90'/alargue/penales.
 
 ## Próximo paso inmediato
-Web lista para revisar (RF-015, 016, 017, 019 y el historial de RF-018; Dockerfile y job de CI
-que construye la imagen). Falta: próximos partidos (decidir fuente del fixture) y el deploy en
-Railway, que solo se hace con el OK de Giuliano.
+Después de la final del 12/12: registrar el resultado de River–Central como acierto o fallo.
+Luego, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
+como factores, Champions/Libertadores (después de enero). Datos oficiales FIFA para el Anexo C.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
 
@@ -71,12 +77,20 @@ enfrentamiento directo ni fair play (ADR-009).
 12. [ ] Web: RF-018 próximos partidos (falta decidir la fuente del fixture)
 13. [x] Dockerfile, README y job de CI de la imagen
 13b. [x] Estética de la web con el lenguaje visual de Zelwex (ADR-012)
-14. [ ] Deploy en Railway (solo con OK de Giuliano)
+14. [x] Deploy en Railway (OK de Giuliano, cuenta Zelwex)
+15. [x] RF-020/021: clubes argentinos, partido destacado con 90'/120'/penales (ADR-013)
+16. [ ] Resultado de destacados como acierto/fallo
+17. [ ] RF-018 con fixture por API (football-data.org o API-Football, a verificar)
+18. [ ] Factores altitud y clima (Open-Meteo)
+19. [ ] Champions y Libertadores
 
 ## Ideas para después (no ahora)
-F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral,
-Liga Argentina.
+F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral.
+In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
+2026-12-11 — Web publicada en Railway. Modelo de clubes y página de la final del Clausura
+2026 (River Plate vs Rosario Central), con probabilidades de 90 minutos, alargue y penales.
+
 2026-12-10 — Se cerró el propósito y el alcance con Giuliano. Base GZSM y CI mergeadas,
 RF-002 cerrado y RF-003 a RF-014 implementados: el MVP de la CLI está completo.

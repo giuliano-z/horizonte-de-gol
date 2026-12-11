@@ -1,14 +1,17 @@
 """Paginas de la web (RF-015 a RF-019) y seguridad de punta a punta (RNF-011, RNF-013)."""
 
 import re
+from dataclasses import replace
 from urllib.parse import quote
 
 import pytest
 from starlette.testclient import TestClient
 
 from horizonte_de_gol.domain.entities import Equipo
-from horizonte_de_gol.web.app import _pct
+from horizonte_de_gol.web.app import _pct, crear_app
+from horizonte_de_gol.web.clubes import SnapshotClubes
 from horizonte_de_gol.web.nombres import nombre_es
+from horizonte_de_gol.web.seguridad import OpcionesSeguridad
 from horizonte_de_gol.web.snapshot import SnapshotWeb
 
 PAGINAS = [
@@ -22,6 +25,8 @@ PAGINAS = [
     "/torneos/mundial-2026?nivel=0",
     "/aciertos",
     "/como-funciona",
+    "/clubes",
+    "/clubes/final-clausura-2026",
 ]
 
 
@@ -176,9 +181,10 @@ def test_licencia_de_las_tipografias_publicada(cliente: TestClient) -> None:
 
 
 def test_inicio_muestra_a_los_dos_primeros_del_ranking(
-    cliente: TestClient, snapshot: SnapshotWeb
+    app_sin_proximo: TestClient, snapshot: SnapshotWeb
 ) -> None:
-    """La vitrina del inicio es el partido entre el 1.º y el 2.º del ranking, en cancha neutral."""
+    """Sin un destacado por jugarse, la vitrina es el 1.º contra el 2.º del ranking, en neutral."""
+    cliente = app_sin_proximo
     primero, segundo = snapshot.ranking[0].equipo, snapshot.ranking[1].equipo
     vista = snapshot.predecir(primero, segundo, "neutral")
     texto = cliente.get("/").text
@@ -194,3 +200,22 @@ def test_inicio_muestra_a_los_dos_primeros_del_ranking(
     )
     assert enlace in texto
     assert cliente.get(enlace.replace("&amp;", "&")).status_code == 200
+
+
+@pytest.fixture
+def app_sin_proximo(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
+    sin_destacados = replace(clubes, destacados=())
+    seguridad = OpcionesSeguridad(
+        hosts_permitidos=("*",), proxy_de_confianza=False, limite_por_minuto=10_000
+    )
+    return TestClient(crear_app(snapshot, sin_destacados, seguridad))
+
+
+def test_inicio_muestra_el_proximo_destacado(cliente: TestClient, clubes: SnapshotClubes) -> None:
+    """RF-020: si hay un destacado por jugarse, la vitrina es ese partido."""
+    proximo = clubes.proximo
+    assert proximo is not None and proximo.eliminacion is not None
+    texto = cliente.get("/").text
+    assert proximo.destacado.titulo in texto
+    assert f"/clubes/{proximo.destacado.slug}" in texto
+    assert _pct(proximo.eliminacion.pasa_a) in texto

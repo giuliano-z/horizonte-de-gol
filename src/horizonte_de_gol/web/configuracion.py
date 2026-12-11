@@ -21,6 +21,11 @@ class ConfiguracionWeb:
     dataset: Path
     penales: Path
     torneo_retro: Path
+    artefactos_clubes: Path
+    artefactos_clubes_retro: Path
+    config_clubes: Path
+    dataset_clubes: Path
+    destacados: Path
     n_simulaciones: int
     seed: int
     hosts_permitidos: tuple[str, ...]
@@ -70,6 +75,13 @@ class ConfiguracionWeb:
             dataset=Path(texto("DATASET", "data/raw/international_results.csv")),
             penales=Path(texto("PENALES", "data/raw/shootouts.csv")),
             torneo_retro=Path(texto("TORNEO_RETRO", "data/torneos/mundial_2026.yaml")),
+            artefactos_clubes=Path(texto("ARTEFACTOS_CLUBES", "data/artifacts/clubes")),
+            artefactos_clubes_retro=Path(
+                texto("ARTEFACTOS_CLUBES_RETRO", "data/artifacts/clubes_retro")
+            ),
+            config_clubes=Path(texto("CONFIG_CLUBES", "config/clubes.yaml")),
+            dataset_clubes=Path(texto("DATASET_CLUBES", "data/raw/clubes/argentina.csv")),
+            destacados=Path(texto("DESTACADOS", "data/destacados.yaml")),
             n_simulaciones=entero("N_SIMULACIONES", 100_000),
             seed=entero("SEED", 2026),
             hosts_permitidos=hosts,

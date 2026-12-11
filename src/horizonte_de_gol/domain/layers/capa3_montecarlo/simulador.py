@@ -40,6 +40,10 @@ from horizonte_de_gol.domain.layers.capa3_montecarlo.bracket import (
     simular_llave,
 )
 from horizonte_de_gol.domain.layers.capa3_montecarlo.clasificacion import ordenar_por_criterios
+from horizonte_de_gol.domain.layers.capa3_montecarlo.eliminacion import (
+    FRACCION_ALARGUE,
+    probabilidades_eliminacion,
+)
 from horizonte_de_gol.domain.layers.capa3_montecarlo.grupos import (
     PartidoSorteable,
     TablaGrupoSimulada,
@@ -49,11 +53,6 @@ from horizonte_de_gol.domain.layers.capa3_montecarlo.grupos import (
 Array = npt.NDArray[np.float64]
 Indices = npt.NDArray[np.intp]
 
-FRACCION_ALARGUE = 1.0 / 3.0
-"""El alargue dura 30 de 90 minutos: las tasas de gol se escalan por 1/3."""
-
-P_PENALES = 0.5
-"""Los penales se tratan como una moneda (ADR-009)."""
 
 N_FINALES = 10
 
@@ -185,9 +184,9 @@ class SimuladorTorneo:
     def _p_elimina(self, a: Equipo, b: Equipo, sede: TipoSede) -> float:
         """P(a elimina a b): 90 minutos con el pipeline; si empatan, alargue DC y penales."""
         contexto = self._contexto_inicial(Partido(a, b, self._definicion.fecha_inicio, sede))
-        p = self._predictor.predecir(contexto)
-        alargue_w, alargue_d, _ = wdl_tiempo_extra(self._parametros_dc, contexto, FRACCION_ALARGUE)
-        return p.p_w + p.p_d * (alargue_w + alargue_d * P_PENALES)
+        noventa = self._predictor.predecir(contexto)
+        alargue = wdl_tiempo_extra(self._parametros_dc, contexto, FRACCION_ALARGUE)
+        return probabilidades_eliminacion(noventa, alargue).pasa_local
 
     def _probabilidades_cruce(self) -> ProbabilidadesCruce:
         n = len(self._equipos)

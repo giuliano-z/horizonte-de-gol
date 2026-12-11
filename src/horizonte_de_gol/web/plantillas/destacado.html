@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import barra, barra2 %}
+{% set v = d.vista %}
+{% set p = d.destacado %}
+{% block titulo %}{{ v.a | es }} vs {{ v.b | es }}: {{ p.titulo }}{% endblock %}
+{% block descripcion %}{{ p.titulo }}. {% if d.eliminacion %}Campeón: {{ v.a | es }} {{ d.eliminacion.pasa_a | pct }}, {{ v.b | es }} {{ d.eliminacion.pasa_b | pct }}.{% else %}{{ v.a | es }} {{ v.final.gana_a | pct }}, empate {{ v.final.empate | pct }}, {{ v.b | es }} {{ v.final.gana_b | pct }}.{% endif %}{% endblock %}
+{% block contenido %}
+{% set e = d.eliminacion %}
+<p class="eti">Clubes · {{ p.competicion }}</p>
+<h1>{{ v.a | es }} vs <span class="dos">{{ v.b | es }}</span></h1>
+<p class="bajada">{{ p.titulo }}. {{ p.fecha | dia | capitalize }}{% if p.hora %}, {{ p.hora }} h{% endif %}{% if p.lugar %}, {{ p.lugar }}{% endif %}{% if p.sede == "neutral" %} (cancha neutral){% endif %}.
+  {% if e %}Partido único: si empatan, hay alargue y, si sigue igual, penales.{% endif %}
+  <a href="{{ p.fuente }}" rel="noopener">Fuente del partido</a>.</p>
+
+{% if e %}
+<section class="tarjeta destacada">
+  <h2>¿Quién sale campeón?</h2>
+  {{ barra2(e.pasa_a, e.pasa_b, v.a | es, v.b | es) }}
+  <p class="nota">Suma los 90 minutos, el alargue y los penales.</p>
+</section>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>En los 90 minutos</h2>
+  {{ barra(v.final.gana_a, v.final.empate, v.final.gana_b, v.a | es, v.b | es) }}
+  {% if v.pocos_datos %}
+  <p class="aviso">Pocos datos recientes de {{ v.pocos_datos | map("es") | join(" y ") }}: la estimación de goles sale
+    del Elo y es menos confiable.</p>
+  {% endif %}
+  <div class="grilla">
+    <div>
+      <h3>Goles esperados</h3>
+      <p class="goles"><span>{{ v.a | es }} <strong>{{ v.goles_a | num }}</strong></span>
+        <span>{{ v.b | es }} <strong>{{ v.goles_b | num }}</strong></span></p>
+    </div>
+    <div>
+      <h3>Marcadores más probables</h3>
+      <ol class="marcadores">
+        {% for ga, gb, pm in v.marcadores %}<li>{{ ga }}-{{ gb }} <span>{{ pm | pct }}</span></li>{% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
+
+{% if e %}
+<h2>Cómo se puede definir</h2>
+<div class="tabla-scroll">
+<table>
+  <caption>Cada desenlace posible; los cinco suman 100 %</caption>
+  <thead><tr><th scope="col">Desenlace</th><th scope="col">Probabilidad</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Gana {{ v.a | es }} en los 90 minutos</th><td>{{ e.a_90 | pct }}</td></tr>
+    <tr><th scope="row">Gana {{ v.b | es }} en los 90 minutos</th><td>{{ e.b_90 | pct }}</td></tr>
+    <tr><th scope="row">Gana {{ v.a | es }} en el alargue</th><td>{{ e.a_alargue | pct }}</td></tr>
+    <tr><th scope="row">Gana {{ v.b | es }} en el alargue</th><td>{{ e.b_alargue | pct }}</td></tr>
+    <tr><th scope="row">Se define por penales</th><td>{{ e.penales | pct }}</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="nota">Hay alargue en el {{ e.alargue | pct }} de los casos. El alargue usa los mismos goles esperados en
+  30 minutos; los penales se tratan como una moneda, porque no hay datos que digan quién patea mejor.</p>
+{% endif %}
+
+<h2>Qué aporta cada capa</h2>
+<div class="tabla-scroll">
+<table>
+  <caption>Probabilidad en los 90 minutos con cada nivel del modelo</caption>
+  <thead><tr><th scope="col">Nivel</th><th scope="col">{{ v.a | es }}</th><th scope="col">Empate</th><th scope="col">{{ v.b | es }}</th></tr></thead>
+  <tbody>
+    {% for nombre, pn in v.por_nivel %}
+    <tr><th scope="row">{{ nombre }}{% if loop.index0 == clubes.nivel_final %} <small>(el que se usa)</small>{% endif %}</th>
+      <td>{{ pn.gana_a | pct }}</td><td>{{ pn.empate | pct }}</td><td>{{ pn.gana_b | pct }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="nota">En clubes, la forma, el historial y el descanso no mejoraron la predicción con partidos que el modelo no
+  vio, así que la predicción final es Elo + Dixon-Coles.</p>
+
+{% if d.previos %}
+<h2>Últimos cruces</h2>
+<div class="tabla-scroll">
+<table class="dos-izq">
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Partido</th><th scope="col">Resultado</th></tr></thead>
+  <tbody>
+    {% for c in d.previos %}
+    <tr><td>{{ c.fecha | fecha }}</td><th scope="row">{{ c.local | es }} – {{ c.visitante | es }}<br><small>{{ c.torneo }}</small></th>
+      <td>{{ c.goles_local }}-{{ c.goles_visitante }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% set t = clubes.temporada %}
+<h2>¿Qué tan confiable es?</h2>
+<p>La liga argentina es de las más parejas del mundo. Con el modelo congelado el {{ t.desde | fecha }}, en los
+  {{ t.n_partidos }} partidos que se jugaron después acertó el resultado más probable en el
+  <strong>{{ (t.aciertos / t.n_partidos) | pct }}</strong> (al azar, 33 %). Log-loss {{ t.log_loss | num(3) }} contra
+  {{ t.log_loss_uniforme | num(3) }} de tirar una moneda de tres caras: mejor que el azar, lejos de adivinar.</p>
+<p class="nota">Modelo de clubes con datos hasta el {{ v.datos_hasta | fecha }} (fuente:
+  <a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>).
+  {% if d.puesto_a and d.puesto_b %}En el ranking Elo de clubes, {{ v.a | es }} es {{ d.puesto_a }}.º y {{ v.b | es }} {{ d.puesto_b }}.º.{% endif %}
+  <a href="/clubes">Ver el ranking de clubes</a>.</p>
+{% endblock %}
