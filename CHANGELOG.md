@@ -1,5 +1,14 @@
 # Changelog
 
+## Repo público (2026-12-11)
+
+### Añadido
+- README pensado como portfolio, con capturas, resultados y resumen en inglés.
+- `SECURITY.md` (reporte privado de vulnerabilidades) y Dependabot (uv, Actions, Docker).
+
+### Cambiado
+- CI: acciones fijadas por commit y `pull_request` solo contra `main`.
+
 ## Clubes argentinos (2026-12-11)
 
 ### Añadido
