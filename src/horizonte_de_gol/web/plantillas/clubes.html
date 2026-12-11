@@ -16,7 +16,7 @@
     <p class="eti">{{ d.destacado.titulo }} · {{ d.destacado.fecha | dia }}</p>
     <h2>{{ d.vista.a | es }} vs {{ d.vista.b | es }}</h2>
     {% if d.eliminacion %}
-    {{ barra2(d.eliminacion.pasa_a, d.eliminacion.pasa_b, d.vista.a | es, d.vista.b | es) }}
+    {{ barra2(d.eliminacion.pasa_a, d.eliminacion.pasa_b, d.vista.a | es, d.vista.b | es, "sale campeón") }}
     <p class="nota">Probabilidad de salir campeón (90 minutos, alargue y penales).</p>
     {% endif %}
     <a class="lk" href="/clubes/{{ d.destacado.slug }}">Ver el partido <span aria-hidden="true">→</span></a>

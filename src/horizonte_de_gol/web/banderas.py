@@ -3,7 +3,8 @@
 Codigo ISO 3166 (o subdivision de flag-icons) por nombre del dataset. Los archivos SVG
 son de flag-icons (MIT, ver estaticos/banderas/LICENCIA.txt). Un equipo que no esta en la
 tabla se muestra sin bandera: regiones sin estado propio o cuya bandera de juego no es la
-del territorio (por ejemplo, Taiwan juega como China Taipei).
+del territorio (Taiwan juega como China Taipei; los departamentos franceses de ultramar
+tendrian la de Francia).
 """
 
 CODIGOS: dict[str, str] = {
@@ -24,9 +25,9 @@ CODIGOS: dict[str, str] = {
     "El Salvador": "sv", "England": "gb-eng", "Equatorial Guinea": "gq", "Eritrea": "er",
     "Estonia": "ee", "Eswatini": "sz", "Ethiopia": "et", "Falkland Islands": "fk",
     "Faroe Islands": "fo", "Fiji": "fj", "Finland": "fi", "France": "fr",
-    "French Guiana": "gf", "Gabon": "ga", "Gambia": "gm", "Georgia": "ge", "Germany": "de",
+    "Gabon": "ga", "Gambia": "gm", "Georgia": "ge", "Germany": "de",
     "Ghana": "gh", "Gibraltar": "gi", "Greece": "gr", "Greenland": "gl", "Grenada": "gd",
-    "Guadeloupe": "gp", "Guam": "gu", "Guatemala": "gt", "Guernsey": "gg", "Guinea": "gn",
+    "Guam": "gu", "Guatemala": "gt", "Guernsey": "gg", "Guinea": "gn",
     "Guinea-Bissau": "gw", "Guyana": "gy", "Haiti": "ht", "Honduras": "hn",
     "Hong Kong": "hk", "Hungary": "hu", "Iceland": "is", "India": "in", "Indonesia": "id",
     "Iran": "ir", "Iraq": "iq", "Isle of Man": "im", "Israel": "il", "Italy": "it",
@@ -35,8 +36,8 @@ CODIGOS: dict[str, str] = {
     "Laos": "la", "Latvia": "lv", "Lebanon": "lb", "Lesotho": "ls", "Liberia": "lr",
     "Libya": "ly", "Liechtenstein": "li", "Lithuania": "lt", "Luxembourg": "lu",
     "Macau": "mo", "Madagascar": "mg", "Malawi": "mw", "Malaysia": "my", "Maldives": "mv",
-    "Mali": "ml", "Malta": "mt", "Marshall Islands": "mh", "Martinique": "mq",
-    "Mauritania": "mr", "Mauritius": "mu", "Mayotte": "yt", "Mexico": "mx", "Moldova": "md",
+    "Mali": "ml", "Malta": "mt", "Marshall Islands": "mh", "Mauritania": "mr",
+    "Mauritius": "mu", "Mexico": "mx", "Moldova": "md",
     "Mongolia": "mn", "Montenegro": "me", "Montserrat": "ms", "Morocco": "ma",
     "Mozambique": "mz", "Myanmar": "mm", "Namibia": "na", "Nepal": "np",
     "Netherlands": "nl", "New Caledonia": "nc", "New Zealand": "nz", "Nicaragua": "ni",
@@ -46,8 +47,8 @@ CODIGOS: dict[str, str] = {
     "Papua New Guinea": "pg", "Paraguay": "py", "Peru": "pe", "Philippines": "ph",
     "Poland": "pl", "Portugal": "pt", "Puerto Rico": "pr", "Qatar": "qa",
     "Republic of Ireland": "ie", "Romania": "ro", "Russia": "ru", "Rwanda": "rw",
-    "Réunion": "re", "Saint Barthélemy": "bl", "Saint Helena": "sh",
-    "Saint Kitts and Nevis": "kn", "Saint Lucia": "lc", "Saint Martin": "mf",
+    "Saint Helena": "sh",
+    "Saint Kitts and Nevis": "kn", "Saint Lucia": "lc",
     "Saint Vincent and the Grenadines": "vc", "Samoa": "ws", "San Marino": "sm",
     "Saudi Arabia": "sa", "Scotland": "gb-sct", "Senegal": "sn", "Serbia": "rs",
     "Seychelles": "sc", "Sierra Leone": "sl", "Singapore": "sg", "Sint Maarten": "sx",

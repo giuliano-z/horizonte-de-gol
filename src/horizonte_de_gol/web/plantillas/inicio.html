@@ -31,7 +31,7 @@
     <p class="eti">{{ prox.destacado.titulo }} · {{ prox.destacado.fecha | dia }}</p>
     <h2 id="vitrina-titulo">{{ prox.vista.a | es }} vs {{ prox.vista.b | es }}</h2>
     <p class="nota">Probabilidad de salir campeón, con 90 minutos, alargue y penales.</p>
-    {{ barra2(prox.eliminacion.pasa_a, prox.eliminacion.pasa_b, prox.vista.a | es, prox.vista.b | es) }}
+    {{ barra2(prox.eliminacion.pasa_a, prox.eliminacion.pasa_b, prox.vista.a | es, prox.vista.b | es, "sale campeón") }}
     <a href="/clubes/{{ prox.destacado.slug }}">Ver el partido</a>
   </aside>
   {% elif destacado %}

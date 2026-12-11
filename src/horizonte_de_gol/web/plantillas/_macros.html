@@ -35,7 +35,8 @@
 </figure>
 {%- endmacro %}
 
-{% macro barra2(p_a, p_b, etiqueta_a, etiqueta_b) -%}
+{# accion: lo que significa cada lado, por ejemplo "sale campeón" o "pasa de ronda". #}
+{% macro barra2(p_a, p_b, etiqueta_a, etiqueta_b, accion) -%}
 <figure class="barra">
   <svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
        aria-label="{{ etiqueta_a }} {{ p_a | pct }}, {{ etiqueta_b }} {{ p_b | pct }}">
@@ -43,8 +44,8 @@
     <rect class="barra-b" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"><title>{{ etiqueta_b }}: {{ p_b | pct }}</title></rect>
   </svg>
   <figcaption>
-    {{ _leyenda("a", etiqueta_a, p_a, etiqueta_a ~ " sale campeón") }}
-    {{ _leyenda("b", etiqueta_b, p_b, etiqueta_b ~ " sale campeón") }}
+    {{ _leyenda("a", etiqueta_a, p_a, etiqueta_a ~ " " ~ accion) }}
+    {{ _leyenda("b", etiqueta_b, p_b, etiqueta_b ~ " " ~ accion) }}
   </figcaption>
 </figure>
 {%- endmacro %}
