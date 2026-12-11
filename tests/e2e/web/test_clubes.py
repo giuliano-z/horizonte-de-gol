@@ -105,3 +105,33 @@ def test_no_arranca_si_el_retro_no_corta_antes(config_web: ConfiguracionWeb) -> 
 def test_no_arranca_sin_dataset_de_clubes(config_web: ConfiguracionWeb, tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="dataset de clubes"):
         construir_clubes(replace(config_web, dataset_clubes=tmp_path / "no.csv"))
+
+
+def test_eliminacion_con_el_local_como_b_espeja_la_de_local_a(
+    config_web: ConfiguracionWeb,
+) -> None:
+    # Ningún destacado usa sede "b" hoy: se prueba la rama invertida directo.
+    from horizonte_de_gol.aplicacion.modelo import RutasModelo, cargar_modelo
+    from horizonte_de_gol.domain.layers.capa2_factores.historial import HistorialPartidos
+    from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
+    from horizonte_de_gol.web.clubes import _eliminacion
+    from horizonte_de_gol.web.snapshot import NIVELES
+
+    modelo = cargar_modelo(
+        list(NIVELES),
+        RutasModelo.en_directorio(config_web.artefactos_clubes, config_web.config_clubes),
+    )
+    assert modelo.ratings_hasta is not None
+    historial = HistorialPartidos(
+        cargar_partidos_jugados(config_web.dataset_clubes), modelo.config.capa2
+    )
+    fecha = modelo.ratings_hasta
+    b_local = _eliminacion(modelo, historial, fecha, "River Plate", "Rosario Central", "b")
+    a_local = _eliminacion(modelo, historial, fecha, "Rosario Central", "River Plate", "a")
+    assert b_local.a_90 == pytest.approx(a_local.b_90)
+    assert b_local.b_90 == pytest.approx(a_local.a_90)
+    assert b_local.a_alargue == pytest.approx(a_local.b_alargue)
+    assert b_local.b_alargue == pytest.approx(a_local.a_alargue)
+    assert b_local.penales == pytest.approx(a_local.penales)
+    assert b_local.pasa_a == pytest.approx(a_local.pasa_b)
+    assert b_local.pasa_a + b_local.pasa_b == pytest.approx(1.0)

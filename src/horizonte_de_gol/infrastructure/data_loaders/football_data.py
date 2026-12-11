@@ -81,6 +81,8 @@ def convertir_football_data(origen: pd.DataFrame, zona_local: str) -> pd.DataFra
             raise FootballDataInvalidoError(
                 f"fecha u hora ilegible en el CSV de origen: {fecha!r} {hora!r}"
             ) from None
+        # Una hora ambigua o inexistente por el cambio de hora británico (madrugada de un
+        # domingo de marzo u octubre) toma fold=0; nunca hay partidos a esa hora.
         fechas.append(inicio.replace(tzinfo=ZONA_ORIGEN).astimezone(destino).date().isoformat())
 
     salida = pd.DataFrame(

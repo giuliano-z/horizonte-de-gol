@@ -25,7 +25,9 @@ esquema de martj42 (fecha, local, visitante, goles, torneo, neutral) y devuelve 
   Capa 0+1+2 1,058 (508 partidos).
 - **Nivel final 0+1 para clubes.** La Capa 2 (forma, H2H, descanso) no mejoró fuera de muestra
   ni en 2025 ni en 2026, así que la web usa Elo + Dixon-Coles y muestra la Capa 2 solo como
-  referencia en la tabla por nivel.
+  referencia en la tabla por nivel. Transparencia: este nivel se eligió viendo también 2026
+  (0+1 1,056 contra 0+1+2 1,058, diferencia mínima). Los parámetros sí son fuera de muestra;
+  la elección del nivel, no del todo.
 - **Eliminación directa en el dominio** (`capa3_montecarlo/eliminacion.py`): P(90') de Capa 1;
   el alargue es Dixon-Coles sobre 30 minutos (tasas × 1/3); los penales, una moneda (0,5,
   como en ADR-009). El Monte Carlo usa la misma función para P(elimina), así que la página y la
