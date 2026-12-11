@@ -1,5 +1,14 @@
 # Changelog
 
+## Banderas y explicaciones en la web (2026-12-11)
+
+### Añadido
+- Banderas de las selecciones (flag-icons, MIT) en ranking, partido, retro, aciertos e inicio.
+- Ventanitas al pasar el mouse o enfocar con el teclado: qué significa cada porcentaje
+  ("si este partido se jugara 100 veces...") y cada término técnico. Sin JavaScript.
+- Explicaciones desplegables en Partido, Retro y Aciertos. Ver
+  [ADR-012](docs/F2_adr/ADR-012-estetica-visual-de-la-web.md) (enmienda).
+
 ## Repo público (2026-12-11)
 
 ### Añadido

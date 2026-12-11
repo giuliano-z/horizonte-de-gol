@@ -189,7 +189,8 @@ def test_inicio_muestra_a_los_dos_primeros_del_ranking(
     vista = snapshot.predecir(primero, segundo, "neutral")
     texto = cliente.get("/").text
     assert "Los dos primeros del ranking" in texto
-    assert f"{nombre_es(primero)} vs {nombre_es(segundo)}" in texto
+    sin_etiquetas = re.sub(r"<[^>]+>", "", texto)
+    assert f"{nombre_es(primero)} vs {nombre_es(segundo)}" in sin_etiquetas
     etiqueta = (
         f'aria-label="{nombre_es(primero)} {_pct(vista.final.gana_a)}, '
         f'empate {_pct(vista.final.empate)}, {nombre_es(segundo)} {_pct(vista.final.gana_b)}"'
@@ -219,3 +220,20 @@ def test_inicio_muestra_el_proximo_destacado(cliente: TestClient, clubes: Snapsh
     assert proximo.destacado.titulo in texto
     assert f"/clubes/{proximo.destacado.slug}" in texto
     assert _pct(proximo.eliminacion.pasa_a) in texto
+
+
+def test_ranking_muestra_banderas_servidas_por_la_app(cliente: TestClient) -> None:
+    texto = cliente.get("/ranking?q=Argentina").text
+    assert '<img class="bandera" src="/estaticos/banderas/ar.svg" alt=""' in texto
+    r = cliente.get("/estaticos/banderas/ar.svg")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("image/svg+xml")
+
+
+def test_partido_explica_las_probabilidades_en_ventanitas(cliente: TestClient) -> None:
+    texto = cliente.get("/partido?a=Argentina&b=Brazil&sede=neutral").text
+    assert 'role="tooltip">Gana Argentina:' in texto
+    assert "Si este partido se jugara 100 veces, pasaría unas" in texto
+    assert "<title>Gana Argentina:" in texto
+    assert "¿Cómo se lee esto?" in texto
+    assert '<img class="bandera bandera-grande" src="/estaticos/banderas/ar.svg"' in texto

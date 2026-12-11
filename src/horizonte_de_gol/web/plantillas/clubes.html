@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import barra2 %}
+{% from "_macros.html" import barra2, ayuda %}
 {% block titulo %}Clubes argentinos{% endblock %}
 {% block descripcion %}Predicciones de la Liga Profesional argentina con Elo y Dixon-Coles, con su historial de aciertos.{% endblock %}
 {% block contenido %}
@@ -29,7 +29,7 @@
   <div class="tarjeta"><h2>Aciertos fuera de muestra</h2>
     <p class="cifra">{{ (t.aciertos / t.n_partidos) | pct }}</p>
     <p>{{ t.aciertos }} de {{ t.n_partidos }} partidos desde el {{ t.desde | fecha }}, sin verlos. Al azar, 33 %.</p></div>
-  <div class="tarjeta"><h2>Log-loss</h2>
+  <div class="tarjeta"><h2>Log-loss{{ ayuda("Mide qué tan bien repartidas estaban las probabilidades: castiga mucho dar casi seguro algo que no pasó. Más bajo es mejor; dar 1/3 a cada resultado da 1,099.") }}</h2>
     <p class="cifra">{{ t.log_loss | num(3) }} <small>vs {{ t.log_loss_uniforme | num(3) }}</small></p>
     <p>Más bajo es mejor. La liga argentina es muy pareja: ganarle al azar ya cuesta.</p></div>
 </section>
@@ -38,7 +38,7 @@
 <div class="tabla-scroll">
 <table class="dos-izq">
   <caption>Clubes que jugaron en el último año. Goles: lo que espera Dixon-Coles contra un rival promedio, en cancha neutral. Datos hasta el {{ clubes.datos_hasta | fecha }}.</caption>
-  <thead><tr><th scope="col">#</th><th scope="col">Club</th><th scope="col">Elo</th>
+  <thead><tr><th scope="col">#</th><th scope="col">Club</th><th scope="col">Elo{{ ayuda("El Elo es un puntaje que sube al ganar y baja al perder; ganarle a un rival fuerte suma más. 1500 es el promedio.") }}</th>
     <th scope="col">Goles a favor</th><th scope="col">Goles en contra</th><th scope="col">Partidos</th></tr></thead>
   <tbody>
     {% for f in clubes.ranking %}

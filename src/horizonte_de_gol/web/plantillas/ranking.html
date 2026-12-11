@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Ranking{% endblock %}
+{% from "_macros.html" import ayuda %}
 {% block contenido %}
 <p class="eti">Ranking</p>
 <h1>Ranking <span class="dos">Elo</span></h1>
@@ -13,11 +14,11 @@
 <div class="tabla-scroll">
 <table class="dos-izq">
   <caption>Datos hasta el {{ snapshot.datos_hasta_actual | fecha }}</caption>
-  <thead><tr><th scope="col">#</th><th scope="col">Selección</th><th scope="col">Elo</th>
-    <th scope="col">Goles a favor</th><th scope="col">Goles en contra</th><th scope="col">Partidos</th></tr></thead>
+  <thead><tr><th scope="col">#</th><th scope="col">Selección</th><th scope="col">Elo{{ ayuda("El Elo es un puntaje que sube al ganar y baja al perder; ganarle a un rival fuerte suma más. 1500 es el promedio.") }}</th>
+    <th scope="col">Goles a favor{{ ayuda("Goles que haría contra un rival promedio en cancha neutral, según Dixon-Coles.") }}</th><th scope="col">Goles en contra{{ ayuda("Goles que le harían un rival promedio en cancha neutral. Más bajo es mejor defensa.") }}</th><th scope="col">Partidos</th></tr></thead>
   <tbody>
     {% for f in filas %}
-    <tr><td>{{ f.posicion }}</td><th scope="row">{{ f.equipo | es }}</th><td>{{ f.elo | round | int }}</td>
+    <tr><td>{{ f.posicion }}</td><th scope="row">{{ f.equipo | bandera }}{{ f.equipo | es }}</th><td>{{ f.elo | round | int }}</td>
       {% if f.goles_a_favor is not none %}<td>{{ f.goles_a_favor | num }}</td><td>{{ f.goles_en_contra | num }}</td><td>{{ f.n_partidos }}</td>
       {% else %}<td colspan="3" class="nota">estimado desde Elo</td>{% endif %}</tr>
     {% else %}

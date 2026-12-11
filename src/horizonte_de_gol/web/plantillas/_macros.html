@@ -1,15 +1,36 @@
+{# Ventanita al pasar el mouse o al enfocar con el teclado, sin JavaScript.
+   El texto queda en el HTML, así que un lector de pantalla también lo lee. #}
+{% macro tip(texto) -%}
+<span class="tip" tabindex="0">{{ caller() }}<span class="tip-texto" role="tooltip">{{ texto }}</span></span>
+{%- endmacro %}
+
+{# Signo de pregunta junto a un término, con la explicación en la ventanita. #}
+{% macro ayuda(texto) -%}
+<span class="tip ayuda" tabindex="0"><span aria-hidden="true">?</span><span class="tip-texto" role="tooltip">{{ texto }}</span></span>
+{%- endmacro %}
+
+{# Bandera y nombre en castellano de una selección. #}
+{% macro eq(nombre) -%}
+<span class="eq">{{ nombre | bandera }}{{ nombre | es }}</span>
+{%- endmacro %}
+
+{% macro _leyenda(clase, etiqueta, p, que) -%}
+<span class="leyenda-{{ clase }}"><span class="muestra muestra-{{ clase }}" aria-hidden="true"></span>{{ etiqueta }}
+  {% call tip(que ~ ": " ~ (p | pct) ~ ". Si este partido se jugara 100 veces, pasaría " ~ (p | veces_en_100) ~ ".") %}<strong>{{ p | pct }}</strong>{% endcall %}</span>
+{%- endmacro %}
+
 {% macro barra(p_a, p_e, p_b, etiqueta_a, etiqueta_b) -%}
 <figure class="barra">
   <svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
        aria-label="{{ etiqueta_a }} {{ p_a | pct }}, empate {{ p_e | pct }}, {{ etiqueta_b }} {{ p_b | pct }}">
-    <rect class="barra-a" x="0" y="0" width="{{ '%.3f' % (p_a * 100) }}" height="8"></rect>
-    <rect class="barra-e" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_e * 100) }}" height="8"></rect>
-    <rect class="barra-b" x="{{ '%.3f' % ((p_a + p_e) * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"></rect>
+    <rect class="barra-a" x="0" y="0" width="{{ '%.3f' % (p_a * 100) }}" height="8"><title>Gana {{ etiqueta_a }}: {{ p_a | pct }}</title></rect>
+    <rect class="barra-e" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_e * 100) }}" height="8"><title>Empate: {{ p_e | pct }}</title></rect>
+    <rect class="barra-b" x="{{ '%.3f' % ((p_a + p_e) * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"><title>Gana {{ etiqueta_b }}: {{ p_b | pct }}</title></rect>
   </svg>
   <figcaption>
-    <span class="leyenda-a"><span class="muestra muestra-a" aria-hidden="true"></span>{{ etiqueta_a }} <strong>{{ p_a | pct }}</strong></span>
-    <span class="leyenda-e"><span class="muestra muestra-e" aria-hidden="true"></span>Empate <strong>{{ p_e | pct }}</strong></span>
-    <span class="leyenda-b"><span class="muestra muestra-b" aria-hidden="true"></span>{{ etiqueta_b }} <strong>{{ p_b | pct }}</strong></span>
+    {{ _leyenda("a", etiqueta_a, p_a, "Gana " ~ etiqueta_a) }}
+    {{ _leyenda("e", "Empate", p_e, "Empate") }}
+    {{ _leyenda("b", etiqueta_b, p_b, "Gana " ~ etiqueta_b) }}
   </figcaption>
 </figure>
 {%- endmacro %}
@@ -18,12 +39,12 @@
 <figure class="barra">
   <svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
        aria-label="{{ etiqueta_a }} {{ p_a | pct }}, {{ etiqueta_b }} {{ p_b | pct }}">
-    <rect class="barra-a" x="0" y="0" width="{{ '%.3f' % (p_a * 100) }}" height="8"></rect>
-    <rect class="barra-b" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"></rect>
+    <rect class="barra-a" x="0" y="0" width="{{ '%.3f' % (p_a * 100) }}" height="8"><title>{{ etiqueta_a }}: {{ p_a | pct }}</title></rect>
+    <rect class="barra-b" x="{{ '%.3f' % (p_a * 100) }}" y="0" width="{{ '%.3f' % (p_b * 100) }}" height="8"><title>{{ etiqueta_b }}: {{ p_b | pct }}</title></rect>
   </svg>
   <figcaption>
-    <span class="leyenda-a"><span class="muestra muestra-a" aria-hidden="true"></span>{{ etiqueta_a }} <strong>{{ p_a | pct }}</strong></span>
-    <span class="leyenda-b"><span class="muestra muestra-b" aria-hidden="true"></span>{{ etiqueta_b }} <strong>{{ p_b | pct }}</strong></span>
+    {{ _leyenda("a", etiqueta_a, p_a, etiqueta_a ~ " sale campeón") }}
+    {{ _leyenda("b", etiqueta_b, p_b, etiqueta_b ~ " sale campeón") }}
   </figcaption>
 </figure>
 {%- endmacro %}

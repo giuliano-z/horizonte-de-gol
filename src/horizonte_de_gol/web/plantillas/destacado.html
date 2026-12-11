@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import barra, barra2 %}
+{% from "_macros.html" import barra, barra2, ayuda %}
 {% set v = d.vista %}
 {% set p = d.destacado %}
 {% block titulo %}{{ v.a | es }} vs {{ v.b | es }}: {{ p.titulo }}{% endblock %}
@@ -29,7 +29,7 @@
   {% endif %}
   <div class="grilla">
     <div>
-      <h3>Goles esperados</h3>
+      <h3>Goles esperados{{ ayuda("Goles que el modelo Dixon-Coles espera en este partido, según cómo ataca y defiende cada uno. No es un pronóstico de marcador.") }}</h3>
       <p class="goles"><span>{{ v.a | es }} <strong>{{ v.goles_a | num }}</strong></span>
         <span>{{ v.b | es }} <strong>{{ v.goles_b | num }}</strong></span></p>
     </div>
@@ -43,7 +43,7 @@
 </section>
 
 {% if e %}
-<h2>Cómo se puede definir</h2>
+<h2>Cómo se puede definir{{ ayuda("Si empatan en los 90 minutos se juega un alargue de 30; si sigue igual, penales. Los cinco caminos suman 100 %.") }}</h2>
 <div class="tabla-scroll">
 <table>
   <caption>Cada desenlace posible; los cinco suman 100 %</caption>
@@ -61,7 +61,7 @@
   30 minutos; los penales se tratan como una moneda, porque no hay datos que digan quién patea mejor.</p>
 {% endif %}
 
-<h2>Qué aporta cada capa</h2>
+<h2>Qué aporta cada capa{{ ayuda("Cada fila suma una capa: el Elo solo, después los goles de Dixon-Coles y por último la forma, los cruces previos y el descanso.") }}</h2>
 <div class="tabla-scroll">
 <table>
   <caption>Probabilidad en los 90 minutos con cada nivel del modelo</caption>
