@@ -1,0 +1,137 @@
+"""Modelo de clubes en la web: destacados, ranking y aciertos (RF-020, RF-021, ADR-013)."""
+
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+
+import pytest
+from starlette.testclient import TestClient
+
+from horizonte_de_gol.web.app import _pct
+from horizonte_de_gol.web.clubes import NIVEL_FINAL_CLUBES, SnapshotClubes, construir_clubes
+from horizonte_de_gol.web.configuracion import ConfiguracionWeb
+
+
+def test_la_final_suma_uno_en_cada_desenlace(clubes: SnapshotClubes) -> None:
+    final = clubes.destacado("final-clausura-2026")
+    assert final is not None
+    e = final.eliminacion
+    assert e is not None
+    assert e.a_90 + e.b_90 + e.a_alargue + e.b_alargue + e.penales == pytest.approx(1.0)
+    assert e.pasa_a + e.pasa_b == pytest.approx(1.0)
+    assert e.alargue == pytest.approx(final.vista.final.empate)
+    # Los 90 minutos de la eliminacion son la prediccion final que muestra la barra.
+    assert e.a_90 == pytest.approx(final.vista.final.gana_a)
+
+
+def test_la_final_usa_el_nivel_elegido_y_es_en_cancha_neutral(clubes: SnapshotClubes) -> None:
+    final = clubes.destacado("final-clausura-2026")
+    assert final is not None
+    assert clubes.nivel_final == NIVEL_FINAL_CLUBES == 1
+    assert final.vista.final == final.vista.por_nivel[NIVEL_FINAL_CLUBES][1]
+    assert final.vista.sede == "neutral"
+    assert final.destacado.fecha == date(2026, 12, 12)
+    assert clubes.proximo is final
+
+
+def test_ultimos_cruces_vienen_del_dataset(clubes: SnapshotClubes) -> None:
+    final = clubes.destacado("final-clausura-2026")
+    assert final is not None
+    assert 0 < len(final.previos) <= 6
+    assert all({c.local, c.visitante} == {"River Plate", "Rosario Central"} for c in final.previos)
+    fechas = [c.fecha for c in final.previos]
+    assert fechas == sorted(fechas, reverse=True)
+
+
+def test_el_ranking_de_clubes_solo_tiene_activos(clubes: SnapshotClubes) -> None:
+    nombres = {f.equipo for f in clubes.ranking}
+    assert {"River Plate", "Rosario Central", "Boca Juniors"} <= nombres
+    assert "Olimpo Bahia Blanca" not in nombres  # no juega en Primera desde hace anios
+    assert [f.posicion for f in clubes.ranking] == list(range(1, len(clubes.ranking) + 1))
+
+
+def test_aciertos_de_clubes_son_fuera_de_muestra(clubes: SnapshotClubes) -> None:
+    t = clubes.temporada
+    assert t.desde == date(2026, 1, 1)
+    assert t.n_partidos > 100
+    assert all(p.fecha >= t.desde for p in t.ultimos)
+    assert t.log_loss < t.log_loss_uniforme
+
+
+def test_pagina_del_destacado(cliente: TestClient, clubes: SnapshotClubes) -> None:
+    final = clubes.destacado("final-clausura-2026")
+    assert final is not None and final.eliminacion is not None
+    texto = cliente.get("/clubes/final-clausura-2026").text
+    assert "River Plate vs" in texto and "Rosario Central" in texto
+    assert "¿Quién sale campeón?" in texto
+    assert "Se define por penales" in texto
+    assert _pct(final.eliminacion.penales) in texto
+    assert _pct(final.eliminacion.pasa_a) in texto
+    assert "Sábado 12/12" in texto
+    assert final.destacado.fuente in texto
+    assert "football-data.co.uk" in texto
+
+
+def test_pagina_de_clubes(cliente: TestClient, clubes: SnapshotClubes) -> None:
+    texto = cliente.get("/clubes").text
+    assert "Ranking Elo de clubes" in texto
+    assert "Newell&#39;s Old Boys" in texto or "Newell's Old Boys" in texto
+    assert "/clubes/final-clausura-2026" in texto
+    assert f"{clubes.temporada.aciertos} de {clubes.temporada.n_partidos}" in texto
+
+
+@pytest.mark.parametrize(
+    "url", ["/clubes/no-existe", "/clubes/FINAL", "/clubes/final-clausura-2026/x"]
+)
+def test_destacado_desconocido_es_404(cliente: TestClient, url: str) -> None:
+    assert cliente.get(url).status_code == 404
+
+
+def test_no_arranca_si_un_destacado_nombra_un_club_sin_rating(
+    config_web: ConfiguracionWeb, tmp_path: Path
+) -> None:
+    texto = Path("data/destacados.yaml").read_text(encoding="utf-8")
+    archivo = tmp_path / "destacados.yaml"
+    archivo.write_text(texto.replace("Rosario Central", "Club Inventado"), encoding="utf-8")
+    with pytest.raises(ValueError, match="sin rating"):
+        construir_clubes(replace(config_web, destacados=archivo))
+
+
+def test_no_arranca_si_el_retro_no_corta_antes(config_web: ConfiguracionWeb) -> None:
+    with pytest.raises(ValueError, match="cortar antes"):
+        construir_clubes(replace(config_web, artefactos_clubes_retro=config_web.artefactos_clubes))
+
+
+def test_no_arranca_sin_dataset_de_clubes(config_web: ConfiguracionWeb, tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="dataset de clubes"):
+        construir_clubes(replace(config_web, dataset_clubes=tmp_path / "no.csv"))
+
+
+def test_eliminacion_con_el_local_como_b_espeja_la_de_local_a(
+    config_web: ConfiguracionWeb,
+) -> None:
+    # Ningún destacado usa sede "b" hoy: se prueba la rama invertida directo.
+    from horizonte_de_gol.aplicacion.modelo import RutasModelo, cargar_modelo
+    from horizonte_de_gol.domain.layers.capa2_factores.historial import HistorialPartidos
+    from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
+    from horizonte_de_gol.web.clubes import _eliminacion
+    from horizonte_de_gol.web.snapshot import NIVELES
+
+    modelo = cargar_modelo(
+        list(NIVELES),
+        RutasModelo.en_directorio(config_web.artefactos_clubes, config_web.config_clubes),
+    )
+    assert modelo.ratings_hasta is not None
+    historial = HistorialPartidos(
+        cargar_partidos_jugados(config_web.dataset_clubes), modelo.config.capa2
+    )
+    fecha = modelo.ratings_hasta
+    b_local = _eliminacion(modelo, historial, fecha, "River Plate", "Rosario Central", "b")
+    a_local = _eliminacion(modelo, historial, fecha, "Rosario Central", "River Plate", "a")
+    assert b_local.a_90 == pytest.approx(a_local.b_90)
+    assert b_local.b_90 == pytest.approx(a_local.a_90)
+    assert b_local.a_alargue == pytest.approx(a_local.b_alargue)
+    assert b_local.b_alargue == pytest.approx(a_local.a_alargue)
+    assert b_local.penales == pytest.approx(a_local.penales)
+    assert b_local.pasa_a == pytest.approx(a_local.pasa_b)
+    assert b_local.pasa_a + b_local.pasa_b == pytest.approx(1.0)

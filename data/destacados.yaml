@@ -1,0 +1,15 @@
+# Partidos destacados de la web (RF-020, ADR-013). Se cargan a mano: son pocos y se eligen.
+# Los nombres de los equipos son los del dataset del modelo (data/raw/clubes/argentina.csv).
+destacados:
+  - slug: final-clausura-2026
+    titulo: Final del Clausura 2026
+    competicion: Liga Profesional
+    fecha: 2026-12-12
+    hora: "19:00"
+    local: River Plate
+    visitante: Rosario Central
+    sede: neutral
+    lugar: Estadio Único de La Plata
+    eliminacion: true
+    modelo: clubes
+    fuente: https://442.perfil.com/noticias/futbol/river-y-rosario-central-definen-el-clausura-2026-fecha-sede-y-como-se-juega-la-final.phtml

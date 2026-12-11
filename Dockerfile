@@ -20,14 +20,21 @@ COPY src ./src
 COPY config ./config
 COPY data/raw ./data/raw
 COPY data/torneos ./data/torneos
+COPY data/destacados.yaml ./data/destacados.yaml
 COPY scripts ./scripts
 RUN uv sync --frozen --no-dev
 
 # Modelo actual: corte al dia siguiente del ultimo partido del dataset.
 # Modelo retro: corte el dia del partido inaugural del Mundial 2026.
+# Clubes (ADR-013): mismo motor con su dataset y su config; retro al inicio de la temporada 2026.
 # El guardado atomico deja los JSON en 0600: el usuario de la app tiene que poder leerlos.
 RUN scripts/generar_artefactos.sh data/artifacts/actual "$(python scripts/corte_actual.py)" \
  && scripts/generar_artefactos.sh data/artifacts/retro 2026-06-11 \
+ && scripts/generar_artefactos.sh data/artifacts/clubes \
+      "$(python scripts/corte_actual.py data/raw/clubes/argentina.csv)" \
+      data/raw/clubes/argentina.csv config/clubes.yaml \
+ && scripts/generar_artefactos.sh data/artifacts/clubes_retro 2026-01-01 \
+      data/raw/clubes/argentina.csv config/clubes.yaml \
  && chmod -R a+rX data/artifacts
 
 RUN useradd --create-home --uid 10001 hdg

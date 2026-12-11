@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import barra %}
+{% from "_macros.html" import barra, barra2 %}
 {% block titulo %}Predicciones de selecciones{% endblock %}
 {% block contenido %}
 {% set ev = retro.evaluacion %}
@@ -25,7 +25,16 @@
       <button type="submit">Ver predicción</button>
     </form>
   </div>
-  {% if destacado %}
+  {% set prox = clubes.proximo %}
+  {% if prox and prox.eliminacion %}
+  <aside class="vitrina" aria-labelledby="vitrina-titulo">
+    <p class="eti">{{ prox.destacado.titulo }} · {{ prox.destacado.fecha | dia }}</p>
+    <h2 id="vitrina-titulo">{{ prox.vista.a | es }} vs {{ prox.vista.b | es }}</h2>
+    <p class="nota">Probabilidad de salir campeón, con 90 minutos, alargue y penales.</p>
+    {{ barra2(prox.eliminacion.pasa_a, prox.eliminacion.pasa_b, prox.vista.a | es, prox.vista.b | es) }}
+    <a href="/clubes/{{ prox.destacado.slug }}">Ver el partido</a>
+  </aside>
+  {% elif destacado %}
   <aside class="vitrina" aria-labelledby="vitrina-titulo">
     <p class="eti">Los dos primeros del ranking</p>
     <h2 id="vitrina-titulo">{{ destacado.a | es }} vs {{ destacado.b | es }}</h2>

@@ -40,3 +40,7 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 | **Modelo retro** | Artefactos con corte 2026-06-11 (inicio del Mundial 2026); lo usan la retro y el historial de aciertos, para que todo acierto mostrado sea fuera de muestra. |
 | **Snapshot de la web** | Todo lo que muestra la web, calculado al arrancar e inmutable (ADR-011). |
 | **Selección activa** | La que jugó en los últimos 4 años; las únicas que aparecen en el ranking y los selectores. |
+| **Modelo de clubes** | El mismo motor entrenado con la Liga Profesional argentina (ADR-013); su retro tiene corte 2026-01-01. |
+| **Partido destacado** | Partido de clubes cargado a mano en `data/destacados.yaml`, con la fuente del dato; tiene página propia. |
+| **Desenlace de eliminación** | Gana A o B en 90', gana A o B en el alargue, o penales; los cinco suman 100 %. |
+| **Club activo** | El que jugó en los últimos 365 días; los únicos del ranking de clubes. |

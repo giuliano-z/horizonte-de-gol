@@ -1,9 +1,11 @@
 # SRS — Horizonte de Gol
 
-**Versión:** 1.2 · **Fecha:** 2026-12-10
+**Versión:** 1.3 · **Fecha:** 2026-12-11
 **Metodología:** GZSM v1.0 — Fase F1 (Ingeniería de Requerimientos)
 **Modo GZSM:** A — Estratégico
 **Estado:** Cerrado. Secciones 1-7 completas (ver "Estado del documento" al pie).
+**Cambios v1.3:** clubes argentinos en la web (§3.3, RF-020 y RF-021): partido destacado
+con probabilidades de 90 minutos, alargue y penales, y ranking Elo de clubes. Ver ADR-013.
 **Cambios v1.2:** web pública de solo lectura (§3.2, RF-015 a RF-019), RNF-010 a RNF-013,
 §5 OWASP revisado para un servicio expuesto, alcance ampliado a cualquier partido de
 selecciones. Ver ADR-011.
@@ -648,6 +650,81 @@ Dependencias:   RF-014
 
 ---
 
+## 3.3 Clubes argentinos (v1.3)
+
+**Contexto:** el mismo motor (Capas 0 y 1) entrenado aparte con los resultados de la Liga
+Profesional argentina (football-data.co.uk, solo resultados). La web muestra partidos
+destacados cargados a mano en `data/destacados.yaml` y el ranking de clubes. Los partidos
+de copa (eliminación directa) muestran cómo se puede definir: 90 minutos, alargue o
+penales. Ver [ADR-013](F2_adr/ADR-013-modelo-de-clubes.md).
+
+**Dos modelos, dos fechas (igual que en selecciones):** el modelo de clubes actual
+(corte = día siguiente al último partido del dataset de clubes) predice; el modelo de
+clubes retro (corte 2026-01-01) mide los aciertos de la temporada 2026 sin haberla visto.
+
+### RF-020: Página "Partido destacado" de clubes, con eliminación 90'/120'/penales
+
+```
+Descripción:    La web debe mostrar, para cada partido destacado de
+                `data/destacados.yaml`, la predicción del modelo de clubes
+                (nivel final 0+1), los goles esperados, los marcadores más
+                probables, la probabilidad por nivel, los últimos cruces y,
+                si el partido es de eliminación directa, la probabilidad de
+                cada desenlace: gana A o B en 90', gana A o B en el alargue,
+                o se define por penales, y la de que cada uno pase.
+Actor:          Visitante (navegador)
+Precondición:   El modelo de clubes actual y el retro están cargados.
+Criterio (EARS):
+  - CUANDO el visitante abre /clubes/{slug} de un destacado conocido, el
+    sistema mostrará P(90') de cada resultado sumando 100 % (±0,1 pp).
+  - DONDE el destacado sea de eliminación directa, el sistema mostrará los
+    cinco desenlaces sumando 100 % (±0,1 pp) y P(pasa A) + P(pasa B) = 100 %.
+  - El alargue se modela con Dixon-Coles sobre 30 minutos (tasas de gol × 1/3)
+    y los penales como una moneda (P = 0,5, ADR-009), y la página lo dice.
+  - El sistema mostrará la fuente del partido (fecha, hora, sede) y la fecha
+    "datos hasta" del modelo de clubes.
+  - CUANDO haya un destacado con fecha igual o posterior a "datos hasta", el
+    inicio mostrará el próximo en su vitrina.
+Comportamiento no deseado:
+  - SI un club del destacado no tiene rating en el modelo de clubes, ENTONCES
+    la web no arranca y el error nombra el club.
+  - SI `data/destacados.yaml` tiene un campo de más, de menos o inválido
+    (sede, fecha, fuente no https, slug repetido), ENTONCES la web no arranca
+    y el error nombra el campo.
+  - SI el corte del modelo retro no es anterior al del actual, ENTONCES la web
+    no arranca.
+  - SI el slug no existe, ENTONCES el sistema responde 404.
+Prioridad:      Should Have
+Dependencias:   RF-002, RF-004, RF-011
+```
+
+### RF-021: Página "Clubes" con ranking y aciertos de la temporada
+
+```
+Descripción:    La web debe mostrar los destacados, el ranking Elo de los clubes
+                que jugaron en los últimos 365 días (con goles a favor y en contra
+                esperados contra un rival promedio) y los aciertos fuera de
+                muestra del modelo de clubes retro en la temporada.
+Actor:          Visitante
+Criterio (EARS):
+  - CUANDO el visitante abre /clubes, el sistema mostrará el ranking solo con
+    clubes activos en el último año, ordenado por Elo.
+  - El sistema mostrará accuracy y log-loss del modelo retro sobre los partidos
+    posteriores a su corte, contra la referencia uniforme.
+  - El sistema citará la fuente de los datos de clubes (football-data.co.uk) y
+    aclarará qué competiciones cubre.
+Comportamiento no deseado:
+  - SI falta el dataset o un artefacto de clubes al arrancar, ENTONCES la web no
+    arranca y el error nombra lo que falta.
+  - SI el CSV de football-data.co.uk tiene columnas faltantes, nulos, goles
+    negativos, fechas ilegibles o partidos duplicados, ENTONCES la importación
+    (`datos importar-football-data`) falla con un error explícito.
+Prioridad:      Should Have
+Dependencias:   RF-001, RF-003, RF-014
+```
+
+---
+
 ## 4. Requerimientos No Funcionales (RNF)
 
 ### RNF-001 — Eficiencia de rendimiento: simulación Monte Carlo
@@ -924,6 +1001,8 @@ Relacionado:  RF-015 a RF-019, RNF-008
 |----|--------|------|-----------|
 | RF-008 | Factor "valor de plantel / lesiones" (Transfermarkt) | 2 | Should Have |
 | RF-018 | Web: próximos partidos e historial de aciertos | web | Should Have (falta decidir la fuente del fixture) |
+| RF-020 | Web: partido destacado de clubes (90'/120'/penales) | web | Should Have |
+| RF-021 | Web: clubes, ranking y aciertos de la temporada | web | Should Have |
 
 ### Won't Have — MVP (candidatos a versiones futuras)
 
@@ -941,7 +1020,7 @@ Relacionado:  RF-015 a RF-019, RNF-008
 - ☑ La priorización MoSCoW está definida y el MVP está claro (todos Must Have salvo RF-008 y RF-W01/02/03).
 - ☑ Todos los RNF (001-013) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009, RNF-013).
 - ☑ Los requerimientos de seguridad están analizados contra OWASP Top 10 (§5) — formalizados como RNF-008/009; el resto justificado como no aplicable al CLI offline del MVP.
-- ☑ El documento tiene número de versión (1.2) y fecha (2026-12-10).
+- ☑ El documento tiene número de versión (1.3) y fecha (2026-12-11).
 - ☑ Ubicación destino definida: `docs/F1_srs.md`.
 - ☑ Formato 48 equipos del Mundial 2026 cubierto en RF-010 (selección de mejores terceros con criterios configurables).
 - ☑ Validación zero-probability incorporada en RF-014.
@@ -953,3 +1032,6 @@ RF-014 ampliado (zero-probability), Won't Have explícito, RNF-003/005 actualiza
 **v1.2 (2026-12-10):** web pública de solo lectura (RF-015 a RF-019, EARS con
 comportamiento no deseado), RNF-010 a RNF-013 y §5 OWASP revisado para un servicio
 expuesto. Fuente de datos de próximos partidos pendiente de decisión (RF-018).
+
+**v1.3 (2026-12-11):** clubes argentinos (RF-020 y RF-021, §3.3), con eliminación
+90'/120'/penales para partidos de copa. Ver ADR-013.

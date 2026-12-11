@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import barra2 %}
+{% block titulo %}Clubes argentinos{% endblock %}
+{% block descripcion %}Predicciones de la Liga Profesional argentina con Elo y Dixon-Coles, con su historial de aciertos.{% endblock %}
+{% block contenido %}
+{% set t = clubes.temporada %}
+<p class="eti">Clubes · Liga Profesional</p>
+<h1>Fútbol <span class="dos">argentino</span></h1>
+<p class="bajada">El mismo motor que el de selecciones, entrenado aparte con los partidos de la Liga Profesional desde
+  2012. Por ahora muestra partidos destacados y el ranking de clubes.</p>
+
+{% if clubes.destacados %}
+<section class="grilla">
+  {% for d in clubes.destacados %}
+  <article class="tarjeta{% if d is sameas clubes.proximo %} destacada{% endif %}">
+    <p class="eti">{{ d.destacado.titulo }} · {{ d.destacado.fecha | dia }}</p>
+    <h2>{{ d.vista.a | es }} vs {{ d.vista.b | es }}</h2>
+    {% if d.eliminacion %}
+    {{ barra2(d.eliminacion.pasa_a, d.eliminacion.pasa_b, d.vista.a | es, d.vista.b | es) }}
+    <p class="nota">Probabilidad de salir campeón (90 minutos, alargue y penales).</p>
+    {% endif %}
+    <a class="lk" href="/clubes/{{ d.destacado.slug }}">Ver el partido <span aria-hidden="true">→</span></a>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="grilla metricas">
+  <div class="tarjeta"><h2>Aciertos fuera de muestra</h2>
+    <p class="cifra">{{ (t.aciertos / t.n_partidos) | pct }}</p>
+    <p>{{ t.aciertos }} de {{ t.n_partidos }} partidos desde el {{ t.desde | fecha }}, sin verlos. Al azar, 33 %.</p></div>
+  <div class="tarjeta"><h2>Log-loss</h2>
+    <p class="cifra">{{ t.log_loss | num(3) }} <small>vs {{ t.log_loss_uniforme | num(3) }}</small></p>
+    <p>Más bajo es mejor. La liga argentina es muy pareja: ganarle al azar ya cuesta.</p></div>
+</section>
+
+<h2>Ranking Elo de clubes</h2>
+<div class="tabla-scroll">
+<table class="dos-izq">
+  <caption>Clubes que jugaron en el último año. Goles: lo que espera Dixon-Coles contra un rival promedio, en cancha neutral. Datos hasta el {{ clubes.datos_hasta | fecha }}.</caption>
+  <thead><tr><th scope="col">#</th><th scope="col">Club</th><th scope="col">Elo</th>
+    <th scope="col">Goles a favor</th><th scope="col">Goles en contra</th><th scope="col">Partidos</th></tr></thead>
+  <tbody>
+    {% for f in clubes.ranking %}
+    <tr><td>{{ f.posicion }}</td><th scope="row">{{ f.equipo | es }}</th><td>{{ f.elo | round | int }}</td>
+      {% if f.goles_a_favor is not none %}<td>{{ f.goles_a_favor | num }}</td><td>{{ f.goles_en_contra | num }}</td><td>{{ f.n_partidos }}</td>
+      {% else %}<td colspan="3" class="nota">estimado desde Elo</td>{% endif %}</tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="nota">Resultados de <a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>: Liga
+  Profesional y Copa de la Liga, sin copas internacionales ni Copa Argentina.</p>
+{% endblock %}

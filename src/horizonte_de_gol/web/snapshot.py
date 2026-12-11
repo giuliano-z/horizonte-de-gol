@@ -35,6 +35,7 @@ from horizonte_de_gol.domain.backtesting.torneo import (
 )
 from horizonte_de_gol.domain.entities import (
     RONDAS,
+    ContextoPrediccion,
     Equipo,
     FinalProbable,
     Partido,
@@ -198,60 +199,93 @@ class SnapshotWeb:
         """RF-015. Raises ValueError si la consulta no es valida (la web responde 400)."""
         if not (self.conoce(a) and self.conoce(b)):
             raise ValueError("selección desconocida")
-        if a == b:
-            raise ValueError("las dos selecciones son la misma")
-        if sede not in SEDES:
-            raise ValueError("sede inválida")
-        # El dominio solo conoce "local" y "neutral": si B es local, se invierte el partido.
-        invertido = sede == "b"
-        local, visitante = (b, a) if invertido else (a, b)
-        partido = Partido(
-            Equipo(local),
-            Equipo(visitante),
-            self.datos_hasta_actual,
-            TipoSede.NEUTRAL if sede == "neutral" else TipoSede.LOCAL,
+        return vista_partido(
+            self.modelo_actual, self.historial_actual, self.datos_hasta_actual, a, b, sede, 2
         )
-        contexto = self.historial_actual.contexto(partido)
 
-        def desde_a(p: PrediccionWDL) -> ProbabilidadesAB:
-            if invertido:
-                return ProbabilidadesAB(gana_a=p.p_l, empate=p.p_d, gana_b=p.p_w)
-            return ProbabilidadesAB(gana_a=p.p_w, empate=p.p_d, gana_b=p.p_l)
 
-        predicciones = {n: self.modelo_actual.predictores[n].predecir(contexto) for n in NIVELES}
-        dc = self.modelo_actual.dixon_coles
-        lam, mu = goles_esperados(dc, contexto)
-        matriz = Capa1Predictor(dc).matriz_goles(contexto)
-        marcadores = tuple(
-            (j, i, p) if invertido else (i, j, p)
-            for i, j, p in matriz.marcadores_mas_probables(N_MARCADORES)
+def contexto_ab(
+    historial: HistorialPartidos, fecha: date, a: str, b: str, sede: str
+) -> tuple[ContextoPrediccion, bool]:
+    """Contexto del partido A vs B y si quedo invertido (el dominio solo conoce local y neutral).
+
+    Raises:
+        ValueError: si A y B son el mismo equipo o la sede no es neutral, a ni b.
+    """
+    if a == b:
+        raise ValueError("las dos selecciones son la misma")
+    if sede not in SEDES:
+        raise ValueError("sede inválida")
+    invertido = sede == "b"
+    local, visitante = (b, a) if invertido else (a, b)
+    partido = Partido(
+        Equipo(local),
+        Equipo(visitante),
+        fecha,
+        TipoSede.NEUTRAL if sede == "neutral" else TipoSede.LOCAL,
+    )
+    return historial.contexto(partido), invertido
+
+
+def vista_partido(
+    modelo: ModeloCargado,
+    historial: HistorialPartidos,
+    datos_hasta: date,
+    a: str,
+    b: str,
+    sede: str,
+    nivel_final: int,
+) -> VistaPartido:
+    """RF-015/RF-020: probabilidades por nivel, goles, marcadores y factores de A vs B.
+
+    `nivel_final` es el nivel que se muestra como prediccion (la barra).
+
+    Raises:
+        ValueError: si la consulta no es valida o el nivel no esta cargado.
+    """
+    if nivel_final not in modelo.predictores:
+        raise ValueError(f"el nivel {nivel_final} no esta cargado")
+    contexto, invertido = contexto_ab(historial, datos_hasta, a, b, sede)
+
+    def desde_a(p: PrediccionWDL) -> ProbabilidadesAB:
+        if invertido:
+            return ProbabilidadesAB(gana_a=p.p_l, empate=p.p_d, gana_b=p.p_w)
+        return ProbabilidadesAB(gana_a=p.p_w, empate=p.p_d, gana_b=p.p_l)
+
+    predicciones = {n: modelo.predictores[n].predecir(contexto) for n in NIVELES}
+    dc = modelo.dixon_coles
+    lam, mu = goles_esperados(dc, contexto)
+    matriz = Capa1Predictor(dc).matriz_goles(contexto)
+    marcadores = tuple(
+        (j, i, p) if invertido else (i, j, p)
+        for i, j, p in matriz.marcadores_mas_probables(N_MARCADORES)
+    )
+    factores = tuple(
+        AporteFactor(
+            nombre=nombre,
+            aplicado=c.delta.aplicado,
+            cambio_a=c.cambio_p_l if invertido else c.cambio_p_w,
+            cambio_empate=c.cambio_p_d,
+            cambio_b=c.cambio_p_w if invertido else c.cambio_p_l,
         )
-        factores = tuple(
-            AporteFactor(
-                nombre=nombre,
-                aplicado=c.delta.aplicado,
-                cambio_a=c.cambio_p_l if invertido else c.cambio_p_w,
-                cambio_empate=c.cambio_p_d,
-                cambio_b=c.cambio_p_w if invertido else c.cambio_p_l,
-            )
-            for nombre, c in sorted(predicciones[2].desglose.items())
-        )
-        pocos_datos = tuple(
-            e for e in (a, b) if (p := dc.equipos.get(Equipo(e))) is None or p.baja_confianza
-        )
-        return VistaPartido(
-            a=a,
-            b=b,
-            sede=sede,
-            final=desde_a(predicciones[2]),
-            por_nivel=tuple((NOMBRE_NIVEL[n], desde_a(predicciones[n])) for n in NIVELES),
-            goles_a=mu if invertido else lam,
-            goles_b=lam if invertido else mu,
-            marcadores=marcadores,
-            factores=factores,
-            pocos_datos=pocos_datos,
-            datos_hasta=self.datos_hasta_actual,
-        )
+        for nombre, c in sorted(predicciones[2].desglose.items())
+    )
+    pocos_datos = tuple(
+        e for e in (a, b) if (p := dc.equipos.get(Equipo(e))) is None or p.baja_confianza
+    )
+    return VistaPartido(
+        a=a,
+        b=b,
+        sede=sede,
+        final=desde_a(predicciones[nivel_final]),
+        por_nivel=tuple((NOMBRE_NIVEL[n], desde_a(predicciones[n])) for n in NIVELES),
+        goles_a=mu if invertido else lam,
+        goles_b=lam if invertido else mu,
+        marcadores=marcadores,
+        factores=factores,
+        pocos_datos=pocos_datos,
+        datos_hasta=datos_hasta,
+    )
 
 
 def _activas(jugados: pd.DataFrame, hasta: date) -> frozenset[str]:
@@ -260,7 +294,7 @@ def _activas(jugados: pd.DataFrame, hasta: date) -> frozenset[str]:
     return frozenset(recientes["equipo_local"]) | frozenset(recientes["equipo_visitante"])
 
 
-def _ranking(modelo: ModeloCargado, activas: frozenset[str]) -> tuple[FilaRanking, ...]:
+def ranking_elo(modelo: ModeloCargado, activas: frozenset[str]) -> tuple[FilaRanking, ...]:
     dc = modelo.dixon_coles
     ordenados = sorted(
         ((e, r) for e, r in modelo.artefactos.capa0.ratings.items() if e.nombre in activas),
@@ -292,9 +326,14 @@ def _ronda_real(equipo: Equipo, real: RecorridoReal) -> str:
     return "grupos"
 
 
-def _historial(
-    modelo_retro: ModeloCargado, jugados: pd.DataFrame, desde: date
+def historial_aciertos(
+    modelo_retro: ModeloCargado, jugados: pd.DataFrame, desde: date, nivel_final: int = 2
 ) -> tuple[ReporteBacktest, HistorialAciertos]:
+    """Backtest por nivel desde `desde` y los ultimos partidos con la prediccion de `nivel_final`.
+
+    Raises:
+        ValueError: si no hay partidos jugados desde `desde`.
+    """
     partidos = seleccionar_test_set(jugados, desde, None, None)
     if not partidos:
         raise ValueError(f"no hay partidos jugados desde {desde} para el historial de aciertos")
@@ -302,7 +341,7 @@ def _historial(
     reporte = evaluar(
         partidos, {ETIQUETA_NIVEL[n]: modelo_retro.predictores[n] for n in NIVELES}, contexto
     )
-    final = reporte.de(ETIQUETA_NIVEL[2])
+    final = reporte.de(ETIQUETA_NIVEL[nivel_final])
     torneos = dict(
         zip(
             zip(
@@ -314,7 +353,7 @@ def _historial(
     )
     ultimos = []
     for partido in partidos[-N_ULTIMOS:][::-1]:
-        prediccion = modelo_retro.predictores[2].predecir(contexto(partido))
+        prediccion = modelo_retro.predictores[nivel_final].predecir(contexto(partido))
         probabilidades = {"W": prediccion.p_w, "D": prediccion.p_d, "L": prediccion.p_l}
         elegido = max(probabilidades, key=lambda k: probabilidades[k])
         assert partido.goles_local is not None and partido.goles_visitante is not None
@@ -415,7 +454,7 @@ def construir_snapshot(config: ConfiguracionWeb) -> SnapshotWeb:
             finales=resultado.finales_frecuentes,
         )
 
-    backtest, historial = _historial(retro, jugados, retro.ratings_hasta)
+    backtest, historial = historial_aciertos(retro, jugados, retro.ratings_hasta)
     conocidas = {e.nombre for e in actual.artefactos.capa0.ratings}
     activas = _activas(jugados, actual.ratings_hasta) & conocidas
     return SnapshotWeb(
@@ -426,7 +465,7 @@ def construir_snapshot(config: ConfiguracionWeb) -> SnapshotWeb:
         equipos=tuple(sorted(conocidas)),
         equipos_conocidos=frozenset(conocidas),
         activas=tuple(sorted(activas, key=lambda n: (nombre_es(n).casefold(), n))),
-        ranking=_ranking(actual, activas),
+        ranking=ranking_elo(actual, activas),
         torneo_nombre=torneo_def.nombre,
         real=real,
         retro=niveles_retro,

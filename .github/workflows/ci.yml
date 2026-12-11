@@ -66,6 +66,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8000/salud
           curl -fsS "http://127.0.0.1:8000/partido?a=Argentina&b=Brazil&sede=neutral" | grep -q "Argentina vs Brasil"
+          curl -fsS http://127.0.0.1:8000/clubes/final-clausura-2026 | grep -q "River Plate vs Rosario Central"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/)" = "405"
           test "$(docker exec web id -u)" != "0"
           docker stats --no-stream web

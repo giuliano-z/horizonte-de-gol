@@ -221,6 +221,33 @@ NOMBRES_ES: dict[str, str] = {
 }
 
 
+NOMBRES_CLUBES: dict[str, str] = {
+    "Argentinos Jrs": "Argentinos Juniors",
+    "Arsenal Sarandi": "Arsenal de Sarandí",
+    "Atl. Rafaela": "Atlético de Rafaela",
+    "Atl. Tucuman": "Atlético Tucumán",
+    "Central Cordoba": "Central Córdoba",
+    "Colon Santa Fe": "Colón",
+    "Dep. Riestra": "Deportivo Riestra",
+    "Estudiantes L.P.": "Estudiantes de La Plata",
+    "Estudiantes Rio Cuarto": "Estudiantes de Río Cuarto",
+    "Gimnasia L.P.": "Gimnasia y Esgrima La Plata",
+    "Gimnasia Mendoza": "Gimnasia y Esgrima de Mendoza",
+    "Huracan": "Huracán",
+    "Ind. Rivadavia": "Independiente Rivadavia",
+    "Lanus": "Lanús",
+    "Newells Old Boys": "Newell's Old Boys",
+    "Olimpo Bahia Blanca": "Olimpo",
+    "San Martin S.J.": "San Martín de San Juan",
+    "San Martin T.": "San Martín de Tucumán",
+    "Sarmiento Junin": "Sarmiento de Junín",
+    "Talleres Cordoba": "Talleres",
+    "Union de Santa Fe": "Unión de Santa Fe",
+    "Velez Sarsfield": "Vélez Sarsfield",
+}
+"""Clubes argentinos tal como vienen de football-data.co.uk (ADR-013)."""
+
+
 def nombre_es(nombre: str) -> str:
     """Nombre para mostrar; si no esta traducido, el del dataset."""
-    return NOMBRES_ES.get(nombre, nombre)
+    return NOMBRES_ES.get(nombre) or NOMBRES_CLUBES.get(nombre, nombre)
