@@ -1,7 +1,7 @@
 # Web publica de Horizonte de Gol (RNF-012, ADR-011).
 # Los artefactos (modelo actual y retro) se generan en el build desde el dataset
 # versionado: la imagen no descarga nada al arrancar.
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
