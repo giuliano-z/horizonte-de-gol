@@ -1,5 +1,11 @@
 # Changelog
 
+## Licencia (2026-12-11)
+
+### Añadido
+- Licencia MIT para el código (`LICENSE`, `pyproject.toml`, README). Los datos y recursos de
+  terceros conservan las suyas.
+
 ## Banderas y explicaciones en la web (2026-12-11)
 
 ### Añadido
