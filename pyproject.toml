@@ -3,6 +3,8 @@ name = "horizonte-de-gol"
 version = "0.1.0"
 description = "Motor de prediccion de resultados deportivos (Elo + Dixon-Coles + Monte Carlo)"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",

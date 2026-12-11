@@ -3,6 +3,7 @@
 [![CI](https://github.com/giuliano-z/horizonte-de-gol/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/giuliano-z/horizonte-de-gol/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-2C679A)
 ![mypy strict](https://img.shields.io/badge/mypy-strict-2C679A)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-2C679A)](LICENSE)
 
 **Motor de predicción de fútbol por capas, con backtesting honesto y una web pública.**
 Elo, Dixon-Coles, factores circunstanciales y Monte Carlo, validados contra partidos que el
@@ -149,6 +150,13 @@ uv run pip-audit --skip-editable
 - Liga argentina: [football-data.co.uk](https://www.football-data.co.uk/argentina.php), solo resultados.
 
 Los datasets están versionados en `data/raw/` con su checksum ([detalle](data/README.md)).
+
+## Licencia
+
+El código está bajo licencia [MIT](LICENSE). Los datos y los recursos de terceros conservan las
+suyas: resultados de selecciones CC0, banderas de flag-icons (MIT), tipografías SIL OFL 1.1
+(ver `src/horizonte_de_gol/web/estaticos/`). Los resultados de la liga argentina vienen de
+football-data.co.uk, que no publica licencia: se usan citando la fuente.
 
 ## Autor
 
