@@ -1,5 +1,16 @@
 # Changelog
 
+## Tablas de la web (2026-12-12)
+
+### Corregido
+- La hoja de estilos se pide con una huella de su contenido (`estilo.css?v=...`). Un navegador
+  que tenía en caché el CSS anterior mostraba el texto de la ventanita del Elo dentro del
+  encabezado y estiraba la tabla.
+
+### Cambiado
+- En el teléfono, las tablas tienen celdas más compactas, encabezados en dos líneas y el nombre
+  del equipo fijo al deslizar hacia el costado.
+
 ## Licencia (2026-12-11)
 
 ### Añadido
