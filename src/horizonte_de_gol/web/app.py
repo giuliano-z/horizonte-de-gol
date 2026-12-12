@@ -5,6 +5,7 @@ es la fabrica que usa uvicorn en produccion.
 """
 
 import functools
+import hashlib
 import logging
 import os
 import re
@@ -104,6 +105,12 @@ def _dia(valor: date) -> str:
     return f"{_DIAS[valor.weekday()]} {valor.day}/{valor.month}"
 
 
+def _version_de(archivo: Path) -> str:
+    """Huella corta del contenido: cambia el enlace cuando cambia el archivo, así ningún
+    navegador mezcla HTML nuevo con un CSS viejo que tenía en caché."""
+    return hashlib.sha256(archivo.read_bytes()).hexdigest()[:12]
+
+
 def _plantillas(
     snapshot: SnapshotWeb, clubes: SnapshotClubes, url_repo: str | None
 ) -> Jinja2Templates:
@@ -131,6 +138,7 @@ def _plantillas(
         nombre_nivel=NOMBRE_NIVEL,
         nombre_ronda=NOMBRE_RONDA,
         anios_activa=ANIOS_ACTIVA,
+        version_css=_version_de(AQUI / "estaticos" / "estilo.css"),
     )
     return plantillas
 

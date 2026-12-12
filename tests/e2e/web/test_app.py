@@ -1,5 +1,6 @@
 """Paginas de la web (RF-015 a RF-019) y seguridad de punta a punta (RNF-011, RNF-013)."""
 
+import hashlib
 import re
 from dataclasses import replace
 from urllib.parse import quote
@@ -8,7 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from horizonte_de_gol.domain.entities import Equipo
-from horizonte_de_gol.web.app import _pct, crear_app
+from horizonte_de_gol.web.app import AQUI, _pct, crear_app
 from horizonte_de_gol.web.clubes import SnapshotClubes
 from horizonte_de_gol.web.nombres import nombre_es
 from horizonte_de_gol.web.seguridad import OpcionesSeguridad
@@ -237,3 +238,15 @@ def test_partido_explica_las_probabilidades_en_ventanitas(cliente: TestClient) -
     assert "<title>Gana Argentina:" in texto
     assert "¿Cómo se lee esto?" in texto
     assert '<img class="bandera bandera-grande" src="/estaticos/banderas/ar.svg"' in texto
+
+
+def test_hoja_de_estilos_versionada_por_contenido(cliente: TestClient) -> None:
+    """Un navegador con el CSS viejo en caché no debe ver la página nueva sin estilos (ventanitas
+    abiertas en los encabezados): el enlace cambia cuando cambia el contenido del CSS."""
+    css = (AQUI / "estaticos" / "estilo.css").read_bytes()
+    version = hashlib.sha256(css).hexdigest()[:12]
+    html = cliente.get("/clubes").text
+    assert f'href="/estaticos/estilo.css?v={version}"' in html
+    respuesta = cliente.get(f"/estaticos/estilo.css?v={version}")
+    assert respuesta.status_code == 200
+    assert respuesta.content == css

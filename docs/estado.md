@@ -54,6 +54,9 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   mismo motor con datos de football-data.co.uk, K=16/V=60 elegidos en 2025, nivel final 0+1.
   Temporada 2026 fuera de muestra (508 partidos): 44,7 % de aciertos, log-loss 1,057 (uniforme
   1,099). Página de la final del Clausura (River–Central) con 90'/alargue/penales.
+- ✅ Repo público y protegido (2026-12-12): MIT, `SECURITY.md`, Dependabot, secret scanning con
+  push protection, CodeQL y ruleset `proteger-main` (PR obligatorio con CI verde y rama al día,
+  sin force push ni borrado). Railway espera a CI antes de desplegar.
 
 ## Próximo paso inmediato
 Después de la final del 12/12: registrar el resultado de River–Central como acierto o fallo.
@@ -89,6 +92,11 @@ F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año el
 In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
+2026-12-12 — Seguridad del repo cerrada (ajustes aplicados por Giuliano y verificados por API).
+Tablas de la web: CSS versionado por contenido (un navegador con el CSS viejo en caché mostraba
+el texto de las ventanitas dentro de los encabezados) y tablas más compactas en el teléfono, con
+el nombre fijo al deslizar.
+
 2026-12-11 — Web publicada en Railway. Modelo de clubes y página de la final del Clausura
 2026 (River Plate vs Rosario Central), con probabilidades de 90 minutos, alargue y penales.
 

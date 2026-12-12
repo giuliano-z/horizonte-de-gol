@@ -241,6 +241,18 @@ tbody tr:hover { background: var(--claro); }
 .tabla-retro .ronda-campeon { background: var(--campo); font-weight: 700; }
 .tabla-retro .ronda-campeon th::after { content: " ★"; color: var(--oro-texto); }
 .tabla-retro .ronda-final { background: var(--claro); }
+/* En el teléfono: celdas más compactas, encabezados en dos líneas y el nombre fijo al deslizar */
+@media (max-width: 640px) {
+  table { font-size: 14px; }
+  th, td { padding: 8px 6px; }
+  thead th { white-space: normal; letter-spacing: .02em; vertical-align: bottom; }
+  thead th:has(.ayuda) { white-space: nowrap; }
+  .dos-izq td:first-child { padding-right: 8px; }
+  .tabla-scroll tbody th { position: sticky; left: 0; z-index: 1; background: var(--fondo); box-shadow: 1px 0 0 var(--linea); }
+  .tabla-scroll tbody tr:hover th { background: var(--claro); }
+  .tabla-retro .ronda-campeon th { background: var(--campo); }
+  .tabla-retro .ronda-final th { background: var(--claro); }
+}
 .si { color: var(--azul); font-weight: 700; }
 .no { color: var(--suave); }
 
