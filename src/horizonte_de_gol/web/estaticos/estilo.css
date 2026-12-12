@@ -250,8 +250,8 @@ tbody tr:hover { background: var(--claro); }
   .dos-izq td:first-child { padding-right: 8px; }
   .tabla-scroll tbody th { position: sticky; left: 0; z-index: 1; background: var(--fondo); box-shadow: 1px 0 0 var(--linea); }
   .tabla-scroll tbody tr:hover th { background: var(--claro); }
-  .tabla-retro .ronda-campeon th { background: var(--campo); }
-  .tabla-retro .ronda-final th { background: var(--claro); }
+  .tabla-retro tbody tr.ronda-campeon th { background: var(--campo); }
+  .tabla-retro tbody tr.ronda-final th { background: var(--claro); }
 }
 .si { color: var(--azul); font-weight: 700; }
 .no { color: var(--suave); }
