@@ -3,7 +3,7 @@
 {% set v = d.vista %}
 {% set p = d.destacado %}
 {% block titulo %}{{ v.a | es }} vs {{ v.b | es }}: {{ p.titulo }}{% endblock %}
-{% block descripcion %}{{ p.titulo }}. {% if d.eliminacion %}Campeón: {{ v.a | es }} {{ d.eliminacion.pasa_a | pct }}, {{ v.b | es }} {{ d.eliminacion.pasa_b | pct }}.{% else %}{{ v.a | es }} {{ v.final.gana_a | pct }}, empate {{ v.final.empate | pct }}, {{ v.b | es }} {{ v.final.gana_b | pct }}.{% endif %}{% endblock %}
+{% block descripcion %}{{ p.titulo }}. {% if d.eliminacion %}Campeón: {{ v.a | es }} {{ d.campeon_a | pct }}, {{ v.b | es }} {{ d.campeon_b | pct }}.{% else %}{{ v.a | es }} {{ v.final.gana_a | pct }}, empate {{ v.final.empate | pct }}, {{ v.b | es }} {{ v.final.gana_b | pct }}.{% endif %}{% endblock %}
 {% block contenido %}
 {% set e = d.eliminacion %}
 <p class="eti">Clubes · {{ p.competicion }}</p>
@@ -15,8 +15,8 @@
 {% if e %}
 <section class="tarjeta destacada">
   <h2>¿Quién sale campeón?</h2>
-  {{ barra2(e.pasa_a, e.pasa_b, v.a | es, v.b | es, "sale campeón") }}
-  <p class="nota">Suma los 90 minutos, el alargue y los penales.</p>
+  {{ barra2(d.campeon_a, d.campeon_b, v.a | es, v.b | es, "sale campeón") }}
+  <p class="nota">Suma los 90 minutos, el alargue y los penales{% if d.tanda %} (por pateador){% endif %}.</p>
 </section>
 {% endif %}
 
@@ -57,8 +57,30 @@
   </tbody>
 </table>
 </div>
+{% if d.tanda %}{% set t = d.tanda %}
+<p class="nota">Hay alargue en el {{ e.alargue | pct }} de los casos. El alargue usa los mismos goles esperados en
+  30 minutos; los penales se calculan por pateador (abajo).</p>
+
+<h2>Si hay penales{{ ayuda("Cada pateador convierte con su historial acercado a un 75 %: se le suman 10 penales ficticios a ese promedio. Con pocos tiros queda cerca del promedio; con muchos manda su registro. Cinco por lado; si empatan, muerte súbita como una moneda. No incluye a los arqueros.") }}</h2>
+<p>{{ v.a | es }} gana la tanda en el <strong>{{ t.gana_a | pct }}</strong> de los casos.
+  Con eso, campeón: {{ v.a | es }} {{ t.campeon_a | pct }} · {{ v.b | es }} {{ t.campeon_b | pct }}.</p>
+<div class="tabla-scroll">
+<table>
+  <caption>Pateadores titulares y su probabilidad de convertir</caption>
+  <thead><tr><th scope="col">{{ v.a | es }}</th><th scope="col">Registro</th><th scope="col">Convierte</th><th scope="col">{{ v.b | es }}</th><th scope="col">Registro</th><th scope="col">Convierte</th></tr></thead>
+  <tbody>
+    {% for pa in t.a %}{% set pb = t.b[loop.index0] %}
+    <tr><th scope="row">{{ pa.nombre }}</th><td>{% if pa.pateados %}{{ pa.convertidos }}/{{ pa.pateados }}{% else %}sin datos{% endif %}</td><td>{{ pa.conversion | pct }}</td>
+      <th scope="row">{{ pb.nombre }}</th><td>{% if pb.pateados %}{{ pb.convertidos }}/{{ pb.pateados }}{% else %}sin datos{% endif %}</td><td>{{ pb.conversion | pct }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="nota">Registros de prensa (<a href="{{ t.fuente }}" rel="noopener">fuente</a> y crónicas de las tandas de 2026). De {{ v.b | es }} hay pocos datos, así que sus números quedan cerca del promedio.</p>
+{% else %}
 <p class="nota">Hay alargue en el {{ e.alargue | pct }} de los casos. El alargue usa los mismos goles esperados en
   30 minutos; los penales se tratan como una moneda, porque no hay datos que digan quién patea mejor.</p>
+{% endif %}
 {% endif %}
 
 <h2>Qué aporta cada capa{{ ayuda("Cada fila suma una capa: el Elo solo, después los goles de Dixon-Coles y por último la forma, los cruces previos y el descanso.") }}</h2>

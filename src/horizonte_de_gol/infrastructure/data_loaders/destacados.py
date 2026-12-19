@@ -20,6 +20,22 @@ class DestacadosInvalidosError(ValueError):
 
 
 @dataclass(frozen=True)
+class Pateador:
+    nombre: str
+    convertidos: int
+    pateados: int
+
+
+@dataclass(frozen=True)
+class PenalesDestacado:
+    """Los cinco pateadores de cada lado para la tanda (RF-022) y de donde salen sus registros."""
+
+    local: tuple[Pateador, ...]
+    visitante: tuple[Pateador, ...]
+    fuente: str
+
+
+@dataclass(frozen=True)
 class PartidoDestacado:
     slug: str
     titulo: str
@@ -34,6 +50,29 @@ class PartidoDestacado:
     modelo: Literal["clubes"]
     fuente: str
     """De donde sale el dato del partido (fecha, sede, formato): un enlace oficial o de prensa."""
+    penales: PenalesDestacado | None = None
+
+
+class _PateadorSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    nombre: str = Field(min_length=1, max_length=40)
+    convertidos: int = Field(ge=0)
+    pateados: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _coherente(self) -> "_PateadorSchema":
+        if self.convertidos > self.pateados:
+            raise ValueError(f"{self.nombre}: mas convertidos que pateados")
+        return self
+
+
+class _PenalesSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    local: list[_PateadorSchema] = Field(min_length=5, max_length=5)
+    visitante: list[_PateadorSchema] = Field(min_length=5, max_length=5)
+    fuente: str = Field(pattern=r"^https://")
 
 
 class _DestacadoSchema(BaseModel):
@@ -51,6 +90,7 @@ class _DestacadoSchema(BaseModel):
     eliminacion: bool
     modelo: Literal["clubes"]
     fuente: str = Field(pattern=r"^https://")
+    penales: _PenalesSchema | None = None
 
     @model_validator(mode="after")
     def _distintos(self) -> "_DestacadoSchema":
@@ -85,4 +125,16 @@ def cargar_destacados(path: Path) -> tuple[PartidoDestacado, ...]:
     slugs = [d.slug for d in archivo.destacados]
     if len(slugs) != len(set(slugs)):
         raise DestacadosInvalidosError(f"'{path}' repite un slug: {slugs}")
-    return tuple(PartidoDestacado(**d.model_dump()) for d in archivo.destacados)
+    return tuple(_a_entidad(d) for d in archivo.destacados)
+
+
+def _a_entidad(d: _DestacadoSchema) -> PartidoDestacado:
+    datos = d.model_dump(exclude={"penales"})
+    penales = None
+    if d.penales is not None:
+        penales = PenalesDestacado(
+            local=tuple(Pateador(**p.model_dump()) for p in d.penales.local),
+            visitante=tuple(Pateador(**p.model_dump()) for p in d.penales.visitante),
+            fuente=d.penales.fuente,
+        )
+    return PartidoDestacado(**datos, penales=penales)

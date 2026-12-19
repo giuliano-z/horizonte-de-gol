@@ -140,3 +140,22 @@ def test_eliminacion_con_el_local_como_b_espeja_la_de_local_a(
 def test_ventanita_de_la_final_dice_quien_sale_campeon(cliente: TestClient) -> None:
     texto = cliente.get("/clubes/final-clausura-2026").text
     assert 'role="tooltip">River Plate sale campeón:' in texto
+
+
+def test_el_trofeo_usa_la_tanda_por_pateador(cliente: TestClient, clubes: SnapshotClubes) -> None:
+    trofeo = clubes.destacado("trofeo-de-campeones-2026")
+    assert trofeo is not None and trofeo.tanda is not None and trofeo.eliminacion is not None
+    t, e = trofeo.tanda, trofeo.eliminacion
+    assert t.campeon_a + t.campeon_b == pytest.approx(1.0)
+    assert t.campeon_a == pytest.approx(e.a_90 + e.a_alargue + e.penales * t.gana_a)
+    assert trofeo.campeon_a == t.campeon_a
+    html = cliente.get("/clubes/trofeo-de-campeones-2026").text
+    assert "Si hay penales" in html
+    assert "Gonzalo Montiel" in html and "19/21" in html
+    assert _pct(t.gana_a) in html
+
+
+def test_la_final_sin_pateadores_sigue_siendo_moneda(clubes: SnapshotClubes) -> None:
+    final = clubes.destacado("final-clausura-2026")
+    assert final is not None and final.tanda is None and final.eliminacion is not None
+    assert final.campeon_a == final.eliminacion.pasa_a
