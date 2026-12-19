@@ -76,7 +76,8 @@
   </tbody>
 </table>
 </div>
-<p class="nota">Registros de prensa (<a href="{{ t.fuente }}" rel="noopener">fuente</a> y crónicas de las tandas de 2026). De {{ v.b | es }} hay pocos datos, así que sus números quedan cerca del promedio.</p>
+<p class="nota">Registro: penales en partido de toda la carrera (<a href="{{ t.fuente }}" rel="noopener">fuente</a>). Con pocos tiros, el número queda cerca del promedio.</p>
+{% if t.nota %}<p class="nota">{{ t.nota }}</p>{% endif %}
 {% else %}
 <p class="nota">Hay alargue en el {{ e.alargue | pct }} de los casos. El alargue usa los mismos goles esperados en
   30 minutos; los penales se tratan como una moneda, porque no hay datos que digan quién patea mejor.</p>
