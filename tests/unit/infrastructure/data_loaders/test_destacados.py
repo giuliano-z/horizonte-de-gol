@@ -81,3 +81,35 @@ def test_errores_de_archivo(tmp_path: Path) -> None:
         cargar_destacados(tmp_path / "nada.yaml")
     with pytest.raises(DestacadosInvalidosError, match="YAML"):
         cargar_destacados(_archivo(tmp_path, "destacados: [\n"))
+
+
+def _con_penales(local: str, visitante: str) -> str:
+    return (
+        _VALIDO.rstrip("\n")
+        + "\n    penales:\n      fuente: https://ejemplo.com\n"
+        + "      local:\n"
+        + local
+        + "      visitante:\n"
+        + visitante
+    )
+
+
+_CINCO = "".join(f"        - {{nombre: J{i}, convertidos: 1, pateados: 2}}\n" for i in range(5))
+
+
+def test_carga_los_pateadores(tmp_path: Path) -> None:
+    (d,) = cargar_destacados(_archivo(tmp_path, _con_penales(_CINCO, _CINCO)))
+    assert d.penales is not None
+    assert len(d.penales.local) == 5 and d.penales.local[0].pateados == 2
+
+
+def test_rechaza_lado_con_cuatro_pateadores(tmp_path: Path) -> None:
+    cuatro = "".join(_CINCO.splitlines(keepends=True)[:4])
+    with pytest.raises(DestacadosInvalidosError, match="esquema"):
+        cargar_destacados(_archivo(tmp_path, _con_penales(cuatro, _CINCO)))
+
+
+def test_rechaza_mas_goles_que_tiros(tmp_path: Path) -> None:
+    malo = _CINCO.replace("convertidos: 1, pateados: 2", "convertidos: 3, pateados: 2", 1)
+    with pytest.raises(DestacadosInvalidosError, match="esquema"):
+        cargar_destacados(_archivo(tmp_path, _con_penales(malo, _CINCO)))

@@ -25,3 +25,18 @@ destacados:
     eliminacion: true
     modelo: clubes
     fuente: https://442.perfil.com/noticias/futbol/river-y-belgrano-trofeo-de-campeones-dia-hora-tv-entradas-y-reglamento.phtml
+    # RF-022: titulares confirmados (FotMob) con registro conocido; "sin datos" queda en el promedio.
+    penales:
+      fuente: https://elintransigente.com/2026/12/02/maldicion-penales-river-buscara-evitar-independiente/
+      local:
+        - {nombre: Gonzalo Montiel, convertidos: 19, pateados: 21}
+        - {nombre: Ángel Correa, convertidos: 2, pateados: 2}
+        - {nombre: Thiago Almada, convertidos: 3, pateados: 4}
+        - {nombre: Sebastián Driussi, convertidos: 2, pateados: 5}
+        - {nombre: Marcos Acuña, convertidos: 0, pateados: 0}
+      visitante:
+        - {nombre: Lucas Passerini, convertidos: 1, pateados: 3}
+        - {nombre: Lucas Zelarayán, convertidos: 0, pateados: 2}
+        - {nombre: Franco Vázquez, convertidos: 0, pateados: 1}
+        - {nombre: Ramiro Hernandes, convertidos: 0, pateados: 0}
+        - {nombre: A. Sánchez, convertidos: 0, pateados: 0}

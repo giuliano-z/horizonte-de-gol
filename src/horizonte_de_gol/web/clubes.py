@@ -18,8 +18,13 @@ from horizonte_de_gol.domain.layers.capa3_montecarlo.eliminacion import (
     FRACCION_ALARGUE,
     probabilidades_eliminacion,
 )
+from horizonte_de_gol.domain.layers.capa3_montecarlo.tanda import (
+    conversion_suavizada,
+    prob_gana_tanda,
+)
 from horizonte_de_gol.infrastructure.data_loaders.destacados import (
     PartidoDestacado,
+    Pateador,
     cargar_destacados,
 )
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
@@ -71,6 +76,26 @@ class EnfrentamientoPrevio:
 
 
 @dataclass(frozen=True)
+class PateadorVista:
+    nombre: str
+    convertidos: int
+    pateados: int
+    conversion: float
+
+
+@dataclass(frozen=True)
+class VistaTanda:
+    """Tanda por pateador (RF-022): reemplaza la moneda de los penales para el campeon."""
+
+    a: tuple[PateadorVista, ...]
+    b: tuple[PateadorVista, ...]
+    gana_a: float
+    campeon_a: float
+    campeon_b: float
+    fuente: str
+
+
+@dataclass(frozen=True)
 class VistaDestacado:
     destacado: PartidoDestacado
     vista: VistaPartido
@@ -78,6 +103,20 @@ class VistaDestacado:
     previos: tuple[EnfrentamientoPrevio, ...]
     puesto_a: int | None
     puesto_b: int | None
+    tanda: VistaTanda | None = None
+
+    @property
+    def campeon_a(self) -> float | None:
+        """Probabilidad de campeon de A: con la tanda por pateador si la hay (RF-022)."""
+        if self.tanda is not None:
+            return self.tanda.campeon_a
+        return self.eliminacion.pasa_a if self.eliminacion is not None else None
+
+    @property
+    def campeon_b(self) -> float | None:
+        if self.tanda is not None:
+            return self.tanda.campeon_b
+        return self.eliminacion.pasa_b if self.eliminacion is not None else None
 
 
 @dataclass(frozen=True)
@@ -125,6 +164,31 @@ def _eliminacion(
         alargue=p.alargue,
         pasa_a=p.pasa_local,
         pasa_b=p.pasa_visitante,
+    )
+
+
+def _tanda(d: PartidoDestacado, e: EliminacionAB) -> VistaTanda:
+    if d.penales is None:
+        raise ValueError(f"el destacado '{d.slug}' no tiene pateadores")
+
+    def vista(lado: tuple[Pateador, ...]) -> tuple[PateadorVista, ...]:
+        return tuple(
+            PateadorVista(
+                p.nombre, p.convertidos, p.pateados, conversion_suavizada(p.convertidos, p.pateados)
+            )
+            for p in lado
+        )
+
+    a, b = vista(d.penales.local), vista(d.penales.visitante)
+    gana_a = prob_gana_tanda([p.conversion for p in a], [p.conversion for p in b])
+    campeon_a = e.a_90 + e.a_alargue + e.penales * gana_a
+    return VistaTanda(
+        a=a,
+        b=b,
+        gana_a=gana_a,
+        campeon_a=campeon_a,
+        campeon_b=1.0 - campeon_a,
+        fuente=d.penales.fuente,
     )
 
 
@@ -191,6 +255,13 @@ def construir_clubes(config: ConfiguracionWeb) -> SnapshotClubes:
         if desconocidos:
             raise ValueError(f"el destacado '{d.slug}' nombra clubes sin rating: {desconocidos}")
         sede = "neutral" if d.sede == "neutral" else "a"
+        eliminacion = (
+            _eliminacion(actual, historial, actual.ratings_hasta, d.local, d.visitante, sede)
+            if d.eliminacion
+            else None
+        )
+        if d.penales is not None and eliminacion is None:
+            raise ValueError(f"el destacado '{d.slug}' tiene pateadores pero no es de eliminacion")
         vistas.append(
             VistaDestacado(
                 destacado=d,
@@ -203,16 +274,11 @@ def construir_clubes(config: ConfiguracionWeb) -> SnapshotClubes:
                     sede,
                     NIVEL_FINAL_CLUBES,
                 ),
-                eliminacion=(
-                    _eliminacion(
-                        actual, historial, actual.ratings_hasta, d.local, d.visitante, sede
-                    )
-                    if d.eliminacion
-                    else None
-                ),
+                eliminacion=eliminacion,
                 previos=_previos(jugados, d.local, d.visitante),
                 puesto_a=puestos.get(d.local),
                 puesto_b=puestos.get(d.visitante),
+                tanda=_tanda(d, eliminacion) if d.penales is not None and eliminacion else None,
             )
         )
     return SnapshotClubes(
