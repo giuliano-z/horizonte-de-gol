@@ -33,6 +33,7 @@ class PenalesDestacado:
     local: tuple[Pateador, ...]
     visitante: tuple[Pateador, ...]
     fuente: str
+    nota: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,7 @@ class _PenalesSchema(BaseModel):
     local: list[_PateadorSchema] = Field(min_length=5, max_length=5)
     visitante: list[_PateadorSchema] = Field(min_length=5, max_length=5)
     fuente: str = Field(pattern=r"^https://")
+    nota: str | None = Field(default=None, max_length=300)
 
 
 class _DestacadoSchema(BaseModel):
@@ -136,5 +138,6 @@ def _a_entidad(d: _DestacadoSchema) -> PartidoDestacado:
             local=tuple(Pateador(**p.model_dump()) for p in d.penales.local),
             visitante=tuple(Pateador(**p.model_dump()) for p in d.penales.visitante),
             fuente=d.penales.fuente,
+            nota=d.penales.nota,
         )
     return PartidoDestacado(**datos, penales=penales)

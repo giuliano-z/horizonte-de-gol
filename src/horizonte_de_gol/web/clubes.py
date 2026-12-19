@@ -93,6 +93,7 @@ class VistaTanda:
     campeon_a: float
     campeon_b: float
     fuente: str
+    nota: str | None = None
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,7 @@ def _tanda(d: PartidoDestacado, e: EliminacionAB) -> VistaTanda:
         campeon_a=campeon_a,
         campeon_b=1.0 - campeon_a,
         fuente=d.penales.fuente,
+        nota=d.penales.nota,
     )
 
 

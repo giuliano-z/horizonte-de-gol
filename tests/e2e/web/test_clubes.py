@@ -151,7 +151,8 @@ def test_el_trofeo_usa_la_tanda_por_pateador(cliente: TestClient, clubes: Snapsh
     assert trofeo.campeon_a == t.campeon_a
     html = cliente.get("/clubes/trofeo-de-campeones-2026").text
     assert "Si hay penales" in html
-    assert "Gonzalo Montiel" in html and "19/21" in html
+    assert "Gonzalo Montiel" in html and "9/10" in html
+    assert t.nota is not None and "Actualizado" in html
     assert _pct(t.gana_a) in html
 
 
