@@ -3,7 +3,7 @@ proyecto: Horizonte de Gol
 tipo: motor de prediccion de futbol de selecciones (libreria + CLI + web publica)
 estado: activo
 fase: F3 · Construcción (GZSM 2.0, módulo Construir) · modo autónomo
-ultimo_update: 2026-12-11
+ultimo_update: 2026-12-19
 stack: Python 3.11+ · numpy/scipy/pandas · Pydantic v2 + PyYAML · Typer · pytest+Hypothesis · ruff+mypy+pip-audit · (web) FastAPI
 ---
 
@@ -92,6 +92,10 @@ F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año el
 In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
+2026-12-19 — Destacado del Trofeo de Campeones 2026 (River Plate vs Belgrano, Kempes, sede
+neutral). El dataset de clubes sigue al 2026-12-06: falta la final del Clausura del 12/12, por
+eso el inicio todavía la muestra como próximo destacado (ítem 16 del backlog).
+
 2026-12-12 — Seguridad del repo cerrada (ajustes aplicados por Giuliano y verificados por API).
 Tablas de la web: CSS versionado por contenido (un navegador con el CSS viejo en caché mostraba
 el texto de las ventanitas dentro de los encabezados) y tablas más compactas en el teléfono, con

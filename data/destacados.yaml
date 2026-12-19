@@ -13,3 +13,15 @@ destacados:
     eliminacion: true
     modelo: clubes
     fuente: https://442.perfil.com/noticias/futbol/river-y-rosario-central-definen-el-clausura-2026-fecha-sede-y-como-se-juega-la-final.phtml
+  - slug: trofeo-de-campeones-2026
+    titulo: Trofeo de Campeones 2026
+    competicion: Liga Profesional
+    fecha: 2026-12-19
+    hora: "19:30"
+    local: River Plate
+    visitante: Belgrano
+    sede: neutral
+    lugar: Estadio Mario Alberto Kempes, Córdoba
+    eliminacion: true
+    modelo: clubes
+    fuente: https://442.perfil.com/noticias/futbol/river-y-belgrano-trofeo-de-campeones-dia-hora-tv-entradas-y-reglamento.phtml

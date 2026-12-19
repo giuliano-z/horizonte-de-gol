@@ -33,8 +33,8 @@ def _archivo(tmp_path: Path, texto: str) -> Path:
     return p
 
 
-def test_carga_el_destacado_del_repo() -> None:
-    (final,) = cargar_destacados(Path("data/destacados.yaml"))
+def test_carga_los_destacados_del_repo() -> None:
+    final, trofeo = cargar_destacados(Path("data/destacados.yaml"))
     assert (final.local, final.visitante, final.sede) == (
         "River Plate",
         "Rosario Central",
@@ -42,6 +42,9 @@ def test_carga_el_destacado_del_repo() -> None:
     )
     assert final.eliminacion
     assert final.fecha == date(2026, 12, 12)
+    assert (trofeo.local, trofeo.visitante, trofeo.sede) == ("River Plate", "Belgrano", "neutral")
+    assert trofeo.eliminacion
+    assert trofeo.fecha == date(2026, 12, 19)
 
 
 def test_carga_un_archivo_valido(tmp_path: Path) -> None:
