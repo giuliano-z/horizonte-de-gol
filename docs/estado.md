@@ -59,9 +59,9 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   sin force push ni borrado). Railway espera a CI antes de desplegar.
 
 ## Próximo paso inmediato
-Especificar los pronósticos automáticos (ítem 20 del backlog) y esperar el OK de Giuliano antes de
-construir. Sigue pendiente registrar el resultado de River–Central (12/12) como acierto o fallo.
-Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
+Construir los [pronósticos automáticos](specs/RF-023-025-pronosticos-automaticos.md) (RF-023 a RF-025, aprobados
+el 2026-12-28; ADR-014 y ADR-015). Orden: dataset de clubes, dominio y CLI, corrida diaria, web. Listo antes
+del jueves 21/01/2027. Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
 como factores, Champions/Libertadores (después de enero). Datos oficiales FIFA para el Anexo C.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
@@ -88,13 +88,18 @@ enfrentamiento directo ni fair play (ADR-009).
 18. [ ] Factores altitud y clima (Open-Meteo)
 19. [ ] Champions y Libertadores
 20. [ ] Pronósticos automáticos por fecha, publicados antes del partido y puntuados después
-    (falta la spec y el OK de Giuliano; se apoya en los ítems 16 y 17)
+    ([spec](specs/RF-023-025-pronosticos-automaticos.md) aprobada, en construcción. Incluye el ítem 16)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral.
 In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
+2026-12-28 — Especificados y aprobados los pronósticos automáticos (SRS v1.4): fixture oficial de AFA, resultados de
+futbol-argentino-data (CC BY-SA, reemplaza a football-data.co.uk: Giuliano no quiere depender de un permiso),
+registro inmutable en una rama aparte y corrida diaria en GitHub Actions.
+`ARG.csv` volvió a bajar bien (6.490 partidos, hasta la final del 12/12). River–Belgrano terminó 4-0.
+
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway
 de Zelwex, con mejoras. En el repo: límite de estáticos por IP (300 por minuto), imágenes por hash,
 IP del cliente por `X-Real-IP` (ADR-011, enmienda) y los PRs de Dependabot de fastapi, pyyaml,

@@ -52,6 +52,10 @@ esquema de martj42 (fecha, local, visitante, goles, torneo, neutral) y devuelve 
   dominio.
 - Los destacados vencidos quedan en la página hasta que se registre su resultado (pendiente).
 
+## Enmienda (2026-12-28): fuente de datos
+[ADR-014](ADR-014-fuentes-fixture-y-resultados.md) reemplaza football-data.co.uk por futbol-argentino-data, que tiene
+licencia abierta. El resto de esta decisión sigue igual.
+
 ## Señal de cambio
 Revisar si la Capa 2 empieza a mejorar el log-loss de clubes en una temporada nueva, si
 aparece una fuente con licencia explícita o con copas (Libertadores, Copa Argentina), o si

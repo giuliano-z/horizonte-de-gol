@@ -1,9 +1,12 @@
 # SRS — Horizonte de Gol
 
-**Versión:** 1.3 · **Fecha:** 2026-12-11
+**Versión:** 1.4 · **Fecha:** 2026-12-28
 **Metodología:** GZSM v1.0 — Fase F1 (Ingeniería de Requerimientos)
 **Modo GZSM:** A — Estratégico
 **Estado:** Cerrado. Secciones 1-7 completas (ver "Estado del documento" al pie).
+**Cambios v1.4:** pronósticos automáticos (§3.4, RF-023 a RF-025). Un proceso descarga
+resultados de internet, sin API keys, y la web lee un registro público (enmienda a RNF-012).
+Los datos de clubes pasan a una fuente con licencia abierta. Ver ADR-014 y ADR-015.
 **Cambios v1.3:** clubes argentinos en la web (§3.3, RF-020 y RF-021): partido destacado
 con probabilidades de 90 minutos, alargue y penales, y ranking Elo de clubes. Ver ADR-013.
 **Cambios v1.2:** web pública de solo lectura (§3.2, RF-015 a RF-019), RNF-010 a RNF-013,
@@ -46,7 +49,7 @@ cuotas de apuestas, actualización en tiempo real). Ver ADR-004.
 
 **Usuarios:** Giuliano (desarrollador, usa el CLI) y visitantes anónimos de la web (v1.2), sin cuentas.
 
-**Restricciones generales:** sin integraciones en vivo (API keys) en esta versión; datasets de entrada son históricos y offline; la web es HTML renderizado en el servidor, sin base de datos ni cuentas.
+**Restricciones generales:** sin API keys; la CLI y el build trabajan con datasets versionados y offline, y desde la v1.4 un proceso programado descarga resultados (RF-024); la web es HTML renderizado en el servidor, sin base de datos ni cuentas.
 
 ---
 
@@ -653,7 +656,7 @@ Dependencias:   RF-014
 ## 3.3 Clubes argentinos (v1.3)
 
 **Contexto:** el mismo motor (Capas 0 y 1) entrenado aparte con los resultados de la Liga
-Profesional argentina (football-data.co.uk, solo resultados). La web muestra partidos
+Profesional argentina (futbol-argentino-data desde la v1.4; antes, football-data.co.uk). La web muestra partidos
 destacados cargados a mano en `data/destacados.yaml` y el ranking de clubes. Los partidos
 de copa (eliminación directa) muestran cómo se puede definir: 90 minutos, alargue o
 penales. Ver [ADR-013](F2_adr/ADR-013-modelo-de-clubes.md).
@@ -711,17 +714,34 @@ Criterio (EARS):
     clubes activos en el último año, ordenado por Elo.
   - El sistema mostrará accuracy y log-loss del modelo retro sobre los partidos
     posteriores a su corte, contra la referencia uniforme.
-  - El sistema citará la fuente de los datos de clubes (football-data.co.uk) y
+  - El sistema citará la fuente de los datos de clubes (futbol-argentino-data, ADR-014) y
     aclarará qué competiciones cubre.
 Comportamiento no deseado:
   - SI falta el dataset o un artefacto de clubes al arrancar, ENTONCES la web no
     arranca y el error nombra lo que falta.
-  - SI el CSV de football-data.co.uk tiene columnas faltantes, nulos, goles
+  - SI el CSV de origen tiene columnas faltantes, nulos, goles
     negativos, fechas ilegibles o partidos duplicados, ENTONCES la importación
-    (`datos importar-football-data`) falla con un error explícito.
+    de datos de clubes falla con un error explícito.
 Prioridad:      Should Have
 Dependencias:   RF-001, RF-003, RF-014
 ```
+
+---
+
+## 3.4 Pronósticos automáticos (v1.4)
+
+**Contexto:** el sistema pronostica todos los partidos de la Liga Profesional antes de que se
+jueguen, carga los resultados y publica el historial completo. Los requisitos EARS, con el
+comportamiento no deseado y la validación, están en la
+[spec RF-023 a RF-025](specs/RF-023-025-pronosticos-automaticos.md); acá va el resumen.
+Fuentes en [ADR-014](F2_adr/ADR-014-fuentes-fixture-y-resultados.md) y automatización en
+[ADR-015](F2_adr/ADR-015-registro-inmutable-y-automatizacion.md).
+
+| RF | Qué hace | Prioridad | Depende de |
+|----|----------|-----------|------------|
+| RF-023 | Publica los pronósticos de cada fecha, con hora y sin cambios posteriores | Should Have | RF-004, RF-021 |
+| RF-024 | Carga los resultados y puntúa contra dos referencias simples | Should Have | RF-014, RF-023 |
+| RF-025 | Página `/pronosticos` con la próxima fecha y el historial completo | Should Have | RF-023, RF-024 |
 
 ---
 
@@ -867,8 +887,8 @@ Relacionado:  RF-015 a RF-019
 Atributo:     Portabilidad
 Descripción:  La web se empaqueta en una imagen de contenedor que genera los
               artefactos (modelo actual y modelo retro) en el build a partir
-              del dataset versionado, sin descargar nada en tiempo de
-              ejecución.
+              del dataset versionado. En ejecución solo lee el registro
+              público de pronósticos, desde una URL fija (v1.4, ADR-015).
 Métrica:      `docker build` + `docker run` levantan la web sin pasos
               manuales; `GET /salud` responde 200 cuando los modelos están
               cargados; la imagen corre como usuario no root. Ningún deploy ni
@@ -892,7 +912,7 @@ Relacionado:  RNF-006
 | A07 — Fallas de identificación y autenticación | No | No hay autenticación ni en el CLI ni en la web (no hay cuentas). |
 | A08 — Fallas de integridad de software y datos | Parcial | Los datasets de entrada (históricos, test set de RF-014) deben validarse estructuralmente antes de procesarse, para que datos corruptos no generen predicciones o métricas inválidas sin aviso. → RNF-009. |
 | A09 — Fallas de registro y monitoreo | Parcial (web) | Log de acceso mínimo (método, ruta, código, duración) y `/salud` para el monitoreo del hosting; sin datos personales. → RNF-013. |
-| A10 — SSRF | No | El sistema no realiza requests salientes basados en input de usuario en esta versión (sin red). |
+| A10 — SSRF | No | La web hace un solo pedido saliente, a la URL fija del registro (v1.4); nunca depende del input del usuario. |
 
 ### RNF-008 — Seguridad: auditoría de dependencias
 
@@ -1003,6 +1023,9 @@ Relacionado:  RF-015 a RF-019, RNF-008
 | RF-018 | Web: próximos partidos e historial de aciertos | web | Should Have (falta decidir la fuente del fixture) |
 | RF-020 | Web: partido destacado de clubes (90'/120'/penales) | web | Should Have |
 | RF-021 | Web: clubes, ranking y aciertos de la temporada | web | Should Have |
+| RF-023 | Pronósticos automáticos por fecha, inmutables | registro | Should Have |
+| RF-024 | Carga de resultados y puntaje contra referencias | registro | Should Have |
+| RF-025 | Web: historial público de pronósticos | web | Should Have |
 
 ### Won't Have — MVP (candidatos a versiones futuras)
 
@@ -1020,7 +1043,7 @@ Relacionado:  RF-015 a RF-019, RNF-008
 - ☑ La priorización MoSCoW está definida y el MVP está claro (todos Must Have salvo RF-008 y RF-W01/02/03).
 - ☑ Todos los RNF (001-013) tienen métrica medible, incluyendo los de seguridad (RNF-008, RNF-009, RNF-013).
 - ☑ Los requerimientos de seguridad están analizados contra OWASP Top 10 (§5) — formalizados como RNF-008/009; el resto justificado como no aplicable al CLI offline del MVP.
-- ☑ El documento tiene número de versión (1.3) y fecha (2026-12-11).
+- ☑ El documento tiene número de versión (1.4) y fecha (2026-12-28).
 - ☑ Ubicación destino definida: `docs/F1_srs.md`.
 - ☑ Formato 48 equipos del Mundial 2026 cubierto en RF-010 (selección de mejores terceros con criterios configurables).
 - ☑ Validación zero-probability incorporada en RF-014.
@@ -1035,3 +1058,6 @@ expuesto. Fuente de datos de próximos partidos pendiente de decisión (RF-018).
 
 **v1.3 (2026-12-11):** clubes argentinos (RF-020 y RF-021, §3.3), con eliminación
 90'/120'/penales para partidos de copa. Ver ADR-013.
+
+**v1.4 (2026-12-28):** pronósticos automáticos con historial público (RF-023 a RF-025, §3.4),
+aprobados por Giuliano. Ver ADR-014 y ADR-015.
