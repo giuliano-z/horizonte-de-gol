@@ -35,8 +35,8 @@
 {% block contenido %}
 <p class="eti">Clubes · Liga Profesional</p>
 <h1>Pronósticos <span class="dos">antes de cada fecha</span></h1>
-<p class="bajada">El modelo publica las probabilidades de cada fecha unos tres días antes y no las vuelve a tocar. Cuando se
-  juega, se puntúan solas, con los aciertos y los errores a la vista.</p>
+<p class="bajada">El modelo publica las probabilidades de cada fecha unos tres días antes y no las vuelve a tocar. Después
+  las puntúa contra los resultados, con los aciertos y los errores a la vista.</p>
 
 {% if v is none %}
 <p class="aviso">El registro de pronósticos no está disponible en este momento. Probá de nuevo en un rato.</p>
@@ -45,11 +45,11 @@
 <p class="aviso">No se pudo leer la última versión del registro. Esta copia es del {{ v.leido | momento }}.</p>
 {% endif %}
 
-{% if v.proxima %}{% set t = v.proxima.tanda %}
-<h2>{{ t.nombre }} <small>{{ v.proxima.torneo }} · {{ t.fecha | dia }}</small></h2>
-{% if t.estado == "publicada" %}{{ tabla(v.proxima) }}
-{% else %}<p>Los pronósticos se publican el {{ v.proxima.se_publica | dia }}, cerca del mediodía.</p>{% endif %}
-{% endif %}
+{% for x in v.proximas %}{% set t = x.tanda %}
+<h2>{{ t.nombre }} <small>{{ x.torneo }} · {{ t.fecha | dia }}</small></h2>
+{% if t.estado == "publicada" %}{{ tabla(x) }}
+{% else %}<p>Los pronósticos se publican el {{ x.se_publica | dia }}, cerca del mediodía.</p>{% endif %}
+{% endfor %}
 
 <h2>Cómo viene</h2>
 {% if v.resumen %}{% set r = v.resumen %}

@@ -1,10 +1,12 @@
 """Pagina /pronosticos (RF-025: R12 a R16, N6, N9, N10)."""
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
+from pydantic import ValidationError
 from starlette.testclient import TestClient
 
 from horizonte_de_gol.infrastructure.persistence.historial_remoto import HistorialNoDisponibleError
@@ -172,7 +174,40 @@ def test_la_proxima_dice_cuando_se_publica_y_no_se_repite_abajo(sitio: _Sitio) -
     assert texto.count("Fecha 3") == 1
     sitio.ahora = datetime(2027, 1, 22, 15, tzinfo=UTC)
     texto = sitio.texto()
-    assert texto.index("Fecha 1") < texto.index("Cómo viene")
+    antes, despues = texto.split("Cómo viene")
+    assert "Fecha 1" in antes
+    assert "Fecha 3" in antes  # la que sigue por publicar
+    assert "Fechas anteriores" not in despues
+
+
+def test_dos_fechas_publicadas_sin_jugar_van_las_dos_arriba(sitio: _Sitio) -> None:
+    datos = _historial().model_dump(mode="json")
+    primera, segunda, tercera = datos["torneos"][0]["tandas"]
+    datos["torneos"][0]["tandas"] = [
+        primera,
+        primera | {"id": "fecha-02", "nombre": "Fecha 2", "fecha": "2027-01-26"},
+        tercera,
+    ]
+    assert segunda["estado"] == "no_publicada"
+    sitio.fuente.historial = HistorialH.model_validate_json(json.dumps(datos))
+    sitio.ahora = datetime(2027, 1, 24, 15, tzinfo=UTC)
+    sitio.lector.actualizar()
+    antes, _ = sitio.texto().split("Cómo viene")
+    assert antes.index("Fecha 1") < antes.index("Fecha 2") < antes.index("Fecha 3")
+
+
+def test_una_publicacion_atrasada_no_promete_una_fecha_pasada(sitio: _Sitio) -> None:
+    sitio.ahora = datetime(2027, 2, 6, 15, tzinfo=UTC)
+    sitio.lector.actualizar()
+    assert "se publican el sábado 6/2" in sitio.texto()
+
+
+@pytest.mark.parametrize("campo", ["publicado", "archivo", "datos_hasta"])
+def test_una_tanda_publicada_incompleta_no_es_una_copia_valida(campo: str) -> None:
+    datos = _historial().model_dump(mode="json")
+    datos["torneos"][0]["tandas"][0][campo] = None
+    with pytest.raises(ValidationError, match="una tanda publicada lleva"):
+        HistorialH.model_validate_json(json.dumps(datos))
 
 
 @pytest.mark.parametrize(("n_partidos", "avisa"), [(99, True), (100, False)])
@@ -189,11 +224,13 @@ def test_sin_registro_no_se_cae_y_despues_usa_la_ultima_copia(sitio: _Sitio) -> 
     sitio.fuente.historial = None
     sitio.lector.actualizar()
     assert "no está disponible" in sitio.texto()
+    assert sitio.cliente.get("/pronosticos").headers["cache-control"] == "no-store"
     assert sitio.cliente.get("/clubes").status_code == 200
 
     sitio.fuente.historial = _historial()
     sitio.lector.actualizar()
     assert "No se pudo leer" not in sitio.texto()
+    assert "max-age=300" in sitio.cliente.get("/pronosticos").headers["cache-control"]
 
     sitio.fuente.historial = None
     sitio.ahora = datetime(2027, 2, 3, 15, tzinfo=UTC)

@@ -35,9 +35,8 @@ class TandaVista:
     torneo: str
     tanda: TandaH
 
-    @property
-    def se_publica(self) -> date:
-        return self.tanda.fecha - timedelta(days=DIAS_DE_ANTICIPACION)
+    se_publica: date
+    """Hoy, si la corrida viene atrasada."""
 
     @property
     def puntuados(self) -> int:
@@ -51,7 +50,8 @@ class TandaVista:
 @dataclass(frozen=True)
 class VistaPronosticos:
     resumen: ResumenH | None
-    proxima: TandaVista | None
+    proximas: tuple[TandaVista, ...]
+    """Las publicadas que no pasaron y la primera por publicar, si hay."""
     anteriores: tuple[TandaVista, ...]
     """La mas nueva primero. Incluye las que no se publicaron (N9)."""
     sin_resultado: int
@@ -71,10 +71,10 @@ class LectorHistorial:
         self._fallo = False
 
     def actualizar(self) -> None:
+        self._fallo = True  # hasta que la lectura termine bien
         try:
             historial = self._descargar()
         except HistorialNoDisponibleError as e:
-            self._fallo = True
             logger.warning("no se actualiza el historial: %s", e)
         else:
             self._copia = (historial, self._reloj())
@@ -96,16 +96,20 @@ class LectorHistorial:
         historial, leido = self._copia
         hoy = self._reloj().astimezone(HORA_ARGENTINA).date()
         tandas = sorted(
-            (TandaVista(t.nombre, x) for t in historial.torneos for x in t.tandas),
+            (
+                TandaVista(t.nombre, x, max(hoy, x.fecha - timedelta(days=DIAS_DE_ANTICIPACION)))
+                for t in historial.torneos
+                for x in t.tandas
+            ),
             key=lambda v: v.tanda.fecha,
         )
-        proxima = next(
-            (v for v in tandas if v.tanda.fecha >= hoy and v.tanda.estado != "no_publicada"), None
-        )
-        anteriores = [v for v in tandas if v is not proxima and v.tanda.estado != "por_publicar"]
+        futuras = [v for v in tandas if v.tanda.fecha >= hoy]
+        proximas = [v for v in futuras if v.tanda.estado == "publicada"]
+        proximas += [v for v in futuras if v.tanda.estado == "por_publicar"][:1]
+        anteriores = [v for v in tandas if v.tanda.fecha < hoy and v.tanda.estado != "por_publicar"]
         return VistaPronosticos(
             resumen=historial.resumen,
-            proxima=proxima,
+            proximas=tuple(proximas),
             anteriores=tuple(reversed(anteriores)),
             sin_resultado=sum(
                 p.estado is Estado.SIN_RESULTADO for v in tandas for p in v.tanda.partidos

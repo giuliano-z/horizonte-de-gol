@@ -297,7 +297,12 @@ def crear_app(
 
     @ruta("/pronosticos")
     def pronosticos(request: Request) -> Response:
-        return pagina(request, "pronosticos.html", v=lector.vista(), previos=previos)
+        v = lector.vista()
+        respuesta = pagina(request, "pronosticos.html", v=v, previos=previos)
+        if v is None:
+            # Recien arrancada: que la CDN no guarde el "no disponible".
+            respuesta.headers["cache-control"] = "no-store"
+        return respuesta
 
     @ruta("/clubes/{slug}")
     def clubes_destacado(request: Request, slug: str) -> Response:
