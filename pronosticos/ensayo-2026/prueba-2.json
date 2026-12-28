@@ -1,0 +1,38 @@
+{
+  "esquema": 1,
+  "numero": 2,
+  "torneo": "ensayo-2026",
+  "torneo_nombre": "Ensayo",
+  "tanda": "prueba-2",
+  "nombre": "Prueba 2",
+  "fecha": "2026-12-31",
+  "publicado": "2026-12-28T18:40:51Z",
+  "anterior": "9c611719857e80cc5b0c9e817d5fab11a056a021097725dcb2d90fb0733faf21",
+  "modelo": {
+    "nivel": "0+1",
+    "codigo": "7919834c1d1764442020edf966808794ec5624bc",
+    "config_sha256": "8de6e460cf3ff54743e7886b6f38222a9261ebb6c9818b7b671a211902ef80a9",
+    "dataset_sha256": "b145c37aa92c7294ba905ee78d03505772bc94e30eb2078e7336c62f1e6e8287",
+    "corte": "2026-12-28",
+    "datos_hasta": "2026-12-12",
+    "corrida": "https://github.com/giuliano-z/horizonte-de-gol/actions/runs/52360375027"
+  },
+  "partidos": [
+    {
+      "local": "Boca Juniors",
+      "visitante": "Racing Club",
+      "sede": "local",
+      "p_local": 0.557888,
+      "p_empate": 0.269,
+      "p_visitante": 0.173111,
+      "goles_local": 1.578404,
+      "goles_visitante": 0.769167,
+      "marcador": [
+        1,
+        0
+      ],
+      "pocos_datos": []
+    }
+  ],
+  "no_publicados": []
+}

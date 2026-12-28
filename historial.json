@@ -63,11 +63,32 @@
           "nombre": "Prueba 2",
           "fecha": "2026-12-31",
           "neutral": false,
-          "estado": "por_publicar",
-          "publicado": null,
-          "archivo": null,
-          "datos_hasta": null,
-          "partidos": []
+          "estado": "publicada",
+          "publicado": "2026-12-28T18:40:51Z",
+          "archivo": "pronosticos/ensayo-2026/prueba-2.json",
+          "datos_hasta": "2026-12-12",
+          "partidos": [
+            {
+              "local": "Boca Juniors",
+              "visitante": "Racing Club",
+              "estado": "pendiente",
+              "pronostico": {
+                "p_local": 0.557888,
+                "p_empate": 0.269,
+                "p_visitante": 0.173111,
+                "goles_local": 1.578404,
+                "goles_visitante": 0.769167,
+                "marcador": [
+                  1,
+                  0
+                ],
+                "pocos_datos": []
+              },
+              "resultado": null,
+              "acierto": null,
+              "exclusion": null
+            }
+          ]
         }
       ]
     },
