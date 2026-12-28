@@ -59,8 +59,9 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   sin force push ni borrado). Railway espera a CI antes de desplegar.
 
 ## Próximo paso inmediato
-Después de la final del 12/12: registrar el resultado de River–Central como acierto o fallo.
-Luego, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
+Especificar los pronósticos automáticos (ítem 20 del backlog) y esperar el OK de Giuliano antes de
+construir. Sigue pendiente registrar el resultado de River–Central (12/12) como acierto o fallo.
+Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
 como factores, Champions/Libertadores (después de enero). Datos oficiales FIFA para el Anexo C.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
@@ -86,6 +87,8 @@ enfrentamiento directo ni fair play (ADR-009).
 17. [ ] RF-018 con fixture por API (football-data.org o API-Football, a verificar)
 18. [ ] Factores altitud y clima (Open-Meteo)
 19. [ ] Champions y Libertadores
+20. [ ] Pronósticos automáticos por fecha, publicados antes del partido y puntuados después
+    (falta la spec y el OK de Giuliano; se apoya en los ítems 16 y 17)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral.
@@ -94,8 +97,9 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 ## Última sesión
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway
 de Zelwex, con mejoras. En el repo: límite de estáticos por IP (300 por minuto), imágenes por hash,
-IP del cliente por `X-Real-IP` (ADR-011, enmienda) y dependencias al día. En Railway, fuera del
-repo: tope de 1 GB y 1 vCPU, y CDN prendida (purga en cada deploy). Probado en producción con la
+IP del cliente por `X-Real-IP` (ADR-011, enmienda) y los PRs de Dependabot de fastapi, pyyaml,
+uvicorn, mypy e hypothesis. Quedan sin mergear Python 3.15 (PR 30) y uv 0.14 (PR 31). En Railway,
+fuera del repo: tope de 1 GB y 1 vCPU, y CDN prendida (purga en cada deploy). Probado en producción con la
 CDN: el límite corta en 60 páginas y 300 estáticos, no se esquiva falsificando cabeceras y una IP
 no bloquea a otra. El límite de gasto de la cuenta sigue compartido con sus otros proyectos.
 Próximo paso: especificar los pronósticos automáticos y esperar su OK antes de construir.
