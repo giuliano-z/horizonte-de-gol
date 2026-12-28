@@ -110,7 +110,8 @@ registro inmutable en una rama aparte y corrida diaria en GitHub Actions.
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway
 de Zelwex, con mejoras. En el repo: límite de estáticos por IP (300 por minuto), imágenes por hash,
 IP del cliente por `X-Real-IP` (ADR-011, enmienda) y los PRs de Dependabot de fastapi, pyyaml,
-uvicorn, mypy e hypothesis. Quedan sin mergear Python 3.15 (PR 30) y uv 0.14 (PR 31). En Railway,
+uvicorn, mypy e hypothesis. La imagen pasó a Python 3.15 (PR 30) y uv 0.14 (PR 31): los tests pasan
+en 3.15 y los modelos salen idénticos a los de 3.13. CI todavía corre los tests solo en 3.11. En Railway,
 fuera del repo: tope de 1 GB y 1 vCPU, y CDN prendida (purga en cada deploy). Probado en producción con la
 CDN: el límite corta en 60 páginas y 300 estáticos, no se esquiva falsificando cabeceras y una IP
 no bloquea a otra. El límite de gasto de la cuenta sigue compartido con sus otros proyectos.
