@@ -32,8 +32,8 @@ Los dos primeros se descargaron y se midieron. Las APIs se compararon por su doc
 
 ## Comparación con la fuente actual
 - Desde 2019, 3.784 de 3.811 partidos aparecen en las dos con hasta 3 días de diferencia; 3.774 tienen el mismo
-  marcador. Los 10 distintos son casi todos de playoffs: la fuente nueva suma el alargue. Los 27 restantes no se
-  revisaron uno por uno.
+  marcador. Los 10 distintos son de eliminación directa: en 8 la fuente nueva suma goles del alargue y en 2 las
+  fuentes se contradicen. Los 27 restantes no se revisaron uno por uno.
 - En 2026 el modelo rinde igual: log-loss 1,039 contra 1,041 con la fuente actual.
 - Agrega la hora local, la cancha neutral y si un partido se suspendió o se definió por escritorio.
 

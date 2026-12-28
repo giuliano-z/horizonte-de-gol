@@ -143,8 +143,8 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 | R16, R17 | Abre los dos destacados y ve el pronóstico congelado con su resultado | |
 
 ## Límite conocido
-Los marcadores de playoffs con alargue entran al entrenamiento con los goles de los 120 minutos: son pocos (9 de los
-10 marcadores distintos entre las dos fuentes desde 2019) y el rendimiento de 2026 no empeoró.
+Los marcadores de playoffs con alargue entran al entrenamiento con los goles de los 120 minutos: son pocos (8 marcadores
+distintos entre las dos fuentes desde 2019) y el rendimiento de 2026 no empeoró.
 
 ## Dudas abiertas
 - El dataset todavía no incluye los torneos de 2027 (su autor lo tiene anotado como pendiente). Si no están el
