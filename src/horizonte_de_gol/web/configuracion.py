@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PREFIJO = "HDG_"
+URL_HISTORIAL = (
+    "https://raw.githubusercontent.com/giuliano-z/horizonte-de-gol/registro/historial.json"
+)
 
 
 class ConfiguracionInvalidaError(ValueError):
@@ -34,6 +37,7 @@ class ConfiguracionWeb:
     limite_por_minuto: int
     limite_estaticos_por_minuto: int
     url_repo: str | None
+    url_historial: str
 
     @classmethod
     def desde_entorno(cls, entorno: Mapping[str, str]) -> "ConfiguracionWeb":
@@ -70,6 +74,9 @@ class ConfiguracionWeb:
         url_repo = texto("URL_REPO", "").strip() or None
         if url_repo is not None and not url_repo.startswith("https://"):
             raise ConfiguracionInvalidaError(f"{PREFIJO}URL_REPO debe empezar con https://")
+        url_historial = texto("URL_HISTORIAL", URL_HISTORIAL).strip()
+        if not url_historial.startswith("https://"):
+            raise ConfiguracionInvalidaError(f"{PREFIJO}URL_HISTORIAL debe empezar con https://")
         return cls(
             artefactos_actual=Path(texto("ARTEFACTOS_ACTUAL", "data/artifacts/actual")),
             artefactos_retro=Path(texto("ARTEFACTOS_RETRO", "data/artifacts/retro")),
@@ -92,4 +99,5 @@ class ConfiguracionWeb:
             limite_por_minuto=entero("LIMITE_POR_MINUTO", 60),
             limite_estaticos_por_minuto=entero("LIMITE_ESTATICOS_POR_MINUTO", 300),
             url_repo=url_repo,
+            url_historial=url_historial,
         )

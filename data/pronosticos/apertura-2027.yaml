@@ -1,0 +1,336 @@
+# Calendario del Apertura 2027 para los pronosticos automaticos (RF-023, ADR-014).
+# Copiado del sorteo oficial de AFA y cruzado con TNT Sports: coinciden los 225 partidos y las fechas, salvo la
+# fecha 6, que TNT publica como 28/03 (AFA: 28/02, la unica que respeta el orden).
+# Los nombres son los del dataset de clubes (data/raw/clubes/argentina.csv).
+id: apertura-2027
+nombre: Torneo Apertura 2027
+torneo_fuente: Primera Division - Apertura   # como lo llama futbol-argentino-data
+desde: 2027-01-20   # ventana en la que se busca el resultado, con margen para postergados
+hasta: 2027-12-31
+fuentes:
+  - https://www.afa.com.ar/es/posts/sorteo-de-la-liga-profesional-2027
+  - https://tntsports.com.ar/ligaprofesional/sorteo-fixture-apertura-liga-profesional-20261222-0012.html
+# Huella de config/clubes.yaml: la config no cambia durante el torneo (R4).
+config_sha256: 8de6e460cf3ff54743e7886b6f38222a9261ebb6c9818b7b671a211902ef80a9
+# Resultados de Primera 2021-2025 en el dataset: son las probabilidades de la referencia historica.
+referencia_historica: {local: 1184, empate: 875, visitante: 723}
+tandas:
+  - id: fecha-01
+    nombre: Fecha 1
+    fecha: 2027-01-24
+    fase: zonas
+    sede: local
+    partidos:
+      - [Argentinos Juniors, Gimnasia y Esgrima (M)]
+      - [Racing Club, Godoy Cruz]
+      - [River Plate, Gimnasia y Esgrima (LP)]
+      - [Unión, Belgrano]
+      - [Lanús, San Lorenzo]
+      - [Newell's Old Boys, Barracas Central]
+      - [Central Córdoba (SdE), Defensa y Justicia]
+      - [Independiente Rivadavia, Platense]
+      - [Deportivo Madryn, Independiente]
+      - [Estudiantes (LP), Boca Juniors]
+      - [Talleres (C), Instituto]
+      - [Huracán, Banfield]
+      - [Deportivo Riestra, Rosario Central]
+      - [Sarmiento (J), Atlético Tucumán]
+      - [Tigre, Vélez Sarsfield]
+  - id: fecha-02
+    nombre: Fecha 2
+    fecha: 2027-01-31
+    fase: zonas
+    sede: local
+    partidos:
+      - [Defensa y Justicia, Newell's Old Boys]
+      - [Barracas Central, Lanús]
+      - [San Lorenzo, Unión]
+      - [Belgrano, River Plate]
+      - [Gimnasia y Esgrima (LP), Racing Club]
+      - [Godoy Cruz, Argentinos Juniors]
+      - [Gimnasia y Esgrima (M), Tigre]
+      - [Rosario Central, Sarmiento (J)]
+      - [Banfield, Deportivo Riestra]
+      - [Instituto, Huracán]
+      - [Boca Juniors, Talleres (C)]
+      - [Independiente, Estudiantes (LP)]
+      - [Platense, Deportivo Madryn]
+      - [Vélez Sarsfield, Independiente Rivadavia]
+      - [Atlético Tucumán, Central Córdoba (SdE)]
+  - id: fecha-03
+    nombre: Fecha 3
+    fecha: 2027-02-07
+    fase: zonas
+    sede: local
+    partidos:
+      - [Tigre, Godoy Cruz]
+      - [Argentinos Juniors, Gimnasia y Esgrima (LP)]
+      - [Racing Club, Belgrano]
+      - [Boca Juniors, San Lorenzo]
+      - [Unión, Barracas Central]
+      - [Lanús, Defensa y Justicia]
+      - [Newell's Old Boys, Central Córdoba (SdE)]
+      - [Deportivo Madryn, Vélez Sarsfield]
+      - [Estudiantes (LP), Platense]
+      - [Talleres (C), Independiente]
+      - [Huracán, River Plate]
+      - [Deportivo Riestra, Instituto]
+      - [Sarmiento (J), Banfield]
+      - [Rosario Central, Atlético Tucumán]
+      - [Gimnasia y Esgrima (M), Independiente Rivadavia]
+  - id: fecha-04
+    nombre: Fecha 4
+    fecha: 2027-02-14
+    fase: zonas
+    sede: local
+    partidos:
+      - [Central Córdoba (SdE), Lanús]
+      - [Defensa y Justicia, Unión]
+      - [Barracas Central, Boca Juniors]
+      - [San Lorenzo, Racing Club]
+      - [Belgrano, Argentinos Juniors]
+      - [Gimnasia y Esgrima (LP), Tigre]
+      - [Godoy Cruz, Gimnasia y Esgrima (M)]
+      - [Banfield, Atlético Tucumán]
+      - [Instituto, Sarmiento (J)]
+      - [River Plate, Deportivo Riestra]
+      - [Independiente, Huracán]
+      - [Platense, Talleres (C)]
+      - [Vélez Sarsfield, Estudiantes (LP)]
+      - [Independiente Rivadavia, Deportivo Madryn]
+      - [Newell's Old Boys, Rosario Central]
+  - id: fecha-05
+    nombre: Fecha 5
+    fecha: 2027-02-21
+    fase: zonas
+    sede: local
+    partidos:
+      - [Gimnasia y Esgrima (M), Gimnasia y Esgrima (LP)]
+      - [Tigre, Belgrano]
+      - [Argentinos Juniors, San Lorenzo]
+      - [Racing Club, Barracas Central]
+      - [River Plate, Defensa y Justicia]
+      - [Unión, Central Córdoba (SdE)]
+      - [Lanús, Newell's Old Boys]
+      - [Estudiantes (LP), Independiente Rivadavia]
+      - [Talleres (C), Vélez Sarsfield]
+      - [Huracán, Platense]
+      - [Deportivo Riestra, Independiente]
+      - [Sarmiento (J), Boca Juniors]
+      - [Atlético Tucumán, Instituto]
+      - [Rosario Central, Banfield]
+      - [Godoy Cruz, Deportivo Madryn]
+  - id: fecha-06
+    nombre: Fecha 6
+    fecha: 2027-02-28
+    fase: zonas
+    sede: local
+    partidos:
+      - [Newell's Old Boys, Unión]
+      - [Central Córdoba (SdE), River Plate]
+      - [Defensa y Justicia, Racing Club]
+      - [Barracas Central, Argentinos Juniors]
+      - [San Lorenzo, Tigre]
+      - [Belgrano, Gimnasia y Esgrima (M)]
+      - [Gimnasia y Esgrima (LP), Godoy Cruz]
+      - [Instituto, Rosario Central]
+      - [Boca Juniors, Atlético Tucumán]
+      - [Independiente, Sarmiento (J)]
+      - [Platense, Deportivo Riestra]
+      - [Vélez Sarsfield, Huracán]
+      - [Independiente Rivadavia, Talleres (C)]
+      - [Deportivo Madryn, Estudiantes (LP)]
+      - [Lanús, Banfield]
+  - id: fecha-07
+    nombre: Fecha 7
+    fecha: 2027-03-07
+    fase: zonas
+    sede: local
+    partidos:
+      - [Godoy Cruz, Belgrano]
+      - [Gimnasia y Esgrima (M), San Lorenzo]
+      - [Tigre, Barracas Central]
+      - [Argentinos Juniors, Defensa y Justicia]
+      - [Racing Club, Central Córdoba (SdE)]
+      - [Boca Juniors, Newell's Old Boys]
+      - [Unión, Lanús]
+      - [Talleres (C), Deportivo Madryn]
+      - [Huracán, Independiente Rivadavia]
+      - [Deportivo Riestra, Vélez Sarsfield]
+      - [Sarmiento (J), Platense]
+      - [Atlético Tucumán, Independiente]
+      - [Rosario Central, River Plate]
+      - [Banfield, Instituto]
+      - [Gimnasia y Esgrima (LP), Estudiantes (LP)]
+  - id: fecha-08
+    nombre: Fecha 8
+    fecha: 2027-03-14
+    fase: zonas
+    sede: local
+    partidos:
+      - [Lanús, Boca Juniors]
+      - [Newell's Old Boys, Racing Club]
+      - [Central Córdoba (SdE), Argentinos Juniors]
+      - [Defensa y Justicia, Tigre]
+      - [Barracas Central, Gimnasia y Esgrima (M)]
+      - [San Lorenzo, Godoy Cruz]
+      - [Belgrano, Gimnasia y Esgrima (LP)]
+      - [River Plate, Banfield]
+      - [Independiente, Rosario Central]
+      - [Platense, Atlético Tucumán]
+      - [Vélez Sarsfield, Sarmiento (J)]
+      - [Independiente Rivadavia, Deportivo Riestra]
+      - [Deportivo Madryn, Huracán]
+      - [Estudiantes (LP), Talleres (C)]
+      - [Unión, Instituto]
+  - id: fecha-09
+    nombre: Fecha 9
+    fecha: 2027-03-21
+    fase: zonas
+    sede: local
+    partidos:
+      - [Gimnasia y Esgrima (LP), San Lorenzo]
+      - [Godoy Cruz, Barracas Central]
+      - [Gimnasia y Esgrima (M), Defensa y Justicia]
+      - [Tigre, Central Córdoba (SdE)]
+      - [Argentinos Juniors, Newell's Old Boys]
+      - [Racing Club, Lanús]
+      - [River Plate, Unión]
+      - [Huracán, Estudiantes (LP)]
+      - [Deportivo Riestra, Deportivo Madryn]
+      - [Sarmiento (J), Independiente Rivadavia]
+      - [Atlético Tucumán, Vélez Sarsfield]
+      - [Rosario Central, Platense]
+      - [Banfield, Independiente]
+      - [Instituto, Boca Juniors]
+      - [Belgrano, Talleres (C)]
+  - id: fecha-10
+    nombre: Fecha 10
+    fecha: 2027-04-04
+    fase: zonas
+    sede: local
+    partidos:
+      - [Unión, Racing Club]
+      - [Lanús, Argentinos Juniors]
+      - [Newell's Old Boys, Tigre]
+      - [Central Córdoba (SdE), Gimnasia y Esgrima (M)]
+      - [Defensa y Justicia, Godoy Cruz]
+      - [Barracas Central, Gimnasia y Esgrima (LP)]
+      - [San Lorenzo, Belgrano]
+      - [Independiente, Instituto]
+      - [Platense, Banfield]
+      - [Vélez Sarsfield, Rosario Central]
+      - [Independiente Rivadavia, Atlético Tucumán]
+      - [Deportivo Madryn, Sarmiento (J)]
+      - [Estudiantes (LP), Deportivo Riestra]
+      - [Talleres (C), Huracán]
+      - [Boca Juniors, River Plate]
+  - id: fecha-11
+    nombre: Fecha 11
+    fecha: 2027-04-11
+    fase: zonas
+    sede: local
+    partidos:
+      - [Belgrano, Barracas Central]
+      - [Gimnasia y Esgrima (LP), Defensa y Justicia]
+      - [Godoy Cruz, Central Córdoba (SdE)]
+      - [Gimnasia y Esgrima (M), Newell's Old Boys]
+      - [Tigre, Lanús]
+      - [Argentinos Juniors, Unión]
+      - [Racing Club, River Plate]
+      - [Deportivo Riestra, Talleres (C)]
+      - [Sarmiento (J), Estudiantes (LP)]
+      - [Atlético Tucumán, Deportivo Madryn]
+      - [Rosario Central, Independiente Rivadavia]
+      - [Banfield, Vélez Sarsfield]
+      - [Instituto, Platense]
+      - [Boca Juniors, Independiente]
+      - [San Lorenzo, Huracán]
+  - id: fecha-12
+    nombre: Fecha 12
+    fecha: 2027-04-18
+    fase: zonas
+    sede: local
+    partidos:
+      - [River Plate, Argentinos Juniors]
+      - [Unión, Tigre]
+      - [Lanús, Gimnasia y Esgrima (M)]
+      - [Newell's Old Boys, Godoy Cruz]
+      - [Central Córdoba (SdE), Gimnasia y Esgrima (LP)]
+      - [Defensa y Justicia, Belgrano]
+      - [Barracas Central, San Lorenzo]
+      - [Platense, Boca Juniors]
+      - [Vélez Sarsfield, Instituto]
+      - [Independiente Rivadavia, Banfield]
+      - [Deportivo Madryn, Rosario Central]
+      - [Estudiantes (LP), Atlético Tucumán]
+      - [Talleres (C), Sarmiento (J)]
+      - [Huracán, Deportivo Riestra]
+      - [Racing Club, Independiente]
+  - id: fecha-13
+    nombre: Fecha 13
+    fecha: 2027-04-25
+    fase: zonas
+    sede: local
+    partidos:
+      - [San Lorenzo, Defensa y Justicia]
+      - [Belgrano, Central Córdoba (SdE)]
+      - [Gimnasia y Esgrima (LP), Newell's Old Boys]
+      - [Godoy Cruz, Lanús]
+      - [Gimnasia y Esgrima (M), Unión]
+      - [Tigre, River Plate]
+      - [Argentinos Juniors, Racing Club]
+      - [Sarmiento (J), Huracán]
+      - [Atlético Tucumán, Talleres (C)]
+      - [Rosario Central, Estudiantes (LP)]
+      - [Banfield, Deportivo Madryn]
+      - [Instituto, Independiente Rivadavia]
+      - [Boca Juniors, Vélez Sarsfield]
+      - [Independiente, Platense]
+      - [Barracas Central, Deportivo Riestra]
+  - id: fecha-14
+    nombre: Fecha 14
+    fecha: 2027-05-02
+    fase: zonas
+    sede: local
+    partidos:
+      - [Racing Club, Tigre]
+      - [River Plate, Gimnasia y Esgrima (M)]
+      - [Unión, Godoy Cruz]
+      - [Lanús, Gimnasia y Esgrima (LP)]
+      - [Newell's Old Boys, Belgrano]
+      - [Central Córdoba (SdE), San Lorenzo]
+      - [Defensa y Justicia, Barracas Central]
+      - [Vélez Sarsfield, Independiente]
+      - [Independiente Rivadavia, Boca Juniors]
+      - [Deportivo Madryn, Instituto]
+      - [Estudiantes (LP), Banfield]
+      - [Talleres (C), Rosario Central]
+      - [Huracán, Atlético Tucumán]
+      - [Deportivo Riestra, Sarmiento (J)]
+      - [Argentinos Juniors, Platense]
+  - id: fecha-15
+    nombre: Fecha 15
+    fecha: 2027-05-09
+    fase: zonas
+    sede: local
+    partidos:
+      - [Barracas Central, Central Córdoba (SdE)]
+      - [San Lorenzo, Newell's Old Boys]
+      - [Talleres (C), Lanús]
+      - [Gimnasia y Esgrima (LP), Unión]
+      - [Godoy Cruz, River Plate]
+      - [Gimnasia y Esgrima (M), Racing Club]
+      - [Tigre, Argentinos Juniors]
+      - [Atlético Tucumán, Deportivo Riestra]
+      - [Rosario Central, Huracán]
+      - [Banfield, Belgrano]
+      - [Instituto, Estudiantes (LP)]
+      - [Boca Juniors, Deportivo Madryn]
+      - [Independiente, Independiente Rivadavia]
+      - [Platense, Vélez Sarsfield]
+      - [Sarmiento (J), Defensa y Justicia]
+# Por PR y con fuente (R10, N11, plan C): resultado a los 90 minutos de los playoffs o que la fuente no trae,
+# y partidos anulados, suspendidos o definidos por escritorio.
+resultados: []
+excluidos: []

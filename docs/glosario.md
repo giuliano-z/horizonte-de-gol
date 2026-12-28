@@ -44,3 +44,8 @@ Lenguaje ubicuo del dominio. Los nombres en código siguen estos términos (ADR-
 | **Partido destacado** | Partido de clubes cargado a mano en `data/destacados.yaml`, con la fuente del dato; tiene página propia. |
 | **Desenlace de eliminación** | Gana A o B en 90', gana A o B en el alargue, o penales; los cinco suman 100 %. |
 | **Club activo** | El que jugó en los últimos 365 días; los únicos del ranking de clubes. |
+| **Tanda** | Partidos cuyos pronósticos se publican juntos: una fecha del torneo o una ronda de playoffs (`data/pronosticos/`). |
+| **Cruce** | Local y visitante de un partido del calendario, todavía sin resultado. |
+| **Registro** | Rama `registro` del repo: un archivo por tanda, que no se modifica, más los resultados y el puntaje (ADR-015). |
+| **Referencia histórica** | Dar siempre las frecuencias de local, empate y visitante de 2021-2025; es contra lo que se compara el modelo de clubes. |
+| **Fuera de término** | Pronóstico publicado después del inicio del partido; se muestra y no puntúa. |

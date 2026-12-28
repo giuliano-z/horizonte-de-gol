@@ -4,13 +4,15 @@
 es la fabrica que usa uvicorn en produccion.
 """
 
+import asyncio
 import functools
 import hashlib
 import logging
 import os
 import re
-from collections.abc import Callable
-from datetime import date
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager, suppress
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -22,6 +24,8 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.exceptions import HTTPException
 
+from horizonte_de_gol.domain.pronosticos.puntaje import HORA_ARGENTINA
+from horizonte_de_gol.infrastructure.persistence.historial_remoto import descargar_historial
 from horizonte_de_gol.web.banderas import codigo_bandera
 from horizonte_de_gol.web.clubes import (
     FUENTE_CLUBES,
@@ -31,6 +35,12 @@ from horizonte_de_gol.web.clubes import (
 )
 from horizonte_de_gol.web.configuracion import ConfiguracionWeb
 from horizonte_de_gol.web.nombres import nombre_es
+from horizonte_de_gol.web.pronosticos import (
+    ETIQUETA_ESTADO,
+    MINIMO_PARA_CONCLUIR,
+    LectorHistorial,
+    ahora_utc,
+)
 from horizonte_de_gol.web.seguridad import MiddlewareSeguridad, OpcionesSeguridad
 from horizonte_de_gol.web.snapshot import (
     ANIOS_ACTIVA,
@@ -105,6 +115,11 @@ def _dia(valor: date) -> str:
     return f"{_DIAS[valor.weekday()]} {valor.day}/{valor.month}"
 
 
+def _momento(valor: datetime) -> str:
+    """Fecha y hora de Argentina: '21/01/2027 a las 11:37'."""
+    return valor.astimezone(HORA_ARGENTINA).strftime("%d/%m/%Y a las %H:%M")
+
+
 def _version_de(archivo: Path) -> str:
     """Huella corta del contenido: cambia el enlace cuando cambia el archivo, así ningún
     navegador mezcla HTML nuevo con un CSS viejo que tenía en caché."""
@@ -123,6 +138,7 @@ def _plantillas(
         num=_num,
         fecha=_fecha,
         dia=_dia,
+        momento=_momento,
         es=nombre_es,
         bandera=_bandera,
         veces_en_100=_veces_en_100,
@@ -138,6 +154,8 @@ def _plantillas(
         nombre_nivel=NOMBRE_NIVEL,
         nombre_ronda=NOMBRE_RONDA,
         anios_activa=ANIOS_ACTIVA,
+        etiqueta_estado=ETIQUETA_ESTADO,
+        minimo_para_concluir=MINIMO_PARA_CONCLUIR,
         version_css=_version_de(AQUI / "estaticos" / "estilo.css"),
     )
     return plantillas
@@ -147,10 +165,25 @@ def crear_app(
     snapshot: SnapshotWeb,
     clubes: SnapshotClubes,
     seguridad: OpcionesSeguridad,
+    lector: LectorHistorial,
     url_repo: str | None = None,
 ) -> FastAPI:
+    @asynccontextmanager
+    async def vida(_: FastAPI) -> AsyncIterator[None]:
+        # En segundo plano: si GitHub no responde, el sitio arranca igual (N10).
+        tarea = asyncio.create_task(lector.mantener_al_dia())
+        yield
+        tarea.cancel()
+        with suppress(asyncio.CancelledError):
+            await tarea
+
     app = FastAPI(
-        title="Horizonte de Gol", docs_url=None, redoc_url=None, openapi_url=None, debug=False
+        title="Horizonte de Gol",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        debug=False,
+        lifespan=vida,
     )
     plantillas = _plantillas(snapshot, clubes, url_repo)
     # El snapshot es inmutable: la misma consulta no se recalcula (RNF-010).
@@ -259,6 +292,18 @@ def crear_app(
     def clubes_inicio(request: Request) -> Response:
         return pagina(request, "clubes.html")
 
+    # R16: los que se publicaron a mano, con su resultado. No entran en el acumulado.
+    previos = [d for d in clubes.destacados if d.congelado and d.destacado.resultado]
+
+    @ruta("/pronosticos")
+    def pronosticos(request: Request) -> Response:
+        v = lector.vista()
+        respuesta = pagina(request, "pronosticos.html", v=v, previos=previos)
+        if v is None:
+            # Recien arrancada: que la CDN no guarde el "no disponible".
+            respuesta.headers["cache-control"] = "no-store"
+        return respuesta
+
     @ruta("/clubes/{slug}")
     def clubes_destacado(request: Request, slug: str) -> Response:
         destacado = clubes.destacado(slug)
@@ -289,6 +334,9 @@ def app_desde_entorno() -> FastAPI:
             proxy_de_confianza=config.proxy_de_confianza,
             limite_por_minuto=config.limite_por_minuto,
             limite_estaticos_por_minuto=config.limite_estaticos_por_minuto,
+        ),
+        lector=LectorHistorial(
+            functools.partial(descargar_historial, config.url_historial), ahora_utc
         ),
         url_repo=config.url_repo,
     )

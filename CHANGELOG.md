@@ -1,5 +1,15 @@
 # Changelog
 
+## Pronósticos automáticos: cálculo y puntaje (2026-12-28)
+
+### Añadido
+- Calendario del Apertura 2027 (225 partidos), del sorteo oficial de AFA y cruzado con TNT Sports.
+- Comandos `registro ingerir`, `publicar`, `puntuar` y `verificar`: calculan los pronósticos de cada fecha en archivos
+  encadenados por huella, los puntúan contra dos referencias y comprueban que ninguno haya cambiado (RF-023 y RF-024).
+- Página [`/pronosticos`](https://web-production-3faf86b5.up.railway.app/pronosticos): la próxima fecha, el historial con
+  aciertos y errores y el acumulado contra dos referencias (RF-025). Lee la rama `registro` cada 30 minutos.
+- Corrida diaria en GitHub Actions que escribe la rama `registro` ([operación](docs/registro/operacion.md)).
+
 ## Datos de clubes con licencia abierta (2026-12-28)
 
 ### Cambiado
