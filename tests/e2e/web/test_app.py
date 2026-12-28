@@ -208,7 +208,10 @@ def test_inicio_muestra_a_los_dos_primeros_del_ranking(
 def app_sin_proximo(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
     sin_destacados = replace(clubes, destacados=())
     seguridad = OpcionesSeguridad(
-        hosts_permitidos=("*",), proxy_de_confianza=False, limite_por_minuto=10_000
+        hosts_permitidos=("*",),
+        proxy_de_confianza=False,
+        limite_por_minuto=10_000,
+        limite_estaticos_por_minuto=10_000,
     )
     return TestClient(crear_app(snapshot, sin_destacados, seguridad))
 

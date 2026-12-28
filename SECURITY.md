@@ -16,9 +16,10 @@ Es un proyecto personal: respondo en unos días y no hay recompensas por reporte
 
 - HTML renderizado en el servidor, sin JavaScript, con CSP estricta, HSTS y `X-Frame-Options`.
 - Solo `GET` y `HEAD`, lista de Hosts permitidos, URLs de hasta 2.048 caracteres y límite de
-  pedidos por IP.
+  pedidos por IP, con cupos separados para páginas y archivos estáticos.
 - Entradas validadas contra listas cerradas; los errores no repiten lo que mandó el usuario.
-- El contenedor corre sin root y no descarga nada al arrancar.
+- El contenedor corre sin root y no descarga nada al arrancar. Las imágenes base están
+  fijadas por hash.
 - CI corre `pip-audit` en cada cambio, las acciones de GitHub están fijadas por commit y
   Dependabot propone las actualizaciones.
 
