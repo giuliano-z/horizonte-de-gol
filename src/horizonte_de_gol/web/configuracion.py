@@ -31,6 +31,7 @@ class ConfiguracionWeb:
     hosts_permitidos: tuple[str, ...]
     proxy_de_confianza: bool
     limite_por_minuto: int
+    limite_estaticos_por_minuto: int
     url_repo: str | None
 
     @classmethod
@@ -87,5 +88,6 @@ class ConfiguracionWeb:
             hosts_permitidos=hosts,
             proxy_de_confianza=proxy == "1",
             limite_por_minuto=entero("LIMITE_POR_MINUTO", 60),
+            limite_estaticos_por_minuto=entero("LIMITE_ESTATICOS_POR_MINUTO", 300),
             url_repo=url_repo,
         )

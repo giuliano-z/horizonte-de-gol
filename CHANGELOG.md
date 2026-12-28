@@ -1,5 +1,14 @@
 # Changelog
 
+## Refuerzo de seguridad (2026-12-28)
+
+### Añadido
+- Límite de 300 archivos estáticos por minuto e IP (`HDG_LIMITE_ESTATICOS_POR_MINUTO`), aparte
+  del de páginas. Antes no tenían límite.
+
+### Cambiado
+- Imágenes de Python y `uv` del Dockerfile fijadas por hash, con revisión semanal de Dependabot.
+
 ## Tablas de la web (2026-12-12)
 
 ### Corregido

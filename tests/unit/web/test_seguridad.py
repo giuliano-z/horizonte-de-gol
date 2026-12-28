@@ -91,7 +91,12 @@ async def _falla(request: Request) -> PlainTextResponse:
     raise RuntimeError("detalle interno /ruta/secreta")
 
 
-def _cliente(hosts: tuple[str, ...] = ("*",), limite: int = 100, proxy: bool = False) -> TestClient:
+def _cliente(
+    hosts: tuple[str, ...] = ("*",),
+    limite: int = 100,
+    limite_estaticos: int = 100,
+    proxy: bool = False,
+) -> TestClient:
     app = Starlette(
         routes=[
             Route("/", _ok, methods=["GET", "HEAD", "POST"]),
@@ -102,7 +107,10 @@ def _cliente(hosts: tuple[str, ...] = ("*",), limite: int = 100, proxy: bool = F
     app.add_middleware(
         MiddlewareSeguridad,
         opciones=OpcionesSeguridad(
-            hosts_permitidos=hosts, proxy_de_confianza=proxy, limite_por_minuto=limite
+            hosts_permitidos=hosts,
+            proxy_de_confianza=proxy,
+            limite_por_minuto=limite,
+            limite_estaticos_por_minuto=limite_estaticos,
         ),
     )
     return TestClient(app, raise_server_exceptions=False)
@@ -170,11 +178,20 @@ def test_log_de_acceso_sin_ip_ni_query(caplog: pytest.LogCaptureFixture) -> None
     assert "privado" not in registro and "6.6.6.6" not in registro and "testclient" not in registro
 
 
-def test_estaticos_no_cuentan_para_el_limite() -> None:
-    cliente = _cliente(limite=1)
-    assert cliente.get("/").status_code == 200
-    for _ in range(3):
-        assert cliente.get("/estaticos/estilo.css").status_code == 404  # no existe, pero no es 429
+def test_estaticos_tienen_un_cupo_aparte_del_de_las_paginas() -> None:
+    cliente = _cliente(limite=1, limite_estaticos=3)
+    # El archivo no existe en esta app minima: 404 es "paso el limite", 429 es "cortado".
+    codigos = [cliente.get(f"/estaticos/estilo.css?v={i}").status_code for i in range(4)]
+    assert codigos == [404, 404, 404, 429]  # variar la query no esquiva el cupo (SEG-2)
+    assert cliente.get("/").status_code == 200  # agotar estaticos no bloquea las paginas
+    assert cliente.get("/").status_code == 429
+    assert cliente.get("/salud").status_code == 200
+
+
+def test_paginas_agotadas_no_bloquean_los_estaticos() -> None:
+    cliente = _cliente(limite=1, limite_estaticos=1)
+    assert [cliente.get("/").status_code for _ in range(2)] == [200, 429]
+    assert cliente.get("/estaticos/estilo.css").status_code == 404
 
 
 def test_log_escapa_saltos_de_linea(caplog: pytest.LogCaptureFixture) -> None:

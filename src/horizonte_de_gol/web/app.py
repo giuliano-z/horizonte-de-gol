@@ -288,6 +288,7 @@ def app_desde_entorno() -> FastAPI:
             hosts_permitidos=config.hosts_permitidos,
             proxy_de_confianza=config.proxy_de_confianza,
             limite_por_minuto=config.limite_por_minuto,
+            limite_estaticos_por_minuto=config.limite_estaticos_por_minuto,
         ),
         url_repo=config.url_repo,
     )

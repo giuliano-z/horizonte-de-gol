@@ -15,6 +15,7 @@ def test_valores_por_defecto() -> None:
     assert c.hosts_permitidos == ("*",)
     assert not c.proxy_de_confianza
     assert c.limite_por_minuto == 60
+    assert c.limite_estaticos_por_minuto == 300
     assert c.url_repo is None
 
 
@@ -38,6 +39,7 @@ def test_lee_variables_hdg() -> None:
     [
         {"HDG_N_SIMULACIONES": "mucho"},
         {"HDG_LIMITE_POR_MINUTO": "0"},
+        {"HDG_LIMITE_ESTATICOS_POR_MINUTO": "0"},
         {"HDG_PROXY_DE_CONFIANZA": "si"},
         {"HDG_HOSTS": " , "},
         {"HDG_URL_REPO": "javascript:alert(1)"},
