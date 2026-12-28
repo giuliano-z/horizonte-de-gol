@@ -12,6 +12,7 @@ def test_valores_por_defecto() -> None:
     assert c.artefactos_actual == Path("data/artifacts/actual")
     assert c.artefactos_retro == Path("data/artifacts/retro")
     assert c.n_simulaciones == 100_000
+    assert c.congelados == Path("data/destacados_congelados")
     assert c.hosts_permitidos == ("*",)
     assert not c.proxy_de_confianza
     assert c.limite_por_minuto == 60

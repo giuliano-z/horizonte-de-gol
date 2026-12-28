@@ -37,6 +37,17 @@ class PenalesDestacado:
 
 
 @dataclass(frozen=True)
+class ResultadoDestacado:
+    """Como termino: goles a los 90 minutos y, si era de eliminacion, quien lo gano al final."""
+
+    goles_local: int
+    goles_visitante: int
+    fuente: str
+    gana: Literal["local", "visitante"] | None = None
+    detalle: str | None = None
+
+
+@dataclass(frozen=True)
 class PartidoDestacado:
     slug: str
     titulo: str
@@ -52,6 +63,7 @@ class PartidoDestacado:
     fuente: str
     """De donde sale el dato del partido (fecha, sede, formato): un enlace oficial o de prensa."""
     penales: PenalesDestacado | None = None
+    resultado: ResultadoDestacado | None = None
 
 
 class _PateadorSchema(BaseModel):
@@ -77,6 +89,23 @@ class _PenalesSchema(BaseModel):
     nota: str | None = Field(default=None, max_length=300)
 
 
+class _ResultadoSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    goles_local: int = Field(ge=0)
+    goles_visitante: int = Field(ge=0)
+    fuente: str = Field(pattern=r"^https://")
+    gana: Literal["local", "visitante"] | None = None
+    detalle: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def _coherente(self) -> "_ResultadoSchema":
+        diferencia = self.goles_local - self.goles_visitante
+        if diferencia and self.gana not in (None, "local" if diferencia > 0 else "visitante"):
+            raise ValueError("gana no coincide con los goles de los 90 minutos")
+        return self
+
+
 class _DestacadoSchema(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -93,11 +122,14 @@ class _DestacadoSchema(BaseModel):
     modelo: Literal["clubes"]
     fuente: str = Field(pattern=r"^https://")
     penales: _PenalesSchema | None = None
+    resultado: _ResultadoSchema | None = None
 
     @model_validator(mode="after")
     def _distintos(self) -> "_DestacadoSchema":
         if self.local == self.visitante:
             raise ValueError("local y visitante tienen que ser distintos")
+        if self.resultado is not None and self.eliminacion != (self.resultado.gana is not None):
+            raise ValueError("el resultado dice quien gana si, y solo si, es de eliminacion")
         return self
 
 
@@ -131,7 +163,7 @@ def cargar_destacados(path: Path) -> tuple[PartidoDestacado, ...]:
 
 
 def _a_entidad(d: _DestacadoSchema) -> PartidoDestacado:
-    datos = d.model_dump(exclude={"penales"})
+    datos = d.model_dump(exclude={"penales", "resultado"})
     penales = None
     if d.penales is not None:
         penales = PenalesDestacado(
@@ -140,4 +172,5 @@ def _a_entidad(d: _DestacadoSchema) -> PartidoDestacado:
             fuente=d.penales.fuente,
             nota=d.penales.nota,
         )
-    return PartidoDestacado(**datos, penales=penales)
+    resultado = ResultadoDestacado(**d.resultado.model_dump()) if d.resultado else None
+    return PartidoDestacado(**datos, penales=penales, resultado=resultado)

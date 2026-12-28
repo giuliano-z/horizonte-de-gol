@@ -1,5 +1,17 @@
 # Changelog
 
+## Datos de clubes con licencia abierta (2026-12-28)
+
+### Cambiado
+- Los resultados de la liga argentina vienen de futbol-argentino-data (Wikipedia, CC BY-SA 4.0) en vez de
+  football-data.co.uk. El dataset arranca en febrero de 2012, marca las canchas neutrales y suma hora, fase y página
+  de origen. En 2026 el modelo rinde igual (ADR-013, enmienda).
+- Los dos partidos destacados muestran congelado el pronóstico publicado antes de jugarse, con su resultado y si
+  acertó. Antes se recalculaban en cada arranque.
+
+### Quitado
+- Comando `datos importar-football-data`; lo reemplaza `datos importar-futbol-argentino`.
+
 ## Refuerzo de seguridad (2026-12-28)
 
 ### Añadido
