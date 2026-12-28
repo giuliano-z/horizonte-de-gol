@@ -119,7 +119,7 @@ def matriz_marcadores(lam: float, mu: float, rho: float) -> Array:
     recorte de tau se reparten proporcionalmente).
     """
     goles = np.arange(MAX_GOLES + 1, dtype=np.float64)
-    log_fact = gammaln(goles + 1.0)
+    log_fact: Array = gammaln(goles + 1.0)
     p_local = np.exp(goles * np.log(lam) - lam - log_fact)
     p_visitante = np.exp(goles * np.log(mu) - mu - log_fact)
     matriz = np.outer(p_local, p_visitante)
