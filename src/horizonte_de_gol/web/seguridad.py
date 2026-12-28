@@ -19,7 +19,7 @@ LARGO_MAXIMO_URL = 2048
 METODOS_PERMITIDOS = frozenset({"GET", "HEAD"})
 RUTAS_SIN_LIMITE = frozenset({"/salud"})
 PREFIJO_ESTATICOS = "/estaticos/"
-"""Un CSS y un favicon por pagina: no cuentan para el limite de tasa."""
+"""CSS, fuentes y banderas: una pagina pide muchos, asi que tienen un cupo propio."""
 CSP = (
     "default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; "
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -76,6 +76,7 @@ class OpcionesSeguridad:
     hosts_permitidos: tuple[str, ...]
     proxy_de_confianza: bool
     limite_por_minuto: int
+    limite_estaticos_por_minuto: int
 
 
 def _cabecera(scope: Scope, nombre: bytes) -> str | None:
@@ -128,6 +129,7 @@ class MiddlewareSeguridad:
         self.app = app
         self.opciones = opciones
         self.limitador = LimitadorDeTasa(opciones.limite_por_minuto)
+        self.limitador_estaticos = LimitadorDeTasa(opciones.limite_estaticos_por_minuto)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -175,12 +177,12 @@ class MiddlewareSeguridad:
             return 405
         if not _host_permitido(scope, self.opciones.hosts_permitidos):
             return 400
-        exento = ruta in RUTAS_SIN_LIMITE or ruta.startswith(PREFIJO_ESTATICOS)
-        if not exento and not self.limitador.permitir(
-            ip_cliente(scope, self.opciones.proxy_de_confianza)
-        ):
-            return 429
-        return None
+        if ruta in RUTAS_SIN_LIMITE:
+            return None
+        es_estatico = ruta.startswith(PREFIJO_ESTATICOS)
+        limitador = self.limitador_estaticos if es_estatico else self.limitador
+        ip = ip_cliente(scope, self.opciones.proxy_de_confianza)
+        return None if limitador.permitir(ip) else 429
 
     @staticmethod
     async def _error(codigo: int, enviar: Send, scope: Scope) -> None:

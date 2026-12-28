@@ -948,8 +948,8 @@ Métrica:      - Selecciones, sede y nivel se validan contra listas cerradas;
                 corta pública (no hay nada privado).
               - Hosts permitidos configurables; un Host fuera de la lista da 400.
               - Solo métodos GET y HEAD; el resto da 405.
-              - Límite de tasa por IP en memoria (60 requests/minuto por
-                defecto) que responde 429, con tabla acotada que descarta las
+              - Límite de tasa por IP en memoria (60 páginas y 300 estáticos
+                por minuto por defecto, en cupos separados) que responde 429, con tabla acotada que descarta las
                 IPs más viejas; `/salud` queda exento. Detrás de un proxy de
                 confianza la IP es la que agregó ese proxy (último salto de
                 `X-Forwarded-For`), nunca la primera de la lista.

@@ -85,7 +85,10 @@ def app_web(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> FastAPI:
         snapshot,
         clubes,
         OpcionesSeguridad(
-            hosts_permitidos=("*",), proxy_de_confianza=False, limite_por_minuto=10_000
+            hosts_permitidos=("*",),
+            proxy_de_confianza=False,
+            limite_por_minuto=10_000,
+            limite_estaticos_por_minuto=10_000,
         ),
         url_repo="https://github.com/ejemplo/horizonte-de-gol",
     )
