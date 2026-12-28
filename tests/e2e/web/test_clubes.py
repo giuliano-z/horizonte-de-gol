@@ -73,7 +73,8 @@ def test_pagina_del_destacado(cliente: TestClient, clubes: SnapshotClubes) -> No
     assert _pct(final.eliminacion.pasa_a) in texto
     assert "Sábado 12/12" in texto
     assert final.destacado.fuente in texto
-    assert "football-data.co.uk" in texto  # la fuente con la que se calculo ese pronostico
+    # La fuente con la que se calculo ese pronostico, no la actual.
+    assert 'href="https://www.football-data.co.uk/argentina.php"' in texto
 
 
 def test_pagina_de_clubes(cliente: TestClient, clubes: SnapshotClubes) -> None:
