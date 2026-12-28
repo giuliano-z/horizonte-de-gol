@@ -119,10 +119,10 @@ def matriz_marcadores(lam: float, mu: float, rho: float) -> Array:
     recorte de tau se reparten proporcionalmente).
     """
     goles = np.arange(MAX_GOLES + 1, dtype=np.float64)
-    log_fact: Array = gammaln(goles + 1.0)
+    log_fact = gammaln(goles + 1.0)
     p_local = np.exp(goles * np.log(lam) - lam - log_fact)
     p_visitante = np.exp(goles * np.log(mu) - mu - log_fact)
-    matriz = np.outer(p_local, p_visitante)
+    matriz: Array = np.outer(p_local, p_visitante)
     matriz[0, 0] *= max(1.0 - lam * mu * rho, 0.0)
     matriz[0, 1] *= max(1.0 + lam * rho, 0.0)
     matriz[1, 0] *= max(1.0 + mu * rho, 0.0)
@@ -130,7 +130,8 @@ def matriz_marcadores(lam: float, mu: float, rho: float) -> Array:
     total = float(matriz.sum())
     if not np.isfinite(total) or total <= 0.0:
         raise ValueError(f"Matriz Dixon-Coles degenerada (lambda={lam}, mu={mu}, rho={rho}).")
-    return matriz / total
+    normalizada: Array = matriz / total
+    return normalizada
 
 
 def agregar_wdl(matriz: Array) -> tuple[float, float, float]:
