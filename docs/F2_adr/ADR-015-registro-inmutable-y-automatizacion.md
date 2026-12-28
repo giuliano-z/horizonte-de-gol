@@ -1,6 +1,6 @@
 # ADR-015 — Registro público en una rama aparte, escrito por GitHub Actions y leído por la web
 
-*Fecha: 2026-12-28 · Estado: **propuesto** · Decide: Giuliano*
+*Fecha: 2026-12-28 · Estado: aceptado · Decide: Giuliano (OK del 2026-12-28)*
 *Relacionado: [spec](../specs/RF-023-025-pronosticos-automaticos.md) · [ADR-011](ADR-011-web-fastapi-ssr-snapshots.md) · [ADR-014](ADR-014-fuentes-fixture-y-resultados.md)*
 
 ## Contexto

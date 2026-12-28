@@ -1,5 +1,5 @@
 # Spec RF-023 a RF-025 — Pronósticos automáticos con rendición de cuentas
-*Módulo: Cambiar (funcionalidad) · Fecha: 2026-12-28 · Dueño: Claude (modo autónomo) · Estado: **propuesta, espera el OK de Giuliano***
+*Módulo: Cambiar (funcionalidad) · Fecha: 2026-12-28 · Dueño: Claude (modo autónomo) · Estado: aprobada por Giuliano el 2026-12-28*
 *Relacionado: [estado](../estado.md) · [ADR-014](../F2_adr/ADR-014-fuentes-fixture-y-resultados.md) · [ADR-015](../F2_adr/ADR-015-registro-inmutable-y-automatizacion.md) · [ADR-013](../F2_adr/ADR-013-modelo-de-clubes.md)*
 
 ## Para qué
@@ -13,7 +13,7 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
   de forma periódica. **Sigue sin haber API keys ni cuentas nuevas**, y la CLI y el build siguen offline.
 - RNF-012 dice que la web no descarga nada al ejecutarse. Pasa a leer un solo origen fijo: el
   registro público de este mismo repo.
-- Con el OK de Giuliano, el SRS sube a v1.4 con RF-023, RF-024 y RF-025 y estas dos enmiendas.
+- El SRS sube a v1.4 con RF-023, RF-024 y RF-025 y estas dos enmiendas.
 
 ## Vocabulario
 - **Tanda de publicación:** los partidos que se publican juntos: una fecha del torneo o una ronda de playoffs.
@@ -116,7 +116,7 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 - Libertadores, Champions, selecciones y F1. Resultados en vivo. Cuotas de apuestas.
 - Publicar solo en LinkedIn u otras redes.
 
-## Plan de construcción (después del OK)
+## Plan de construcción 
 1. Dataset de clubes: pasar a futbol-argentino-data (ADR-014) y volver a medir el modelo.
 2. Dominio y CLI: pronóstico de tanda, puntaje y referencias. Fixture del Apertura versionado, cruzado contra dos fuentes.
 3. Automatización: rama `registro` protegida y corrida diaria. Ensayo general en una rama de prueba con fechas de 2026.

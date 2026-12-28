@@ -1,6 +1,6 @@
 # ADR-014 — Fuentes: fixture oficial de AFA versionado y resultados de futbol-argentino-data
 
-*Fecha: 2026-12-28 · Estado: **propuesto** · Decide: Giuliano*
+*Fecha: 2026-12-28 · Estado: aceptado · Decide: Giuliano (OK del 2026-12-28)*
 *Relacionado: [spec](../specs/RF-023-025-pronosticos-automaticos.md) · [ADR-005](ADR-005-dataset-historico-offline.md) · [ADR-013](ADR-013-modelo-de-clubes.md) · [ADR-015](ADR-015-registro-inmutable-y-automatizacion.md)*
 
 ## Contexto
