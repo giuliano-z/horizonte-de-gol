@@ -135,4 +135,4 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 
 ## Dudas abiertas
 - El dataset todavía no incluye los torneos de 2027 (su autor lo tiene anotado como pendiente). Si no están el
-  25/01, se usa el plan B del ADR-014.
+  25/01, se usan los planes B y C del ADR-014.

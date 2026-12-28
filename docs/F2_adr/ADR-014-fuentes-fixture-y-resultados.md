@@ -52,7 +52,7 @@ Los dos primeros se descargaron y se midieron. Las APIs se compararon por su doc
   obligaría a pedir permiso.
 - **API-Football paga:** gasto mensual para algo que se resuelve gratis.
 - **Leer ESPN u otros sitios sin API pública:** sin permiso explícito y frágil.
-- **Cargar todo a mano:** es lo que se quiere dejar atrás; queda como plan B.
+- **Cargar todo a mano:** es lo que se quiere dejar atrás; queda como plan C.
 
 ## Consecuencias
 - Los resultados pueden tardar unos días y no hay datos en vivo.
