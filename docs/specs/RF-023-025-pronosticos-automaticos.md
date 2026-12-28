@@ -71,7 +71,7 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
   página muestra cuántos hay.
 - **N7:** SI la fuente corrige un marcador, ENTONCES se recalcula el puntaje y queda el cambio en el
   historial de git; el pronóstico no se toca.
-- **N8:** SI falla el resultado de la tanda anterior, ENTONCES la nueva se publica igual, con su "datos
+- **N8:** SI faltan resultados de la tanda anterior, ENTONCES la nueva se publica igual, con su "datos
   hasta" real. Llegar tarde es peor que perder una fecha de datos.
 - **N9:** SI ninguna corrida pudo publicar antes de la tanda, ENTONCES figura como "no publicada". Nunca
   se completa después.
