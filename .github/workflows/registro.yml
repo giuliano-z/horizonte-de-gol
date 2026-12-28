@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      base: ${{ steps.bajar.outputs.base }}
       fallas: ${{ steps.corrida.outputs.fallas }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,18 +43,22 @@ jobs:
         run: uv sync --locked
 
       - name: Bajar el registro y la fuente
+        id: bajar
         env:
           REPO: https://github.com/${{ github.repository }}
         run: |
           estado=0
           git ls-remote --exit-code --heads "$REPO" "refs/heads/$RAMA" || estado=$?
           case "$estado" in
-            0) git clone -q --single-branch -b "$RAMA" "$REPO" "$RUNNER_TEMP/registro" ;;
+            0)
+              git clone -q --single-branch -b "$RAMA" "$REPO" "$RUNNER_TEMP/registro"
+              echo "base=$(git -C "$RUNNER_TEMP/registro" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              ;;
             2) echo "La rama $RAMA no existe: primera corrida" && mkdir "$RUNNER_TEMP/registro" ;;
             *) exit "$estado" ;;
           esac
           # Si la fuente no responde, `ingerir` falla con su mensaje y el resto sigue (N4).
-          git clone -q --depth 1 https://github.com/rhinoah/futbol-argentino-data "$RUNNER_TEMP/fuente" || true
+          timeout 120 git clone -q --depth 1 https://github.com/rhinoah/futbol-argentino-data "$RUNNER_TEMP/fuente" || true
 
       - name: Verificar, ingerir, publicar y puntuar
         id: corrida
@@ -88,7 +93,10 @@ jobs:
           name: registro
           path: ${{ runner.temp }}/calculado
 
+      # Si la rama avanzo desde el calculo (por ejemplo, al relanzar solo este trabajo), no pisa nada.
       - name: Commit y push, sin force
+        env:
+          BASE: ${{ needs.calcular.outputs.base }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -100,6 +108,10 @@ jobs:
             2) git worktree add -q --orphan -b "$RAMA" "$copia" ;;
             *) exit "$estado" ;;
           esac
+          if [ "$(git rev-parse -q --verify "refs/heads/$RAMA" || true)" != "$BASE" ]; then
+            echo "::error::La rama $RAMA cambio desde el calculo: hay que volver a correr todo"
+            exit 1
+          fi
           scripts/registro_publicar.sh "$RUNNER_TEMP/calculado" "$copia"
           git push origin "refs/heads/$RAMA:refs/heads/$RAMA"
 
