@@ -96,7 +96,8 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
 2026-12-28 — Especificados los pronósticos automáticos, sin código: fixture oficial de AFA, resultados de
-football-data.co.uk sin clave, registro inmutable en una rama aparte y corrida diaria en GitHub Actions.
+futbol-argentino-data (CC BY-SA, reemplaza a football-data.co.uk: Giuliano no quiere depender de un permiso),
+registro inmutable en una rama aparte y corrida diaria en GitHub Actions.
 `ARG.csv` volvió a bajar bien (6.490 partidos, hasta la final del 12/12). River–Belgrano terminó 4-0.
 
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway

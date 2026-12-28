@@ -20,7 +20,7 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
 - **Registro:** los archivos con pronósticos, resultados y puntajes, en la rama `registro`.
 - **En término:** pronóstico publicado antes del inicio real del partido.
 - **Referencia local:** "siempre gana el local". **Referencia histórica:** dar siempre las frecuencias
-  2021-2025 de la liga (42,6 % local, 31,5 % empate, 25,9 % visitante).
+  2021-2025 de la liga (42,6 % local, 31,5 % empate, 26,0 % visitante).
 
 ## Requisitos (EARS)
 
@@ -45,7 +45,7 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
   probable fue el que pasó), log-loss y Brier, para el modelo y las dos referencias, sobre los mismos partidos.
 - **R9:** DONDE un partido se postergue, el pronóstico original seguirá valiendo y se puntuará cuando se juegue.
 - **R10:** DONDE un partido sea de playoffs, el resultado de los 90 minutos se cargará por PR con su
-  fuente, porque el CSV no aclara si el marcador incluye el alargue. La clasificación por alargue o
+  fuente, porque el dataset suma los goles del alargue al marcador. La clasificación por alargue o
   penales se muestra aparte y no entra en el puntaje.
 - **R11:** Los puntajes serán siempre recalculables desde pronósticos y resultados, con un comando de la CLI.
 
@@ -64,7 +64,8 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
 - **N1:** SI ya existe el archivo de una tanda, ENTONCES el sistema no lo modifica: termina sin cambios.
 - **N2:** SI una corrida intenta cambiar o borrar un pronóstico del registro, ENTONCES falla antes de publicar.
 - **N3:** SI el partido empezó antes de la hora de publicación, ENTONCES se muestra "fuera de término" y no cuenta.
-- **N4:** SI la fuente no responde, baja vacía, pierde columnas o trae menos partidos que la vez anterior,
+- **N4:** SI la fuente no responde, baja vacía, pierde columnas, trae menos partidos que la vez anterior o no
+  trae ninguno de una fecha 4 días después de su fecha oficial,
   ENTONCES el sistema conserva los datos anteriores y la corrida termina en error visible.
 - **N5:** SI la fuente trae un club que no está en la tabla de nombres, ENTONCES la corrida falla y lo nombra.
 - **N6:** SI pasaron 7 días de la fecha de un partido sin resultado, ENTONCES figura "sin resultado" y la
@@ -79,22 +80,22 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
   usa la última copia válida e indica su fecha; sin copia, dice "no disponible". El resto del sitio sigue.
 - **N11:** SI un partido se suspende, se anula o se define por escritorio, ENTONCES se excluye por PR con motivo y
   fuente, y sigue visible como excluido.
-- **N12:** SI en cancha neutral la fuente invierte local y visitante (pasó en la final del 12/12), ENTONCES el
+- **N12:** SI en cancha neutral la fuente invierte local y visitante (football-data.co.uk lo hizo en la final del 12/12), ENTONCES el
   sistema reordena el resultado; en la fase regular, una pareja invertida es un error.
 
 ## Qué se puede esperar
-Medido el 2026-12-28 sobre los 509 partidos de 2026, sin que el modelo viera cada resultado antes:
+Medido el 2026-12-28 con la fuente propuesta, sobre los 510 partidos de 2026, sin que el modelo viera cada resultado antes:
 
 | Pronosticador | Aciertos | Log-loss (más bajo es mejor) |
 |---|---|---|
-| Modelo actualizado cada semana (R4) | 44,4 % | 1,041 |
-| Modelo congelado el 1/1/2026 | 44,6 % | 1,057 |
-| Referencia histórica | 42,2 % | 1,082 |
-| Referencia local | 42,2 % | no aplica |
+| Modelo actualizado cada semana (R4) | 45,3 % | 1,039 |
+| Modelo congelado el 1/1/2026 | 45,7 % | 1,055 |
+| Referencia histórica | 42,7 % | 1,081 |
+| Referencia local | 42,7 % | no aplica |
 
-- **En aciertos la ventaja es chica:** 2,2 puntos, con un error estándar de 2,1. En los 225 partidos de la fase
+- **En aciertos la ventaja es chica:** 2,5 puntos, con un error estándar de 2,0. En los 225 partidos de la fase
   regular el modelo puede quedar abajo de "siempre gana el local" por azar.
-- **En log-loss es más clara:** 0,040 por partido, con un error estándar de 0,012. Por eso es la medida principal,
+- **En log-loss es más clara:** 0,041 por partido, con un error estándar de 0,012. Por eso es la medida principal,
   explicada en castellano llano.
 - Actualizar cada semana mejora el log-loss en 0,016 (error estándar 0,008) y justifica R4.
 - La config se eligió con 2025, pero el nivel 0+1 se eligió viendo también 2026 (ADR-013). El
@@ -116,10 +117,11 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 - Publicar solo en LinkedIn u otras redes.
 
 ## Plan de construcción (después del OK)
-1. Dominio y CLI: pronóstico de tanda, puntaje y referencias. Fixture del Apertura versionado, cruzado contra dos fuentes.
-2. Automatización: rama `registro` protegida y corrida diaria. Ensayo general en una rama de prueba con fechas de 2026.
-3. Web: `/pronosticos` y destacados congelados.
-4. Listo antes del jueves 21/01/2027, cuando se publica la fecha 1.
+1. Dataset de clubes: pasar a futbol-argentino-data (ADR-014) y volver a medir el modelo.
+2. Dominio y CLI: pronóstico de tanda, puntaje y referencias. Fixture del Apertura versionado, cruzado contra dos fuentes.
+3. Automatización: rama `registro` protegida y corrida diaria. Ensayo general en una rama de prueba con fechas de 2026.
+4. Web: `/pronosticos` y destacados congelados.
+5. Listo antes del jueves 21/01/2027, cuando se publica la fecha 1.
 
 **Vuelta atrás:** apagar la corrida programada y revertir el PR de la web. El registro queda.
 
@@ -132,6 +134,5 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 | R16, R17 | Abre los dos destacados y ve el pronóstico congelado con su resultado | |
 
 ## Dudas abiertas
-- Permiso de football-data.co.uk para este uso (Giuliano, ver ADR-014).
-- Si la fuente publica cada fecha a tiempo: dice actualizar domingos y miércoles a la noche; la final del
-  sábado 12/12 apareció el martes 15/12. Se mide en el ensayo y en las primeras fechas.
+- El dataset todavía no incluye los torneos de 2027 (su autor lo tiene anotado como pendiente). Si no están el
+  25/01, se usa el plan B del ADR-014.
