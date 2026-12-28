@@ -65,15 +65,30 @@ def _scope(cabeceras: dict[str, str], cliente: str = "10.0.0.1", esquema: str = 
     }
 
 
-def test_ip_cliente_sin_proxy_ignora_x_forwarded_for() -> None:
-    scope = _scope({"x-forwarded-for": "6.6.6.6"})
+def test_ip_cliente_sin_proxy_ignora_las_cabeceras() -> None:
+    scope = _scope({"x-forwarded-for": "6.6.6.6", "x-real-ip": "7.7.7.7"})
     assert ip_cliente(scope, proxy_de_confianza=False) == "10.0.0.1"
 
 
-def test_ip_cliente_con_proxy_usa_el_ultimo_salto() -> None:
-    """La primera IP la elige el cliente; la ultima la agrego el proxy de confianza."""
-    scope = _scope({"x-forwarded-for": "6.6.6.6, 200.1.2.3"})
+def test_ip_cliente_con_proxy_usa_x_real_ip_y_no_x_forwarded_for() -> None:
+    """Con una CDN delante, el ultimo salto de X-Forwarded-For es la CDN, no el visitante."""
+    scope = _scope({"x-forwarded-for": "6.6.6.6, 152.233.23.193", "x-real-ip": "200.1.2.3"})
     assert ip_cliente(scope, proxy_de_confianza=True) == "200.1.2.3"
+
+
+@pytest.mark.parametrize(
+    "cabeceras", [{}, {"x-real-ip": " "}, {"x-forwarded-for": "6.6.6.6"}], ids=str
+)
+def test_ip_cliente_con_proxy_sin_x_real_ip_usa_el_socket(cabeceras: dict[str, str]) -> None:
+    assert ip_cliente(_scope(cabeceras), proxy_de_confianza=True) == "10.0.0.1"
+
+
+def test_dos_visitantes_detras_de_la_misma_cdn_no_comparten_cupo() -> None:
+    cliente = _cliente(limite=1, proxy=True)
+    cdn = {"x-forwarded-for": "152.233.23.193"}
+    ana, beto = cdn | {"x-real-ip": "200.1.2.3"}, cdn | {"x-real-ip": "200.4.5.6"}
+    assert [cliente.get("/", headers=ana).status_code for _ in range(2)] == [200, 429]
+    assert cliente.get("/", headers=beto).status_code == 200
 
 
 def test_es_https_solo_confia_en_x_forwarded_proto_detras_de_proxy() -> None:

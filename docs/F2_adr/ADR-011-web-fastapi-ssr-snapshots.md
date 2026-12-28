@@ -34,8 +34,8 @@ para el motor; acá la pregunta es cómo exponerlo sin contaminar el dominio.
   frame-ancestors, Referrer-Policy, HSTS bajo HTTPS), solo GET/HEAD, `/docs` y
   `/openapi.json` apagados, errores genéricos sin stack trace, límite de tasa por IP en
   memoria con tabla acotada. Si se configura que hay un proxy de confianza delante
-  (Railway), la IP es el último salto de `X-Forwarded-For` (el que agregó ese proxy, que
-  el cliente no puede falsificar); si no, la del socket. `/salud` queda exento y el log
+  (Railway), la IP es la de `X-Real-IP`, que ese proxy pisa siempre (ver enmienda); si no, la
+  del socket. `/salud` queda exento y el log
   no guarda IPs.
 - **Un proceso uvicorn, un worker.** El límite de tasa y el snapshot viven en memoria; con
   un worker son consistentes.
@@ -59,7 +59,13 @@ para el motor; acá la pregunta es cómo exponerlo sin contaminar el dominio.
   comandos y web.
 
 ## Señal de cambio
-Revisar si delante de la app hay más de un proxy (el último salto de `X-Forwarded-For` deja de ser
-el cliente), si hace falta más de una instancia (el límite de tasa en memoria deja de servir),
+Revisar si la web cambia de hosting o de proxy (hay que confirmar que pisa `X-Real-IP`), si hace falta más de una instancia (el límite de tasa en memoria deja de servir),
 si aparece algo por usuario (cuentas, favoritos, predicciones propias) o si se agregan
 datos en vivo (fixtures o resultados por API).
+
+## Enmienda (2026-12-28): IP real detrás de la CDN
+La versión original usaba el último salto de `X-Forwarded-For`. Al prender la CDN de Railway, ese
+salto pasó a ser la propia CDN: un visitante que agotaba su cupo bloqueaba a los demás (medido en
+producción; la CDN se apagó enseguida). Se pasa a `X-Real-IP`, la cabecera que Railway documenta
+para la IP del cliente. Con otro proxy delante, `HDG_PROXY_DE_CONFIANZA=1` solo es seguro si ese
+proxy pisa `X-Real-IP`; si solo lo reenvía, el cliente puede falsificarla.

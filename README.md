@@ -133,8 +133,8 @@ docker run -p 8000:8000 horizonte-de-gol-web
 
 La configuración va por variables de entorno con prefijo `HDG_` (ver
 [configuracion.py](src/horizonte_de_gol/web/configuracion.py)). En producción, fijá
-`HDG_HOSTS` con el dominio real. La imagen trae `HDG_PROXY_DE_CONFIANZA=1`, correcto con
-exactamente un proxy delante.
+`HDG_HOSTS` con el dominio real. La imagen trae `HDG_PROXY_DE_CONFIANZA=1`, correcto solo
+si el proxy de adelante pisa `X-Real-IP` (Railway lo hace).
 
 ### Tests
 

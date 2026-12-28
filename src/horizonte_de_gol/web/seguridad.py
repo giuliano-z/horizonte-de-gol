@@ -87,12 +87,14 @@ def _cabecera(scope: Scope, nombre: bytes) -> str | None:
 
 
 def ip_cliente(scope: Scope, proxy_de_confianza: bool) -> str:
-    """Detras de un proxy de confianza, el ultimo salto de X-Forwarded-For (el que agrego
-    ese proxy); si no, la IP del socket. La primera de la lista la elige el cliente."""
+    """Detras de un proxy de confianza, X-Real-IP (el proxy pisa lo que mande el cliente);
+    si no esta, la IP del socket. X-Forwarded-For no sirve: con la CDN de Railway adelante el
+    ultimo salto es la CDN y todos los visitantes compartirian cupo; el primero lo elige el
+    cliente (enmienda de ADR-011)."""
     if proxy_de_confianza:
-        reenviado = _cabecera(scope, b"x-forwarded-for")
-        if reenviado:
-            return reenviado.split(",")[-1].strip()
+        real = (_cabecera(scope, b"x-real-ip") or "").strip()
+        if real:
+            return real
     cliente = scope.get("client")
     return str(cliente[0]) if cliente else "desconocida"
 

@@ -8,6 +8,8 @@
 
 ### Cambiado
 - Imágenes de Python y `uv` del Dockerfile fijadas por hash, con revisión semanal de Dependabot.
+- El límite por IP usa `X-Real-IP` en vez de `X-Forwarded-For`: con la CDN de Railway delante,
+  todos los visitantes compartían el mismo cupo.
 
 ## Tablas de la web (2026-12-12)
 
