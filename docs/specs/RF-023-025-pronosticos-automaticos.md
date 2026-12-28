@@ -1,0 +1,137 @@
+# Spec RF-023 a RF-025 — Pronósticos automáticos con rendición de cuentas
+*Módulo: Cambiar (funcionalidad) · Fecha: 2026-12-28 · Dueño: Claude (modo autónomo) · Estado: **propuesta, espera el OK de Giuliano***
+*Relacionado: [estado](../estado.md) · [ADR-014](../F2_adr/ADR-014-fuentes-fixture-y-resultados.md) · [ADR-015](../F2_adr/ADR-015-registro-inmutable-y-automatizacion.md) · [ADR-013](../F2_adr/ADR-013-modelo-de-clubes.md)*
+
+## Para qué
+Un acierto suelto no demuestra nada, y hoy cada partido se elige y se carga a mano. El sistema
+pasa a pronosticar **todos** los partidos de la Liga Profesional antes de que se jueguen, a
+cargar los resultados y a mostrar el historial completo, errores incluidos, contra una
+referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2027.
+
+## Qué cambia del alcance
+- El SRS dice "sin integraciones en vivo". Con esto, un proceso descarga resultados de internet
+  de forma periódica. **Sigue sin haber API keys ni cuentas nuevas**, y la CLI y el build siguen offline.
+- RNF-012 dice que la web no descarga nada al ejecutarse. Pasa a leer un solo origen fijo: el
+  registro público de este mismo repo.
+- Con el OK de Giuliano, el SRS sube a v1.4 con RF-023, RF-024 y RF-025 y estas dos enmiendas.
+
+## Vocabulario
+- **Tanda de publicación:** los partidos que se publican juntos: una fecha del torneo o una ronda de playoffs.
+- **Registro:** los archivos con pronósticos, resultados y puntajes, en la rama `registro`.
+- **En término:** pronóstico publicado antes del inicio real del partido.
+- **Referencia local:** "siempre gana el local". **Referencia histórica:** dar siempre las frecuencias
+  2021-2025 de la liga (42,6 % local, 31,5 % empate, 25,9 % visitante).
+
+## Requisitos (EARS)
+
+### RF-023: Publicar los pronósticos de cada tanda
+- **R1:** CUANDO falten 3 días o menos para la fecha oficial de una tanda (el jueves, para una fecha
+  de domingo) y no esté publicada, el sistema publicará el pronóstico de todos sus partidos juntos.
+- **R2:** Cada pronóstico tendrá: torneo, tanda, local, visitante, sede, P(G/E/P) a los 90 minutos,
+  goles esperados y marcador más probable.
+- **R3:** Cada archivo de tanda tendrá: hora de publicación en UTC, "datos hasta", versión del código
+  (commit), huella del dataset y de la config, enlace a la corrida y huella del archivo anterior.
+- **R4:** El modelo será el de clubes, nivel 0+1 (ADR-013). Antes de cada tanda se recalculan ratings y
+  parámetros con los resultados nuevos; la config (K, ventaja, ξ, prior) queda congelada todo el torneo.
+- **R5:** DONDE un club no tenga partidos en el dataset, el sistema usará el rating inicial (RF-001) y
+  marcará el pronóstico con "pocos datos". Cuenta igual en el puntaje.
+- **R6:** El mismo commit, dataset y config darán los mismos números (RNF-003), así que cualquiera
+  puede recalcular un pronóstico publicado.
+
+### RF-024: Cargar resultados y puntuar
+- **R7:** CUANDO la fuente publique resultados nuevos, el sistema los incorporará al dataset del registro
+  y puntuará los partidos pronosticados que ya terminaron.
+- **R8:** El puntaje se calculará sobre el resultado de los 90 minutos: acierto (el resultado más
+  probable fue el que pasó), log-loss y Brier, para el modelo y las dos referencias, sobre los mismos partidos.
+- **R9:** DONDE un partido se postergue, el pronóstico original seguirá valiendo y se puntuará cuando se juegue.
+- **R10:** DONDE un partido sea de playoffs, el resultado de los 90 minutos se cargará por PR con su
+  fuente, porque el CSV no aclara si el marcador incluye el alargue. La clasificación por alargue o
+  penales se muestra aparte y no entra en el puntaje.
+- **R11:** Los puntajes serán siempre recalculables desde pronósticos y resultados, con un comando de la CLI.
+
+### RF-025: Página del historial
+- **R12:** CUANDO el visitante abra `/pronosticos`, el sistema mostrará la próxima tanda con su hora de
+  publicación y el historial completo: pronóstico, resultado y si acertó, sin filtrar los errores.
+- **R13:** El sistema mostrará el acumulado del modelo contra las dos referencias, con la cantidad de partidos.
+- **R14:** MIENTRAS haya menos de 100 partidos puntuados, el sistema avisará que son pocos para sacar conclusiones.
+- **R15:** Cada tanda enlazará a su archivo público en GitHub, para comprobar cuándo se publicó.
+- **R16:** River–Central (12/12) y River–Belgrano (19/12) se mostrarán en "Antes del sistema automático",
+  fuera del acumulado: se eligieron a mano y no se publicaron con estas reglas.
+- **R17:** Las páginas de esos dos destacados mostrarán el pronóstico que se publicó, congelado. Hoy se
+  recalculan al arrancar: al actualizar el dataset, cambiarían después de jugado el partido.
+
+## Comportamiento no deseado (obligatorio)
+- **N1:** SI ya existe el archivo de una tanda, ENTONCES el sistema no lo modifica: termina sin cambios.
+- **N2:** SI una corrida intenta cambiar o borrar un pronóstico del registro, ENTONCES falla antes de publicar.
+- **N3:** SI el partido empezó antes de la hora de publicación, ENTONCES se muestra "fuera de término" y no cuenta.
+- **N4:** SI la fuente no responde, baja vacía, pierde columnas o trae menos partidos que la vez anterior,
+  ENTONCES el sistema conserva los datos anteriores y la corrida termina en error visible.
+- **N5:** SI la fuente trae un club que no está en la tabla de nombres, ENTONCES la corrida falla y lo nombra.
+- **N6:** SI pasaron 7 días de la fecha de un partido sin resultado, ENTONCES figura "sin resultado" y la
+  página muestra cuántos hay.
+- **N7:** SI la fuente corrige un marcador, ENTONCES se recalcula el puntaje y queda el cambio en el
+  historial de git; el pronóstico no se toca.
+- **N8:** SI falla el resultado de la tanda anterior, ENTONCES la nueva se publica igual, con su "datos
+  hasta" real. Llegar tarde es peor que perder una fecha de datos.
+- **N9:** SI ninguna corrida pudo publicar antes de la tanda, ENTONCES figura como "no publicada". Nunca
+  se completa después.
+- **N10:** SI la web no puede leer el registro, o el archivo no cumple el esquema o supera 2 MB, ENTONCES
+  usa la última copia válida e indica su fecha; sin copia, dice "no disponible". El resto del sitio sigue.
+- **N11:** SI un partido se suspende, se anula o se define por escritorio, ENTONCES se excluye por PR con motivo y
+  fuente, y sigue visible como excluido.
+- **N12:** SI en cancha neutral la fuente invierte local y visitante (pasó en la final del 12/12), ENTONCES el
+  sistema reordena el resultado; en la fase regular, una pareja invertida es un error.
+
+## Qué se puede esperar
+Medido el 2026-12-28 sobre los 509 partidos de 2026, sin que el modelo viera cada resultado antes:
+
+| Pronosticador | Aciertos | Log-loss (más bajo es mejor) |
+|---|---|---|
+| Modelo actualizado cada semana (R4) | 44,4 % | 1,041 |
+| Modelo congelado el 1/1/2026 | 44,6 % | 1,057 |
+| Referencia histórica | 42,2 % | 1,082 |
+| Referencia local | 42,2 % | no aplica |
+
+- **En aciertos la ventaja es chica:** 2,2 puntos, con un error estándar de 2,1. En los 225 partidos de la fase
+  regular el modelo puede quedar abajo de "siempre gana el local" por azar.
+- **En log-loss es más clara:** 0,040 por partido, con un error estándar de 0,012. Por eso es la medida principal,
+  explicada en castellano llano.
+- Actualizar cada semana mejora el log-loss en 0,016 (error estándar 0,008) y justifica R4.
+- La config se eligió con 2025, pero el nivel 0+1 se eligió viendo también 2026 (ADR-013). El
+  historial de 2027 será la primera medición del todo limpia.
+
+## Los dos primeros partidos
+| Partido | Pronóstico a los 90' (G/E/P) | Resultado | A los 90' | Campeón |
+|---|---|---|---|---|
+| River–Central, 12/12 | 38,5 / 32,7 / 28,8 | 0-0, River por penales | Falló | Acertó (55,7 %) |
+| River–Belgrano, 19/12 | 48,1 / 31,2 / 20,7 | 4-0 ([Infobae](https://www.infobae.com/deportes/2026/12/19/river-plate-y-belgrano-disputaran-la-final-del-trofeo-de-campeones-en-cordoba-hora-tv-posibles-formaciones-y-lo-que-hay-que-saber/)) | Acertó | Acertó |
+
+El 65,1 % de campeón que hoy muestra la web para River–Belgrano se mergeó 19:32, dos minutos después de la
+hora programada (19:30). El valor previo comprobable es 67,3 %, mergeado 19:07 ([PR 23](https://github.com/giuliano-z/horizonte-de-gol/pull/23)).
+Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versiones.
+
+## Fuera de alcance
+- Reentrenar o cambiar la config durante el torneo (siguiente escalón).
+- Libertadores, Champions, selecciones y F1. Resultados en vivo. Cuotas de apuestas.
+- Publicar solo en LinkedIn u otras redes.
+
+## Plan de construcción (después del OK)
+1. Dominio y CLI: pronóstico de tanda, puntaje y referencias. Fixture del Apertura versionado, cruzado contra dos fuentes.
+2. Automatización: rama `registro` protegida y corrida diaria. Ensayo general en una rama de prueba con fechas de 2026.
+3. Web: `/pronosticos` y destacados congelados.
+4. Listo antes del jueves 21/01/2027, cuando se publica la fecha 1.
+
+**Vuelta atrás:** apagar la corrida programada y revertir el PR de la web. El registro queda.
+
+## Validación con el usuario
+| Requisito | Qué prueba Giuliano | OK |
+|---|---|---|
+| R1, R12, R15 | El jueves 21/01 abre `/pronosticos`, ve los 15 partidos con su hora y sigue el enlace a GitHub | |
+| R7, R8, R13 | Cuando la fuente publica la fecha 1, compara tres resultados y el acumulado | |
+| N1, N2 | Relanza la corrida a mano: el archivo publicado no cambia | |
+| R16, R17 | Abre los dos destacados y ve el pronóstico congelado con su resultado | |
+
+## Dudas abiertas
+- Permiso de football-data.co.uk para este uso (Giuliano, ver ADR-014).
+- Si la fuente publica cada fecha a tiempo: dice actualizar domingos y miércoles a la noche; la final del
+  sábado 12/12 apareció el martes 15/12. Se mide en el ensayo y en las primeras fechas.
