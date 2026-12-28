@@ -1,0 +1,112 @@
+# Corrida diaria de los pronosticos (RF-023, RF-024, ADR-015). Operacion: docs/registro/operacion.md
+name: registro
+
+on:
+  schedule:
+    - cron: "37 14 * * *" # 11:37 en Argentina, despues de que se actualiza la fuente
+  workflow_dispatch:
+
+# Una por vez y sin cortar la que esta en curso: cada tanda se encadena con la anterior.
+concurrency:
+  group: registro
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  # Una corrida sobre otra rama es un ensayo y no toca el registro real.
+  RAMA: ${{ github.ref == 'refs/heads/main' && 'registro' || 'registro-ensayo' }}
+  # Total de partidos que se acepta si la fuente baja por una correccion legitima (N4). Por PR.
+  TOTAL_ACEPTADO: ""
+
+jobs:
+  calcular:
+    name: calcular (solo lectura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      fallas: ${{ steps.corrida.outputs.fallas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.11"
+          enable-cache: false
+
+      - name: Instalar dependencias (lockfile)
+        run: uv sync --locked
+
+      - name: Bajar el registro y la fuente
+        env:
+          REPO: https://github.com/${{ github.repository }}
+        run: |
+          estado=0
+          git ls-remote --exit-code --heads "$REPO" "refs/heads/$RAMA" || estado=$?
+          case "$estado" in
+            0) git clone -q --single-branch -b "$RAMA" "$REPO" "$RUNNER_TEMP/registro" ;;
+            2) echo "La rama $RAMA no existe: primera corrida" && mkdir "$RUNNER_TEMP/registro" ;;
+            *) exit "$estado" ;;
+          esac
+          # Si la fuente no responde, `ingerir` falla con su mensaje y el resto sigue (N4).
+          git clone -q --depth 1 https://github.com/rhinoah/futbol-argentino-data "$RUNNER_TEMP/fuente" || true
+
+      - name: Verificar, ingerir, publicar y puntuar
+        id: corrida
+        env:
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/registro_calcular.sh "$RUNNER_TEMP/registro" "$RUNNER_TEMP/fuente/data" \
+            "$GITHUB_SHA" "$CORRIDA" "$RUNNER_TEMP/fallas"
+          echo "fallas=$(paste -sd' ' "$RUNNER_TEMP/fallas")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registro
+          path: |
+            ${{ runner.temp }}/registro
+            !${{ runner.temp }}/registro/.git
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    name: publicar en la rama
+    needs: calcular
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: registro
+          path: ${{ runner.temp }}/calculado
+
+      - name: Commit y push, sin force
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          copia="$RUNNER_TEMP/copia"
+          estado=0
+          git ls-remote --exit-code --heads origin "refs/heads/$RAMA" || estado=$?
+          case "$estado" in
+            0) git fetch -q origin "refs/heads/$RAMA" && git worktree add -q -b "$RAMA" "$copia" FETCH_HEAD ;;
+            2) git worktree add -q --orphan -b "$RAMA" "$copia" ;;
+            *) exit "$estado" ;;
+          esac
+          scripts/registro_publicar.sh "$RUNNER_TEMP/calculado" "$copia"
+          git push origin "refs/heads/$RAMA:refs/heads/$RAMA"
+
+      - name: Terminar en error si algo fallo en el calculo
+        if: needs.calcular.outputs.fallas != ''
+        env:
+          FALLAS: ${{ needs.calcular.outputs.fallas }}
+        run: |
+          echo "::error::Se publico lo que se pudo. Fallo: $FALLAS (ver el trabajo calcular)"
+          exit 1

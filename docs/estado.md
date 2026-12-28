@@ -96,7 +96,9 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
 2026-12-28 — RF-023 y RF-024: calendario del Apertura 2027 y comandos `registro` (ingerir, publicar, puntuar,
-verificar). Faltan la corrida diaria en GitHub Actions con la rama `registro` y la página `/pronosticos` (RF-025).
+verificar) y corrida diaria en GitHub Actions ([operación](registro/operacion.md)). Ensayo local con el Clausura 2026:
+18 fechas publicadas y puntuadas, 240 partidos, log-loss 1,049 contra 1,081 de la referencia histórica y 106 aciertos
+contra 104. Faltan el ensayo en GitHub, el ruleset de `registro` (lo crea Giuliano) y la página `/pronosticos` (RF-025).
 Antes del 21/01/2027 hay que comprobar que la fuente ya tenga el torneo 2027 con el nombre esperado.
 
 2026-12-28 — Especificados y aprobados los pronósticos automáticos (SRS v1.4): fixture oficial de AFA, resultados de
