@@ -16,8 +16,8 @@ proyectos de Giuliano, y `main` solo acepta PRs con CI verde.
 - **Inmutable quiere decir que cualquier cambio se nota**, no que sea imposible. Un ruleset prohíbe el force push y
   el borrado de la rama, así que todo cambio queda en el historial de git. La corrida rechaza cambios a pronósticos
   existentes, cada archivo lleva la huella del anterior y un comando público verifica las dos cosas (R18).
-- **La hora** la pone el trabajo que publica, justo antes del push, y se puede contrastar con la corrida de GitHub
-  mientras GitHub la conserve. El dueño del repo podría desactivar el ruleset: es una garantía razonable para un
+- **La hora** la pone el comando que calcula la tanda, y su commit tiene que ser de los 15 minutos siguientes: lo
+  comprueba la verificación. Se puede contrastar con la corrida de GitHub mientras GitHub la conserve. El dueño del repo podría desactivar el ruleset: es una garantía razonable para un
   proyecto personal, no una prueba ante terceros.
 - **La web lee el archivo agregado** desde una URL fija de GitHub cada 30 minutos, en segundo plano, con límite de
   tiempo y tamaño y esquema estricto. Ningún visitante dispara descargas.
