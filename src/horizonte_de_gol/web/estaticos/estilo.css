@@ -357,6 +357,10 @@ details.explica { margin: 18px 0 28px; border-left: 3px solid var(--celeste); ba
 details.explica summary { cursor: pointer; font-weight: 600; color: var(--azul); }
 details.explica[open] summary { margin-bottom: 8px; }
 details.explica p { margin: 8px 0; max-width: 68ch; }
+/* Fechas ya jugadas: plegadas, para que el historial entero no sea una página interminable */
+details.tanda { border-top: 1px solid var(--linea); padding: 4px 0; }
+details.tanda summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 17px; }
+details.tanda summary small { font-weight: 400; margin-left: 6px; }
 /* En las cabeceras de tabla la ventanita abre hacia abajo: el contenedor con scroll corta lo de arriba */
 thead .tip:hover .tip-texto, thead .tip:focus .tip-texto { top: calc(100% + 10px); bottom: auto; left: auto; right: -8px; transform: none; }
 thead .tip:hover .tip-texto::after, thead .tip:focus .tip-texto::after { top: auto; bottom: 100%; left: auto; right: 10px; margin-left: 0; border-top-color: transparent; border-bottom-color: var(--noche); }

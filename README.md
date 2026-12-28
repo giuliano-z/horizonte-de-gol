@@ -61,6 +61,14 @@ predicción final es la más simple que estima goles, Elo + Dixon-Coles ([ADR-01
 
 ![Final del Clausura 2026](docs/img/final-clausura.png)
 
+### Pronósticos que no se pueden retocar
+
+Antes de cada fecha de la liga argentina, una corrida de GitHub Actions entrena el modelo con los últimos resultados y
+publica las probabilidades en la rama `registro`. Cada archivo lleva la huella del anterior y un comando comprueba que
+ninguno haya cambiado. Después puntúa cada partido contra dos referencias simples, y
+[la web](https://web-production-3faf86b5.up.railway.app/pronosticos) muestra aciertos y errores
+([ADR-015](docs/F2_adr/ADR-015-registro-inmutable-y-automatizacion.md)). El estreno es la fecha 1 del Apertura 2027.
+
 ## Ingeniería
 
 - **Arquitectura limpia.** El dominio no hace I/O ni conoce frameworks; la CLI y la web son

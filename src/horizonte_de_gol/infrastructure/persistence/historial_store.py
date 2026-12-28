@@ -1,9 +1,9 @@
 """Esquema de `historial.json`, el unico archivo del registro que lee la web (RF-025, R19)."""
 
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from horizonte_de_gol.domain.pronosticos.puntaje import Estado
 
@@ -60,6 +60,13 @@ class TandaH(_Estricto):
     archivo: str | None = Field(pattern=r"^pronosticos/[a-z0-9-]+/[a-z0-9-]+\.json$")
     datos_hasta: date | None
     partidos: list[PartidoH]
+
+    @model_validator(mode="after")
+    def _publicada_completa(self) -> Self:
+        completa = None not in (self.publicado, self.archivo, self.datos_hasta)
+        if self.estado == "publicada" and not completa:
+            raise ValueError("una tanda publicada lleva hora, archivo y fecha de los datos")
+        return self
 
 
 class TorneoH(_Estricto):
