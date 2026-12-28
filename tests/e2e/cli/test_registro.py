@@ -124,8 +124,8 @@ class Banco:
         assert r.exit_code == codigo, r.output
         return r.output
 
-    def ingerir(self, codigo: int = 0) -> str:
-        return self.cli("ingerir", "--origen", str(self.origen), codigo=codigo)
+    def ingerir(self, *args: str, codigo: int = 0) -> str:
+        return self.cli("ingerir", "--origen", str(self.origen), *args, codigo=codigo)
 
     def publicar(self, ahora: str, codigo: int = 0) -> str:
         return self.cli(
@@ -213,6 +213,25 @@ def test_una_fuente_rota_o_recortada_conserva_los_datos(banco: Banco) -> None:
     assert "Club Nuevo" in banco.ingerir(codigo=1)
     assert dataset.read_bytes() == antes
     assert "Tanda nueva" in banco.publicar(JUEVES_1)
+
+
+def test_una_baja_legitima_se_acepta_con_su_total_exacto(banco: Banco) -> None:
+    banco.ingerir()
+    banco.filas = banco.filas[:-1]
+    banco.guardar_fuente()
+    banco.ingerir("--total-aceptado", "70", codigo=1)
+    assert "71 partidos (-1 nuevos)" in banco.ingerir("--total-aceptado", "71")
+
+
+def test_fuente_vacia_y_registro_sin_datos_son_errores_legibles(banco: Banco) -> None:
+    (banco.origen / "partidos-2026.csv").write_text("", encoding="utf-8")
+    assert "no se actualizan" in banco.ingerir(codigo=1)
+    assert "primero hay que ingerir" in banco.publicar(JUEVES_1, codigo=1)
+
+
+def test_no_publica_con_una_hora_anterior_a_la_ultima_tanda(banco: Banco) -> None:
+    banco.corrida(JUEVES_1)
+    assert "anterior a la ultima" in banco.publicar("2027-01-20T12:00:00-03:00", codigo=1)
 
 
 def test_una_tanda_que_no_se_publico_a_tiempo_queda_asi(banco: Banco) -> None:
@@ -305,6 +324,24 @@ def test_verificar_compara_la_hora_con_la_del_commit(banco: Banco) -> None:
     assert "sin commitear" in banco.cli("verificar", codigo=1)
     banco.commit("2027-01-21T13:00:00-03:00")  # una hora despues de lo que dice el archivo
     assert "su commit" in banco.cli("verificar", codigo=1)
+
+
+def test_verificar_detecta_una_tanda_agregada_con_fecha_falsa(banco: Banco) -> None:
+    banco.corrida(JUEVES_1)
+    lunes = "2027-02-01T12:00:00-03:00"
+    banco.puntuar(lunes)
+    banco.commit(lunes)
+    banco.publicar(JUEVES_2)  # ya se jugo, pero dice ser del jueves
+    banco.commit(JUEVES_2)
+    assert "anterior al que los precede" in banco.cli("verificar", codigo=1)
+
+
+def test_verificar_detecta_una_tanda_publicada_despues_de_su_fecha(banco: Banco) -> None:
+    banco.corrida(JUEVES_1)
+    texto = banco.tanda().read_text(encoding="utf-8")
+    tarde = texto.replace("2027-01-21T15:00:00Z", "2027-01-25T03:00:00Z")
+    banco.tanda().write_text(tarde, encoding="utf-8")
+    assert "despues de su fecha" in banco.cli("verificar", "--sin-git", codigo=1)
 
 
 def test_verificar_pide_un_repositorio_con_historial(banco: Banco, tmp_path: Path) -> None:

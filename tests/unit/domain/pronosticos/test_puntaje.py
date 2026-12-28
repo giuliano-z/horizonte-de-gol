@@ -173,6 +173,15 @@ def test_un_resultado_incoherente_no_frena_a_los_demas(torneo: Torneo) -> None:
     assert racing.estado is Estado.PUNTUADO
 
 
+def test_el_resultado_cargado_a_mano_destraba_una_fuente_incoherente(torneo: Torneo) -> None:
+    cargado = ResultadoCargado("fecha-01", RIVER_BOCA, date(2027, 1, 24), 1, 0, FUENTE)
+    con_carga = replace(torneo, resultados=(cargado,))
+    evaluado = _primero(con_carga, _jugado(Cruce("Boca", "River"), (3, 0)))
+    assert (evaluado.estado, evaluado.problema) == (Estado.PUNTUADO, None)
+    assert evaluado.marcador is not None
+    assert (evaluado.marcador.goles_local, evaluado.marcador.hora) == (1, time(17))
+
+
 def test_excluido_y_no_publicado_no_puntuan(torneo: Torneo) -> None:
     exclusion = Exclusion("fecha-01", RIVER_BOCA, "definido por escritorio", FUENTE)
     con_exclusion = replace(torneo, excluidos=(exclusion,))

@@ -156,19 +156,23 @@ def buscar_resultado(
 def _marcador_90(
     torneo: Torneo, tanda: Tanda, cruce: Cruce, partidos: Sequence[PartidoFuente]
 ) -> Marcador | None:
-    """El cargado a mano manda; en playoffs es el unico que dice los 90 minutos (R10)."""
-    de_fuente = buscar_resultado(torneo, tanda, cruce, partidos)
+    """El cargado a mano manda, aunque la fuente sea incoherente; en playoffs es el unico que
+    dice los 90 minutos (R10). De la fuente toma la hora, si es del mismo dia.
+    """
     for r in torneo.resultados:
         if (r.tanda, r.cruce) == (tanda.id, cruce):
-            misma_fecha = de_fuente is not None and de_fuente.fecha == r.fecha
+            horas = {
+                p.hora for p in _hallados(torneo, tanda, cruce, partidos) if p.fecha == r.fecha
+            }
             return Marcador(
                 fecha=r.fecha,
-                hora=de_fuente.hora if de_fuente is not None and misma_fecha else None,
+                hora=horas.pop() if len(horas) == 1 else None,
                 goles_local=r.goles_local,
                 goles_visitante=r.goles_visitante,
                 fuente=r.fuente,
                 detalle=r.detalle,
             )
+    de_fuente = buscar_resultado(torneo, tanda, cruce, partidos)
     if de_fuente is None or tanda.fase is Fase.ELIMINACION:
         return None
     return Marcador(
@@ -198,7 +202,10 @@ def evaluar_tanda(
     """
     pronosticos: Mapping[Cruce, Pronostico] = {p.cruce: p for p in publicada.pronosticos}
     if set(pronosticos) | set(publicada.no_publicados) != set(tanda.cruces):
-        raise ValueError(f"lo publicado para {torneo.id}/{tanda.id} no coincide con el calendario")
+        raise ValueError(
+            f"lo publicado para {torneo.id}/{tanda.id} no coincide con el calendario: los partidos "
+            "de una tanda publicada no se corrigen, se excluyen con su motivo (N11)"
+        )
     exclusiones = {x.cruce: x for x in torneo.excluidos if x.tanda == tanda.id}
     vencida = hoy > tanda.fecha + timedelta(days=DIAS_SIN_RESULTADO)
 

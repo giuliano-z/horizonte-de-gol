@@ -51,10 +51,13 @@ def _calendarios(carpeta: Path) -> tuple[Torneo, ...]:
 def ingerir(
     raiz: Path = RAIZ,
     origen: Path = typer.Option(..., help="Carpeta `data/` de futbol-argentino-data."),
+    total_aceptado: int | None = typer.Option(
+        None, help="Acepta una baja de partidos si el total queda exactamente en este numero."
+    ),
 ) -> None:
     """Actualiza el dataset del registro. Si la fuente falla, conserva el anterior."""
     try:
-        antes, ahora = registro.ingerir(raiz, origen)
+        antes, ahora = registro.ingerir(raiz, origen, total_aceptado)
     except ErrorDeAplicacion as e:
         salir_con_error(str(e))
     typer.echo(f"{ahora} partidos ({ahora - antes} nuevos)")
@@ -110,7 +113,9 @@ def verificar(
     raiz: Path = RAIZ,
     sin_git: bool = typer.Option(False, help="Solo esquema y cadena de huellas."),
 ) -> None:
-    """Comprueba que ningun pronostico publicado haya cambiado (R18).
+    """Comprueba que ningun archivo de `pronosticos/` haya cambiado (R18).
+
+    `historial.json` no se verifica: se recalcula entero con `registro puntuar`.
 
     Ejemplo:
 

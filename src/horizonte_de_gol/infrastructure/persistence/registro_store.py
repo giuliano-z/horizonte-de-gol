@@ -22,6 +22,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 from horizonte_de_gol.domain.entities import PrediccionWDL, TipoSede
 from horizonte_de_gol.domain.pronosticos.calendario import Cruce, Tanda, Torneo
 from horizonte_de_gol.domain.pronosticos.pronostico import Pronostico, TandaPublicada
+from horizonte_de_gol.domain.pronosticos.puntaje import HORA_ARGENTINA
 
 MARGEN_DEL_SELLO = timedelta(minutes=15)
 """Diferencia maxima entre la hora publicada y la del commit que creo el archivo."""
@@ -94,6 +95,7 @@ class ArchivoTanda:
     numero: int
     sha256: str
     anterior: str | None
+    fecha: date
     datos_hasta: date
     contenido: TandaPublicada
 
@@ -191,6 +193,7 @@ def _leer_tanda(raiz: Path, path: Path) -> ArchivoTanda:
         numero=s.numero,
         sha256=hashlib.sha256(crudo).hexdigest(),
         anterior=s.anterior,
+        fecha=s.fecha,
         datos_hasta=s.modelo.datos_hasta,
         contenido=contenido,
     )
@@ -212,6 +215,8 @@ def leer_tandas(raiz: Path) -> tuple[ArchivoTanda, ...]:
             raise RegistroInvalidoError(f"'{archivo.ruta}' no cierra con la huella anterior")
         if anterior and archivo.contenido.publicado <= anterior.contenido.publicado:
             raise RegistroInvalidoError(f"'{archivo.ruta}' es anterior a la tanda previa")
+        if archivo.contenido.publicado.astimezone(HORA_ARGENTINA).date() > archivo.fecha:
+            raise RegistroInvalidoError(f"'{archivo.ruta}' se publico despues de su fecha (N9)")
         anterior = archivo
     return tuple(archivos)
 
@@ -229,12 +234,19 @@ def verificar_historial_git(raiz: Path, archivos: tuple[ArchivoTanda, ...]) -> N
 
     Raises:
         RegistroInvalidoError: si el clon no tiene el historial completo, hay cambios sin
-            commitear, o un pronostico se modifico, se borro o se publico a otra hora.
+            commitear, un pronostico se modifico, se borro o se publico a otra hora, o algun
+            commit dice ser anterior al que lo precede.
     """
     if _git(raiz, "rev-parse", "--is-shallow-repository") != "false":
         raise RegistroInvalidoError("hace falta el historial completo: git fetch --unshallow")
     if cambios := _git(raiz, "status", "--porcelain", "--", "pronosticos"):
         raise RegistroInvalidoError(f"hay pronosticos sin commitear o cambiados:\n{cambios}")
+    horas = [
+        datetime.fromisoformat(h)
+        for h in _git(raiz, "log", "--reverse", "--topo-order", "--format=%cI").splitlines()
+    ]
+    if horas != sorted(horas):
+        raise RegistroInvalidoError("hay commits con fecha anterior al que los precede")
     tocados = _git(
         raiz,
         "log",

@@ -23,7 +23,6 @@ from horizonte_de_gol.domain.pronosticos.puntaje import (
 )
 from horizonte_de_gol.infrastructure.config.loader import cargar_configuracion
 from horizonte_de_gol.infrastructure.data_loaders.futbol_argentino import (
-    FutbolArgentinoInvalidoError,
     cargar_partidos_fuente,
     importar_futbol_argentino,
 )
@@ -52,8 +51,10 @@ DATASET = Path("datos/argentina.csv")
 HISTORIAL = Path("historial.json")
 
 
-def ingerir(raiz: Path, origen: Path) -> tuple[int, int]:
+def ingerir(raiz: Path, origen: Path, total_aceptado: int | None) -> tuple[int, int]:
     """Actualiza el dataset del registro (R7). Devuelve (partidos antes, partidos ahora).
+
+    `total_aceptado` deja pasar una baja legitima: solo la que termina en ese total exacto (N4).
 
     Raises:
         ErrorDeAplicacion: si el origen falta, es invalido o trae menos partidos que antes. El
@@ -66,9 +67,9 @@ def ingerir(raiz: Path, origen: Path) -> tuple[int, int]:
         nuevo = Path(carpeta) / destino.name
         try:
             ahora = len(importar_futbol_argentino(origen, nuevo).partidos)
-        except (FileNotFoundError, FutbolArgentinoInvalidoError) as e:
+        except (FileNotFoundError, ValueError) as e:  # incluye un CSV vacio
             raise ErrorDeAplicacion(f"no se actualizan los resultados: {e}") from e
-        if ahora < antes:
+        if ahora < antes and ahora != total_aceptado:
             raise ErrorDeAplicacion(
                 f"no se actualizan los resultados: la fuente trae {ahora} partidos y habia {antes}"
             )
@@ -100,7 +101,11 @@ def publicar(
         ErrorDeAplicacion: si la config cambio respecto de la que fija el torneo (R4).
         RegistroInvalidoError: si el registro existente no es valido.
     """
+    if not (raiz / DATASET).exists():
+        raise ErrorDeAplicacion(f"falta '{raiz / DATASET}': primero hay que ingerir los resultados")
     previos = leer_tandas(raiz)
+    if previos and ahora <= previos[-1].contenido.publicado:
+        raise ErrorDeAplicacion(f"{ahora.isoformat()} es anterior a la ultima tanda publicada")
     hoy = ahora.astimezone(HORA_ARGENTINA).date()
     for torneo in torneos:
         publicadas = frozenset(
