@@ -1,5 +1,12 @@
 # Changelog
 
+## Pronósticos automáticos: cálculo y puntaje (2026-12-28)
+
+### Añadido
+- Calendario del Apertura 2027 (225 partidos), del sorteo oficial de AFA y cruzado con TNT Sports.
+- Comandos `registro ingerir`, `publicar`, `puntuar` y `verificar`: calculan los pronósticos de cada fecha en archivos
+  encadenados por huella, los puntúan contra dos referencias y comprueban que ninguno haya cambiado (RF-023 y RF-024).
+
 ## Datos de clubes con licencia abierta (2026-12-28)
 
 ### Cambiado

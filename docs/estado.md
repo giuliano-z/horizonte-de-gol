@@ -95,6 +95,10 @@ F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año el
 In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
+2026-12-28 — RF-023 y RF-024: calendario del Apertura 2027 y comandos `registro` (ingerir, publicar, puntuar,
+verificar). Faltan la corrida diaria en GitHub Actions con la rama `registro` y la página `/pronosticos` (RF-025).
+Antes del 21/01/2027 hay que comprobar que la fuente ya tenga el torneo 2027 con el nombre esperado.
+
 2026-12-28 — Especificados y aprobados los pronósticos automáticos (SRS v1.4): fixture oficial de AFA, resultados de
 futbol-argentino-data (CC BY-SA, reemplaza a football-data.co.uk: Giuliano no quiere depender de un permiso),
 registro inmutable en una rama aparte y corrida diaria en GitHub Actions.

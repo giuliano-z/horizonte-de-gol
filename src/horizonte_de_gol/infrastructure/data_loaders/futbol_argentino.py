@@ -13,6 +13,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from horizonte_de_gol.domain.pronosticos.calendario import Fase
+from horizonte_de_gol.domain.pronosticos.puntaje import PartidoFuente
+
 COLUMNAS_ORIGEN = (
     "date",
     "time",
@@ -210,3 +213,21 @@ def importar_futbol_argentino(origen: Path, salida: Path) -> Conversion:
     salida.parent.mkdir(parents=True, exist_ok=True)
     conversion.partidos.to_csv(salida, index=False, lineterminator="\n")
     return conversion
+
+
+def cargar_partidos_fuente(path: Path) -> tuple[PartidoFuente, ...]:
+    """Los partidos de un CSV escrito por `importar_futbol_argentino`, para puntuar (RF-024)."""
+    datos = pd.read_csv(path, dtype=str, keep_default_na=False)
+    return tuple(
+        PartidoFuente(
+            torneo=f["tournament"],
+            fase=Fase(f["phase"]),
+            fecha=date.fromisoformat(f["date"]),
+            hora=time.fromisoformat(f["time"]) if f["time"] else None,
+            local=f["home_team"],
+            visitante=f["away_team"],
+            goles_local=int(f["home_score"]),
+            goles_visitante=int(f["away_score"]),
+        )
+        for f in datos.to_dict("records")
+    )
