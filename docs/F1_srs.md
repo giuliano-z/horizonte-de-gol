@@ -951,8 +951,8 @@ Métrica:      - Selecciones, sede y nivel se validan contra listas cerradas;
               - Límite de tasa por IP en memoria (60 páginas y 300 estáticos
                 por minuto por defecto, en cupos separados) que responde 429, con tabla acotada que descarta las
                 IPs más viejas; `/salud` queda exento. Detrás de un proxy de
-                confianza la IP es la que agregó ese proxy (último salto de
-                `X-Forwarded-For`), nunca la primera de la lista.
+                confianza la IP es la de `X-Real-IP`, que ese proxy debe pisar;
+                `X-Forwarded-For` no se usa (ADR-011, enmienda).
               - Errores 400/404/405/429/500 con página genérica, sin stack
                 trace ni rutas internas; /docs y /openapi.json deshabilitados.
               - Log de acceso con método, ruta, código y duración; sin IP,
