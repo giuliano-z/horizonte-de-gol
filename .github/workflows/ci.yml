@@ -48,6 +48,37 @@ jobs:
       - name: pip-audit (RNF-008)
         run: uv run pip-audit --skip-editable
 
+  # La version sale del Dockerfile: si Dependabot propone otro Python, su PR corre los tests con ese.
+  tests-imagen:
+    name: tests en el Python de la imagen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Leer la version de Python del Dockerfile
+        id: python
+        run: |
+          version="$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+)[^0-9].*/\1/p' Dockerfile)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "No se pudo leer una unica version de Python del Dockerfile: '$version'" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+          enable-cache: true
+
+      - name: Instalar dependencias (lockfile)
+        run: uv sync --locked
+
+      - name: Tests
+        run: |
+          uv run python --version
+          uv run pytest -q
+
   imagen:
     name: imagen docker de la web (RNF-012)
     runs-on: ubuntu-latest
