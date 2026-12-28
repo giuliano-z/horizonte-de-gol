@@ -1,0 +1,53 @@
+{
+  "esquema": 1,
+  "numero": 1,
+  "torneo": "ensayo-2026",
+  "torneo_nombre": "Ensayo",
+  "tanda": "prueba-1",
+  "nombre": "Prueba 1",
+  "fecha": "2026-12-30",
+  "publicado": "2026-12-28T18:39:17Z",
+  "anterior": null,
+  "modelo": {
+    "nivel": "0+1",
+    "codigo": "7919834c1d1764442020edf966808794ec5624bc",
+    "config_sha256": "8de6e460cf3ff54743e7886b6f38222a9261ebb6c9818b7b671a211902ef80a9",
+    "dataset_sha256": "b145c37aa92c7294ba905ee78d03505772bc94e30eb2078e7336c62f1e6e8287",
+    "corte": "2026-12-28",
+    "datos_hasta": "2026-12-12",
+    "corrida": "https://github.com/giuliano-z/horizonte-de-gol/actions/runs/52360097076"
+  },
+  "partidos": [
+    {
+      "local": "River Plate",
+      "visitante": "Boca Juniors",
+      "sede": "local",
+      "p_local": 0.41693,
+      "p_empate": 0.306995,
+      "p_visitante": 0.276075,
+      "goles_local": 1.239216,
+      "goles_visitante": 0.958492,
+      "marcador": [
+        1,
+        1
+      ],
+      "pocos_datos": []
+    },
+    {
+      "local": "Racing Club",
+      "visitante": "Independiente",
+      "sede": "local",
+      "p_local": 0.423071,
+      "p_empate": 0.297757,
+      "p_visitante": 0.279172,
+      "goles_local": 1.304071,
+      "goles_visitante": 1.010826,
+      "marcador": [
+        1,
+        1
+      ],
+      "pocos_datos": []
+    }
+  ],
+  "no_publicados": []
+}
