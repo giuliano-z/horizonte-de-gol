@@ -1,0 +1,177 @@
+{
+  "esquema": 1,
+  "resumen": null,
+  "torneos": [
+    {
+      "id": "apertura-2027",
+      "nombre": "Torneo Apertura 2027",
+      "tandas": [
+        {
+          "id": "fecha-01",
+          "nombre": "Fecha 1",
+          "fecha": "2027-01-24",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-02",
+          "nombre": "Fecha 2",
+          "fecha": "2027-01-31",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-03",
+          "nombre": "Fecha 3",
+          "fecha": "2027-02-07",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-04",
+          "nombre": "Fecha 4",
+          "fecha": "2027-02-14",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-05",
+          "nombre": "Fecha 5",
+          "fecha": "2027-02-21",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-06",
+          "nombre": "Fecha 6",
+          "fecha": "2027-02-28",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-07",
+          "nombre": "Fecha 7",
+          "fecha": "2027-03-07",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-08",
+          "nombre": "Fecha 8",
+          "fecha": "2027-03-14",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-09",
+          "nombre": "Fecha 9",
+          "fecha": "2027-03-21",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-10",
+          "nombre": "Fecha 10",
+          "fecha": "2027-04-04",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-11",
+          "nombre": "Fecha 11",
+          "fecha": "2027-04-11",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-12",
+          "nombre": "Fecha 12",
+          "fecha": "2027-04-18",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-13",
+          "nombre": "Fecha 13",
+          "fecha": "2027-04-25",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-14",
+          "nombre": "Fecha 14",
+          "fecha": "2027-05-02",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        },
+        {
+          "id": "fecha-15",
+          "nombre": "Fecha 15",
+          "fecha": "2027-05-09",
+          "neutral": false,
+          "estado": "por_publicar",
+          "publicado": null,
+          "archivo": null,
+          "datos_hasta": null,
+          "partidos": []
+        }
+      ]
+    }
+  ]
+}
