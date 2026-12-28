@@ -26,7 +26,8 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
 
 ### RF-023: Publicar los pronósticos de cada tanda
 - **R1:** CUANDO falten 3 días o menos para la fecha oficial de una tanda (el jueves, para una fecha
-  de domingo) y no esté publicada, el sistema publicará el pronóstico de todos sus partidos juntos.
+  de domingo), esa fecha no haya pasado y la tanda no esté publicada, el sistema publicará juntos los
+  pronósticos de sus partidos que no tengan resultado.
 - **R2:** Cada pronóstico tendrá: torneo, tanda, local, visitante, sede, P(G/E/P) a los 90 minutos,
   goles esperados y marcador más probable.
 - **R3:** Cada archivo de tanda tendrá: hora de publicación en UTC, "datos hasta", versión del código
@@ -41,12 +42,13 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
 ### RF-024: Cargar resultados y puntuar
 - **R7:** CUANDO la fuente publique resultados nuevos, el sistema los incorporará al dataset del registro
   y puntuará los partidos pronosticados que ya terminaron.
-- **R8:** El puntaje se calculará sobre el resultado de los 90 minutos: acierto (el resultado más
-  probable fue el que pasó), log-loss y Brier, para el modelo y las dos referencias, sobre los mismos partidos.
+- **R8:** El puntaje se calculará sobre el resultado de los 90 minutos. Acierto (el resultado más probable
+  fue el que pasó; si hay empate de probabilidades vale el orden local, empate, visitante) para el modelo y
+  las dos referencias; log-loss y Brier, para el modelo y la referencia histórica. Siempre sobre los mismos partidos.
 - **R9:** DONDE un partido se postergue, el pronóstico original seguirá valiendo y se puntuará cuando se juegue.
-- **R10:** DONDE un partido sea de playoffs, el resultado de los 90 minutos se cargará por PR con su
-  fuente, porque el dataset suma los goles del alargue al marcador. La clasificación por alargue o
-  penales se muestra aparte y no entra en el puntaje.
+- **R10:** DONDE un partido sea de playoffs, su resultado de los 90 minutos se cargará por PR en `main` con su
+  fuente, porque el dataset suma los goles del alargue al marcador. Hasta entonces figura "pendiente" y no
+  puntúa. La clasificación por alargue o penales se muestra aparte y no entra en el puntaje.
 - **R11:** Los puntajes serán siempre recalculables desde pronósticos y resultados, con un comando de la CLI.
 
 ### RF-025: Página del historial
@@ -57,26 +59,33 @@ referencia simple. Estreno: fecha 1 del Apertura 2027, fin de semana del 24/01/2
 - **R15:** Cada tanda enlazará a su archivo público en GitHub, para comprobar cuándo se publicó.
 - **R16:** River–Central (12/12) y River–Belgrano (19/12) se mostrarán en "Antes del sistema automático",
   fuera del acumulado: se eligieron a mano y no se publicaron con estas reglas.
-- **R17:** Las páginas de esos dos destacados mostrarán el pronóstico que se publicó, congelado. Hoy se
-  recalculan al arrancar: al actualizar el dataset, cambiarían después de jugado el partido.
+- **R17:** Las páginas de esos dos destacados mostrarán, congelado, todo lo que se publicó: 90 minutos,
+  alargue, penales y campeón de una misma versión. Hoy se recalculan al arrancar: al actualizar el dataset,
+  cambiarían después de jugado el partido.
+- **R18:** Un comando de la CLI verificará el registro: que la cadena de huellas cierre y que cada archivo de
+  tanda tenga un solo commit, el que lo creó. Correrá antes de cada publicación y cualquiera podrá usarlo.
+- **R19:** El registro tendrá un archivo agregado, el único que lee la web, y un README con la licencia
+  CC BY-SA 4.0 y la atribución de los datos.
 
 ## Comportamiento no deseado (obligatorio)
 - **N1:** SI ya existe el archivo de una tanda, ENTONCES el sistema no lo modifica: termina sin cambios.
 - **N2:** SI una corrida intenta cambiar o borrar un pronóstico del registro, ENTONCES falla antes de publicar.
-- **N3:** SI el partido empezó antes de la hora de publicación, ENTONCES se muestra "fuera de término" y no cuenta.
-- **N4:** SI la fuente no responde, baja vacía, pierde columnas, trae menos partidos que la vez anterior o no
-  trae ninguno de una fecha 4 días después de su fecha oficial,
-  ENTONCES el sistema conserva los datos anteriores y la corrida termina en error visible.
-- **N5:** SI la fuente trae un club que no está en la tabla de nombres, ENTONCES la corrida falla y lo nombra.
+- **N3:** SI el partido empezó antes de la hora de publicación, ENTONCES se muestra "fuera de término" y no
+  cuenta. SI la fuente no trae la hora, solo cuenta si se publicó antes del día del partido.
+- **N4:** SI la fuente no responde, baja vacía, pierde columnas o trae menos partidos que la vez anterior,
+  ENTONCES el sistema conserva los datos anteriores, publica igual la tanda que toque con su "datos hasta" y
+  después termina en error visible. Una baja legítima de partidos se acepta por PR.
+- **N5:** SI la fuente trae un club que no está en la tabla de nombres, ENTONCES vale lo mismo que en N4 y el
+  error nombra al club.
 - **N6:** SI pasaron 7 días de la fecha de un partido sin resultado, ENTONCES figura "sin resultado" y la
   página muestra cuántos hay.
 - **N7:** SI la fuente corrige un marcador, ENTONCES se recalcula el puntaje y queda el cambio en el
   historial de git; el pronóstico no se toca.
-- **N8:** SI faltan resultados de la tanda anterior, ENTONCES la nueva se publica igual, con su "datos
-  hasta" real. Llegar tarde es peor que perder una fecha de datos.
-- **N9:** SI ninguna corrida pudo publicar antes de la tanda, ENTONCES figura como "no publicada". Nunca
-  se completa después.
-- **N10:** SI la web no puede leer el registro, o el archivo no cumple el esquema o supera 2 MB, ENTONCES
+- **N8:** SI 7 días después de la fecha oficial no hay ningún resultado de una tanda, ENTONCES el sistema avisa en
+  la corrida, sin frenar la publicación de las siguientes.
+- **N9:** SI la fecha oficial ya pasó y la tanda no se publicó, ENTONCES figura "no publicada" para siempre. SI al
+  publicar un partido ya tiene resultado, ENTONCES ese partido figura "no publicado". Nunca se completan después.
+- **N10:** SI la web no puede leer el registro, o el archivo agregado no cumple el esquema, supera 2 MB o redirige a otro sitio, ENTONCES
   usa la última copia válida e indica su fecha; sin copia, dice "no disponible". El resto del sitio sigue.
 - **N11:** SI un partido se suspende, se anula o se define por escritorio, ENTONCES se excluye por PR con motivo y
   fuente, y sigue visible como excluido.
@@ -132,6 +141,10 @@ Se muestra ese; las probabilidades a los 90' no cambiaron entre las dos versione
 | R7, R8, R13 | Cuando la fuente publica la fecha 1, compara tres resultados y el acumulado | |
 | N1, N2 | Relanza la corrida a mano: el archivo publicado no cambia | |
 | R16, R17 | Abre los dos destacados y ve el pronóstico congelado con su resultado | |
+
+## Límite conocido
+Los marcadores de playoffs con alargue entran al entrenamiento con los goles de los 120 minutos: son pocos (9 de los
+10 marcadores distintos entre las dos fuentes desde 2019) y el rendimiento de 2026 no empeoró.
 
 ## Dudas abiertas
 - El dataset todavía no incluye los torneos de 2027 (su autor lo tiene anotado como pendiente). Si no están el

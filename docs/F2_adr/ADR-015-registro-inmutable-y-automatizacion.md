@@ -11,11 +11,15 @@ proyectos de Giuliano, y `main` solo acepta PRs con CI verde.
 ## Decisión
 - **GitHub Actions hace el trabajo**, una vez por día y a pedido. Es [gratis en repos públicos](https://docs.github.com/en/actions/concepts/billing-and-usage).
   Cada corrida actualiza resultados, puntúa y, si toca, publica. Si no hay nada nuevo, no escribe.
-- **Los datos van a una rama `registro`**, separada del código: dataset, un JSON por tanda y puntajes.
-- **Inmutable quiere decir comprobable:** un ruleset prohíbe el force push y el borrado de la rama, sin
-  excepciones para nadie; la corrida rechaza cambios a pronósticos existentes; cada archivo lleva la huella
-  del anterior; y la hora queda también en la corrida de GitHub, fuera de nuestro control.
-- **La web lee el registro** desde una URL fija de GitHub cada 30 minutos, en segundo plano, con límite de
+- **Los datos van a una rama `registro`**, separada del código: dataset, un JSON por tanda, puntajes y un archivo
+  agregado para la web, con su licencia.
+- **Inmutable quiere decir que cualquier cambio se nota**, no que sea imposible. Un ruleset prohíbe el force push y
+  el borrado de la rama, así que todo cambio queda en el historial de git. La corrida rechaza cambios a pronósticos
+  existentes, cada archivo lleva la huella del anterior y un comando público verifica las dos cosas (R18).
+- **La hora** la pone el trabajo que publica, justo antes del push, y se puede contrastar con la corrida de GitHub
+  mientras GitHub la conserve. El dueño del repo podría desactivar el ruleset: es una garantía razonable para un
+  proyecto personal, no una prueba ante terceros.
+- **La web lee el archivo agregado** desde una URL fija de GitHub cada 30 minutos, en segundo plano, con límite de
   tiempo y tamaño y esquema estricto. Ningún visitante dispara descargas.
 - **Dos trabajos separados:** el que descarga y calcula tiene permiso de solo lectura; el que publica solo
   recibe los archivos ya validados y puede escribir. No corre con PRs ajenos ni usa secretos propios.
@@ -25,8 +29,8 @@ proyectos de Giuliano, y `main` solo acepta PRs con CI verde.
   redeploy por fecha, que reentrenaría los cuatro modelos en cada build.
 - **Riesgo nuevo:** la web pasa a hacer pedidos salientes. El destino es fijo y no depende de lo que escriba el
   visitante. Si GitHub se cae, se muestra la última copia (N10).
-- **Peor caso:** quien tome el control de la automatización puede agregar datos falsos a la página, pero no
-  cambiar el código de `main` ni llegar a Railway: no tiene ninguna credencial de esa cuenta.
+- **Peor caso:** quien tome el control de la automatización puede agregar, cambiar o borrar datos
+  del registro (queda a la vista en git), pero no cambiar el código de `main` ni llegar a Railway: no tiene ninguna credencial de esa cuenta.
 
 ## Alternativas descartadas
 - **Cron y base de datos en Railway:** suma gasto y superficie en la cuenta compartida.

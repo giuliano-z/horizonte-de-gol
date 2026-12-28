@@ -6,7 +6,7 @@
 **Estado:** Cerrado. Secciones 1-7 completas (ver "Estado del documento" al pie).
 **Cambios v1.4:** pronósticos automáticos (§3.4, RF-023 a RF-025). Un proceso descarga
 resultados de internet, sin API keys, y la web lee un registro público (enmienda a RNF-012).
-Ver ADR-014 y ADR-015.
+Los datos de clubes pasan a una fuente con licencia abierta. Ver ADR-014 y ADR-015.
 **Cambios v1.3:** clubes argentinos en la web (§3.3, RF-020 y RF-021): partido destacado
 con probabilidades de 90 minutos, alargue y penales, y ranking Elo de clubes. Ver ADR-013.
 **Cambios v1.2:** web pública de solo lectura (§3.2, RF-015 a RF-019), RNF-010 a RNF-013,
@@ -656,7 +656,7 @@ Dependencias:   RF-014
 ## 3.3 Clubes argentinos (v1.3)
 
 **Contexto:** el mismo motor (Capas 0 y 1) entrenado aparte con los resultados de la Liga
-Profesional argentina (football-data.co.uk, solo resultados). La web muestra partidos
+Profesional argentina (futbol-argentino-data desde la v1.4; antes, football-data.co.uk). La web muestra partidos
 destacados cargados a mano en `data/destacados.yaml` y el ranking de clubes. Los partidos
 de copa (eliminación directa) muestran cómo se puede definir: 90 minutos, alargue o
 penales. Ver [ADR-013](F2_adr/ADR-013-modelo-de-clubes.md).
@@ -714,14 +714,14 @@ Criterio (EARS):
     clubes activos en el último año, ordenado por Elo.
   - El sistema mostrará accuracy y log-loss del modelo retro sobre los partidos
     posteriores a su corte, contra la referencia uniforme.
-  - El sistema citará la fuente de los datos de clubes (football-data.co.uk) y
+  - El sistema citará la fuente de los datos de clubes (futbol-argentino-data, ADR-014) y
     aclarará qué competiciones cubre.
 Comportamiento no deseado:
   - SI falta el dataset o un artefacto de clubes al arrancar, ENTONCES la web no
     arranca y el error nombra lo que falta.
-  - SI el CSV de football-data.co.uk tiene columnas faltantes, nulos, goles
+  - SI el CSV de origen tiene columnas faltantes, nulos, goles
     negativos, fechas ilegibles o partidos duplicados, ENTONCES la importación
-    (`datos importar-football-data`) falla con un error explícito.
+    de datos de clubes falla con un error explícito.
 Prioridad:      Should Have
 Dependencias:   RF-001, RF-003, RF-014
 ```
