@@ -59,9 +59,9 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
   sin force push ni borrado). Railway espera a CI antes de desplegar.
 
 ## Próximo paso inmediato
-Construir los [pronósticos automáticos](specs/RF-023-025-pronosticos-automaticos.md) (RF-023 a RF-025, aprobados
-el 2026-12-28; ADR-014 y ADR-015). Orden: dataset de clubes y destacados congelados (hecho), dominio y CLI, corrida diaria, web. Listo antes
-del jueves 21/01/2027. Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
+Estreno de los [pronósticos automáticos](specs/RF-023-025-pronosticos-automaticos.md): el jueves 21/01/2027 sale la
+fecha 1 del Apertura. El 25/01, comprobar que la fuente tenga el torneo 2027 con el nombre esperado; si no, planes B y C del
+[ADR-014](F2_adr/ADR-014-fuentes-fixture-y-resultados.md). Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
 como factores, Champions/Libertadores (después de enero). Datos oficiales FIFA para el Anexo C.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
 enfrentamiento directo ni fair play (ADR-009).
@@ -87,8 +87,8 @@ enfrentamiento directo ni fair play (ADR-009).
 17. [ ] RF-018 con fixture por API (football-data.org o API-Football, a verificar)
 18. [ ] Factores altitud y clima (Open-Meteo)
 19. [ ] Champions y Libertadores
-20. [ ] Pronósticos automáticos por fecha, publicados antes del partido y puntuados después
-    ([spec](specs/RF-023-025-pronosticos-automaticos.md) aprobada, en construcción)
+20. [x] Pronósticos automáticos por fecha, publicados antes del partido y puntuados después
+    ([spec](specs/RF-023-025-pronosticos-automaticos.md) construida; estreno el 21/01/2027)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral.
@@ -98,7 +98,8 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 2026-12-28 — RF-023 y RF-024: calendario del Apertura 2027 y comandos `registro` (ingerir, publicar, puntuar,
 verificar) y corrida diaria en GitHub Actions ([operación](registro/operacion.md)). Ensayo local con el Clausura 2026:
 18 fechas publicadas y puntuadas, 240 partidos, log-loss 1,049 contra 1,081 de la referencia histórica y 106 aciertos
-contra 104. Faltan el ensayo en GitHub, el ruleset de `registro` (lo crea Giuliano) y la página `/pronosticos` (RF-025).
+contra 104. Ensayo en GitHub hecho en `registro-ensayo`: dos tandas encadenadas y verificadas. Página `/pronosticos`
+(RF-025) lista. Falta el ruleset de `registro`, que lo crea Giuliano.
 Antes del 21/01/2027 hay que comprobar que la fuente ya tenga el torneo 2027 con el nombre esperado.
 
 2026-12-28 — Especificados y aprobados los pronósticos automáticos (SRS v1.4): fixture oficial de AFA, resultados de

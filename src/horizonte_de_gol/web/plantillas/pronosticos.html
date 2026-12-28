@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ayuda %}
+{% block titulo %}Pronósticos de la liga argentina{% endblock %}
+{% block descripcion %}Pronósticos de cada fecha de la liga argentina, publicados antes de jugarse y puntuados después, con los errores a la vista.{% endblock %}
+
+{% macro tabla(v) -%}
+{% set t = v.tanda %}
+<div class="tabla-scroll">
+<table class="tabla-pronosticos">
+  <thead><tr><th scope="col">Partido</th><th scope="col">Local</th><th scope="col">Empate</th><th scope="col">Visitante</th>
+    <th scope="col">Resultado</th><th scope="col">¿Acertó?</th><th scope="col">Goles esperados</th><th scope="col">Marcador probable</th></tr></thead>
+  <tbody>
+    {% for p in t.partidos %}
+    <tr><th scope="row">{{ p.local | es }} – {{ p.visitante | es }}
+        {%- if p.pronostico and p.pronostico.pocos_datos %}<br><small>Pocos datos de {% for c in p.pronostico.pocos_datos %}{{ c | es }}{% if not loop.last %} y {% endif %}{% endfor %}</small>{% endif %}
+        {%- if p.exclusion %}<br><small>{{ p.exclusion.motivo }} (<a href="{{ p.exclusion.fuente }}" rel="noopener">fuente</a>)</small>{% endif %}</th>
+      {% set q = p.pronostico %}
+      {% if q %}
+      <td>{{ q.p_local | pct(0) }}</td><td>{{ q.p_empate | pct(0) }}</td><td>{{ q.p_visitante | pct(0) }}</td>
+      {% else %}<td colspan="3" class="nota">ya se había jugado al publicar</td>{% endif %}
+      <td>{% if p.resultado %}{{ p.resultado.goles_local }}-{{ p.resultado.goles_visitante }}
+        {%- if p.resultado.detalle %}<br><small>{{ p.resultado.detalle }}</small>{% endif %}{% else %}–{% endif %}</td>
+      <td>{% if p.acierto is none %}<span class="no">{{ etiqueta_estado[p.estado] }}</span>{% elif p.acierto %}<span class="si">Sí</span>{% else %}<span class="no">No</span>{% endif %}</td>
+      <td>{% if q %}{{ q.goles_local | num(1) }} – {{ q.goles_visitante | num(1) }}{% else %}–{% endif %}</td>
+      <td>{% if q %}{{ q.marcador[0] }}-{{ q.marcador[1] }}{% else %}–{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="nota">Publicado el {{ t.publicado | momento }}, con resultados hasta el {{ t.datos_hasta | fecha }}.
+  {% if t.neutral %}Cancha neutral.{% endif %}
+  {% if url_repo %}<a href="{{ url_repo }}/blob/registro/{{ t.archivo }}" rel="noopener">Archivo original en GitHub</a>{% endif %}</p>
+{%- endmacro %}
+
+{% block contenido %}
+<p class="eti">Clubes · Liga Profesional</p>
+<h1>Pronósticos <span class="dos">antes de cada fecha</span></h1>
+<p class="bajada">El modelo publica las probabilidades de cada fecha unos tres días antes y no las vuelve a tocar. Cuando se
+  juega, se puntúan solas, con los aciertos y los errores a la vista.</p>
+
+{% if v is none %}
+<p class="aviso">El registro de pronósticos no está disponible en este momento. Probá de nuevo en un rato.</p>
+{% else %}
+{% if v.desactualizada %}
+<p class="aviso">No se pudo leer la última versión del registro. Esta copia es del {{ v.leido | momento }}.</p>
+{% endif %}
+
+{% if v.proxima %}{% set t = v.proxima.tanda %}
+<h2>{{ t.nombre }} <small>{{ v.proxima.torneo }} · {{ t.fecha | dia }}</small></h2>
+{% if t.estado == "publicada" %}{{ tabla(v.proxima) }}
+{% else %}<p>Los pronósticos se publican el {{ v.proxima.se_publica | dia }}, cerca del mediodía.</p>{% endif %}
+{% endif %}
+
+<h2>Cómo viene</h2>
+{% if v.resumen %}{% set r = v.resumen %}
+{% if r.n_partidos < minimo_para_concluir %}
+<p class="aviso">Hay {{ r.n_partidos }} {{ "partido puntuado" if r.n_partidos == 1 else "partidos puntuados" }}. Con menos de {{ minimo_para_concluir }}, la diferencia puede ser suerte.</p>
+{% endif %}
+<div class="tabla-scroll">
+<table>
+  <caption>Sobre los mismos {{ r.n_partidos }} partidos, a los 90 minutos.</caption>
+  <thead><tr><th scope="col">Pronosticador</th><th scope="col">Aciertos</th>
+    <th scope="col">Log-loss{{ ayuda("Mide qué tan bien repartidas estaban las probabilidades: castiga mucho dar casi seguro algo que no pasó. Más bajo es mejor.") }}</th>
+    <th scope="col">Brier{{ ayuda("El error cuadrático de las tres probabilidades. Más bajo es mejor.") }}</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">El modelo</th><td>{{ r.modelo.aciertos }} ({{ (r.modelo.aciertos / r.n_partidos) | pct }})</td><td>{{ r.modelo.log_loss | num(3) }}</td><td>{{ r.modelo.brier | num(3) }}</td></tr>
+    <tr><th scope="row">Promedio histórico{{ ayuda("Dar siempre lo mismo: la frecuencia de local, empate y visitante de 2021 a 2025.") }}</th><td>{{ r.historica.aciertos }} ({{ (r.historica.aciertos / r.n_partidos) | pct }})</td><td>{{ r.historica.log_loss | num(3) }}</td><td>{{ r.historica.brier | num(3) }}</td></tr>
+    <tr><th scope="row">Siempre gana el local</th><td>{{ r.aciertos_local }} ({{ (r.aciertos_local / r.n_partidos) | pct }})</td><td>–</td><td>–</td></tr>
+  </tbody>
+</table>
+</div>
+{% else %}<p>Todavía no hay partidos puntuados.</p>{% endif %}
+{% if v.sin_resultado %}<p class="nota">{{ v.sin_resultado }} {{ "partido lleva" if v.sin_resultado == 1 else "partidos llevan" }} más de siete días sin resultado y todavía no {{ "cuenta" if v.sin_resultado == 1 else "cuentan" }}.</p>{% endif %}
+
+{% if v.anteriores %}
+<h2>Fechas anteriores</h2>
+{% for x in v.anteriores %}
+<details class="tanda"{% if loop.first %} open{% endif %}>
+  <summary>{{ x.tanda.nombre }} <small>{{ x.torneo }} · {{ x.tanda.fecha | fecha }}
+    {%- if x.puntuados %} · acertó {{ x.aciertos }} de {{ x.puntuados }}{% elif x.tanda.estado == "no_publicada" %} · no publicada{% endif %}</small></summary>
+  {% if x.tanda.estado == "publicada" %}{{ tabla(x) }}{% else %}<p>No publicada: no salió antes de la fecha y no se completa después.</p>{% endif %}
+</details>
+{% endfor %}
+{% endif %}
+{% endif %}
+
+{% if previos %}
+<h2>Antes del sistema automático</h2>
+<p>Partidos elegidos y publicados a mano. No entran en la cuenta de arriba.</p>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th scope="col">Partido</th><th scope="col">Local</th><th scope="col">Empate</th><th scope="col">Visitante</th><th scope="col">Resultado</th><th scope="col">¿Acertó?</th></tr></thead>
+  <tbody>
+    {% for d in previos %}{% set p = d.vista.final %}{% set r = d.destacado.resultado %}
+    <tr><th scope="row"><a href="/clubes/{{ d.destacado.slug }}">{{ d.vista.a | es }} – {{ d.vista.b | es }}</a><br><small>{{ d.destacado.titulo }} · {{ d.destacado.fecha | fecha }}</small></th>
+      <td>{{ p.gana_a | pct(0) }}</td><td>{{ p.empate | pct(0) }}</td><td>{{ p.gana_b | pct(0) }}</td>
+      <td>{{ r.goles_local }}-{{ r.goles_visitante }}{% if r.detalle %}<br><small>{{ r.detalle }}</small>{% endif %}</td>
+      <td>{% if d.acierto_90 %}<span class="si">Sí</span>{% else %}<span class="no">No</span>{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<details class="explica">
+  <summary>¿Cómo sé que no los cambian después?</summary>
+  <p>Cada fecha es un archivo público en GitHub con su hora, y cada archivo lleva la huella del anterior: si uno cambia, se
+    nota. {% if url_repo %}Las <a href="{{ url_repo }}/tree/registro" rel="noopener">instrucciones para comprobarlo</a> están en el registro.{% endif %}</p>
+  <p>Acierto quiere decir que pasó el resultado más probable a los 90 minutos. Un partido postergado conserva su
+    pronóstico original.</p>
+</details>
+<p class="nota">Resultados de <a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>; pueden tardar unos días.
+  Pronósticos y puntajes con la <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="noopener">misma licencia</a>.
+  {% if v %}Registro leído el {{ v.leido | momento }}.{% endif %}</p>
+{% endblock %}

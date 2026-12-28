@@ -9,9 +9,12 @@ from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
 from horizonte_de_gol.cli.main import app as cli
+from horizonte_de_gol.infrastructure.persistence.historial_remoto import HistorialNoDisponibleError
+from horizonte_de_gol.infrastructure.persistence.historial_store import HistorialH
 from horizonte_de_gol.web.app import crear_app
 from horizonte_de_gol.web.clubes import SnapshotClubes, construir_clubes
 from horizonte_de_gol.web.configuracion import ConfiguracionWeb
+from horizonte_de_gol.web.pronosticos import LectorHistorial, ahora_utc
 from horizonte_de_gol.web.seguridad import OpcionesSeguridad
 from horizonte_de_gol.web.snapshot import SnapshotWeb, construir_snapshot
 
@@ -125,6 +128,10 @@ def clubes_por_jugar(
     return construir_clubes(replace(config_web, destacados=archivo))
 
 
+def sin_registro() -> HistorialH:
+    raise HistorialNoDisponibleError("sin red en los tests")
+
+
 @pytest.fixture(scope="session")
 def app_web(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> FastAPI:
     return crear_app(
@@ -136,6 +143,7 @@ def app_web(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> FastAPI:
             limite_por_minuto=10_000,
             limite_estaticos_por_minuto=10_000,
         ),
+        lector=LectorHistorial(sin_registro, ahora_utc),
         url_repo="https://github.com/ejemplo/horizonte-de-gol",
     )
 
