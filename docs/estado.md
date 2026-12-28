@@ -93,10 +93,12 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway
-de Zelwex, con mejoras. En el repo: límite de estáticos por IP e imágenes por hash. En la
-configuración de Railway, fuera del repo: tope de recursos y caché en el borde, que se activan y
-prueban después del deploy. El límite de gasto de la cuenta sigue compartido con sus otros proyectos. Próximo
-paso: especificar los pronósticos automáticos y esperar su OK antes de construir.
+de Zelwex, con mejoras. En el repo: límite de estáticos por IP (300 por minuto), imágenes por hash,
+IP del cliente por `X-Real-IP` (ADR-011, enmienda) y dependencias al día. En Railway, fuera del
+repo: tope de 1 GB y 1 vCPU, y CDN prendida (purga en cada deploy). Probado en producción con la
+CDN: el límite corta en 60 páginas y 300 estáticos, no se esquiva falsificando cabeceras y una IP
+no bloquea a otra. El límite de gasto de la cuenta sigue compartido con sus otros proyectos.
+Próximo paso: especificar los pronósticos automáticos y esperar su OK antes de construir.
 
 2026-12-19 — Destacado del Trofeo de Campeones 2026 (River Plate vs Belgrano, Kempes, sede
 neutral). El dataset de clubes sigue al 2026-12-06: falta la final del Clausura del 12/12, por
