@@ -12,6 +12,24 @@
   {% if e %}Partido único: si empatan, hay alargue y, si sigue igual, penales.{% endif %}
   <a href="{{ p.fuente }}" rel="noopener">Fuente del partido</a>.</p>
 
+{% if p.resultado %}{% set r = p.resultado %}
+<section class="tarjeta destacada">
+  <h2>Resultado: {{ v.a | es }} {{ r.goles_local }}-{{ r.goles_visitante }} {{ v.b | es }}</h2>
+  {% if r.detalle %}<p>{{ r.detalle }}</p>{% endif %}
+  <ul>
+    <li>A los 90 minutos, el resultado más probable {{ "fue el que pasó: acertó" if d.acierto_90 else "no fue el que pasó: falló" }}.</li>
+    {% if d.acierto_campeon is not none %}
+    <li>El favorito para salir campeón {{ "ganó: acertó" if d.acierto_campeon else "no ganó: falló" }}.</li>
+    {% endif %}
+  </ul>
+  <p class="nota"><a href="{{ r.fuente }}" rel="noopener">Fuente del resultado</a>.</p>
+</section>
+{% endif %}
+{% if d.congelado %}{% set c = d.congelado %}
+<p class="aviso">Pronóstico congelado: es el de la versión del {{ c.publicado | fecha }} a las {{ c.publicado.strftime("%H:%M") }},
+  anterior al partido (<a href="{{ c.pr }}" rel="noopener">ver el cambio</a>).{% if c.nota %} {{ c.nota }}{% endif %}</p>
+{% endif %}
+
 {% if e %}
 <section class="tarjeta destacada">
   <h2>¿Quién sale campeón?</h2>
@@ -97,7 +115,7 @@
   </tbody>
 </table>
 </div>
-<p class="nota">En clubes, la forma, el historial y el descanso no mejoraron la predicción con partidos que el modelo no
+<p class="nota">En clubes, sumar la forma, el historial y el descanso no dio una mejora clara con partidos que el modelo no
   vio, así que la predicción final es Elo + Dixon-Coles.</p>
 
 {% if d.previos %}
@@ -115,14 +133,14 @@
 </div>
 {% endif %}
 
-{% set t = clubes.temporada %}
+{% set t = d.congelado.temporada if d.congelado else clubes.temporada %}
 <h2>¿Qué tan confiable es?</h2>
 <p>La liga argentina es de las más parejas del mundo. Con el modelo congelado el {{ t.desde | fecha }}, en los
   {{ t.n_partidos }} partidos que se jugaron después acertó el resultado más probable en el
   <strong>{{ (t.aciertos / t.n_partidos) | pct }}</strong> (al azar, 33 %). Log-loss {{ t.log_loss | num(3) }} contra
   {{ t.log_loss_uniforme | num(3) }} de tirar una moneda de tres caras: mejor que el azar, lejos de adivinar.</p>
 <p class="nota">Modelo de clubes con datos hasta el {{ v.datos_hasta | fecha }} (fuente:
-  <a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>).
-  {% if d.puesto_a and d.puesto_b %}En el ranking Elo de clubes, {{ v.a | es }} es {{ d.puesto_a }}.º y {{ v.b | es }} {{ d.puesto_b }}.º.{% endif %}
+  {% if d.congelado %}<a href="{{ d.congelado.url_fuente_datos }}" rel="noopener">{{ d.congelado.fuente_datos }}</a>{% else %}<a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>{% endif %}).
+  {% if d.puesto_a and d.puesto_b %}En el ranking Elo de clubes{% if d.congelado %} de ese día{% endif %}, {{ v.a | es }} {{ "era" if d.congelado else "es" }} {{ d.puesto_a }}.º y {{ v.b | es }} {{ d.puesto_b }}.º.{% endif %}
   <a href="/clubes">Ver el ranking de clubes</a>.</p>
 {% endblock %}

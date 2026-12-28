@@ -222,30 +222,19 @@ NOMBRES_ES: dict[str, str] = {
 
 
 NOMBRES_CLUBES: dict[str, str] = {
-    "Argentinos Jrs": "Argentinos Juniors",
-    "Arsenal Sarandi": "Arsenal de Sarandí",
-    "Atl. Rafaela": "Atlético de Rafaela",
-    "Atl. Tucuman": "Atlético Tucumán",
-    "Central Cordoba": "Central Córdoba",
-    "Colon Santa Fe": "Colón",
-    "Dep. Riestra": "Deportivo Riestra",
-    "Estudiantes L.P.": "Estudiantes de La Plata",
-    "Estudiantes Rio Cuarto": "Estudiantes de Río Cuarto",
-    "Gimnasia L.P.": "Gimnasia y Esgrima La Plata",
-    "Gimnasia Mendoza": "Gimnasia y Esgrima de Mendoza",
-    "Huracan": "Huracán",
-    "Ind. Rivadavia": "Independiente Rivadavia",
-    "Lanus": "Lanús",
-    "Newells Old Boys": "Newell's Old Boys",
-    "Olimpo Bahia Blanca": "Olimpo",
-    "San Martin S.J.": "San Martín de San Juan",
-    "San Martin T.": "San Martín de Tucumán",
-    "Sarmiento Junin": "Sarmiento de Junín",
-    "Talleres Cordoba": "Talleres",
-    "Union de Santa Fe": "Unión de Santa Fe",
-    "Velez Sarsfield": "Vélez Sarsfield",
+    "Arsenal": "Arsenal de Sarandí",
+    "Central Córdoba (SdE)": "Central Córdoba",
+    "Estudiantes (LP)": "Estudiantes de La Plata",
+    "Estudiantes (RC)": "Estudiantes de Río Cuarto",
+    "Gimnasia y Esgrima (LP)": "Gimnasia y Esgrima La Plata",
+    "Gimnasia y Esgrima (M)": "Gimnasia y Esgrima de Mendoza",
+    "San Martín (SJ)": "San Martín de San Juan",
+    "San Martín (T)": "San Martín de Tucumán",
+    "Sarmiento (J)": "Sarmiento de Junín",
+    "Talleres (C)": "Talleres",
+    "Unión": "Unión de Santa Fe",
 }
-"""Clubes argentinos tal como vienen de football-data.co.uk (ADR-013)."""
+"""Clubes que se muestran distinto de como los escribe futbol-argentino-data (ADR-014)."""
 
 
 def nombre_es(nombre: str) -> str:

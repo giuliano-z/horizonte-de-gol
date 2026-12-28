@@ -1,0 +1,239 @@
+{
+  "version": "64d3b7e",
+  "publicado": "2026-12-19T19:07:21-03:00",
+  "pr": "https://github.com/giuliano-z/horizonte-de-gol/pull/23",
+  "nota": "Desde las 19:32 del 19/12 la web mostró 65,1 % para River campeón, con otros registros de penales. Ese cambio entró dos minutos después de la hora del partido, así que vale el anterior. Los 90 minutos no cambiaron.",
+  "fuente_datos": "football-data.co.uk (Liga Profesional argentina)",
+  "url_fuente_datos": "https://www.football-data.co.uk/argentina.php",
+  "vista": {
+    "a": "River Plate",
+    "b": "Belgrano",
+    "sede": "neutral",
+    "final": {
+      "gana_a": 0.48092016505096064,
+      "empate": 0.3124490495124846,
+      "gana_b": 0.20663078543655486
+    },
+    "por_nivel": [
+      [
+        "Elo",
+        {
+          "gana_a": 0.4597795007080341,
+          "empate": 0.3000837079869196,
+          "gana_b": 0.2401367913050463
+        }
+      ],
+      [
+        "Elo + Dixon-Coles",
+        {
+          "gana_a": 0.48092016505096064,
+          "empate": 0.3124490495124846,
+          "gana_b": 0.20663078543655486
+        }
+      ],
+      [
+        "Elo + Dixon-Coles + factores",
+        {
+          "gana_a": 0.648915019908045,
+          "empate": 0.251704162275104,
+          "gana_b": 0.0993808178168509
+        }
+      ]
+    ],
+    "goles_a": 1.2840229669844205,
+    "goles_b": 0.7493744656676726,
+    "marcadores": [
+      [
+        1,
+        0,
+        0.15713008347008203
+      ],
+      [
+        0,
+        0,
+        0.14182836331718035
+      ],
+      [
+        1,
+        1,
+        0.13688251267437965
+      ],
+      [
+        2,
+        0,
+        0.10790111935471706
+      ],
+      [
+        0,
+        1,
+        0.0871493136436625
+      ]
+    ],
+    "factores": [
+      {
+        "nombre": "descanso",
+        "aplicado": true,
+        "cambio_a": 0.10556296559696715,
+        "cambio_empate": -0.03374648922197343,
+        "cambio_b": -0.0718164763749938
+      },
+      {
+        "nombre": "forma",
+        "aplicado": true,
+        "cambio_a": 0.07482865407399458,
+        "cambio_empate": -0.022345548031987683,
+        "cambio_b": -0.052483106042007066
+      },
+      {
+        "nombre": "h2h",
+        "aplicado": true,
+        "cambio_a": -0.005508861111800767,
+        "cambio_empate": 0.001330517653413743,
+        "cambio_b": 0.004178343458386913
+      }
+    ],
+    "pocos_datos": [],
+    "datos_hasta": "2026-12-07"
+  },
+  "eliminacion": {
+    "a_90": 0.48092016505096064,
+    "b_90": 0.20663078543655486,
+    "a_alargue": 0.08755354378674415,
+    "b_alargue": 0.04588952740135758,
+    "penales": 0.1790059783243828,
+    "alargue": 0.31244904951248453,
+    "pasa_a": 0.6579766979998962,
+    "pasa_b": 0.3420233020001038
+  },
+  "previos": [
+    {
+      "fecha": "2026-10-18",
+      "torneo": "Liga Profesional",
+      "local": "Belgrano",
+      "visitante": "River Plate",
+      "goles_local": 0,
+      "goles_visitante": 3
+    },
+    {
+      "fecha": "2026-05-24",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Belgrano",
+      "goles_local": 2,
+      "goles_visitante": 3
+    },
+    {
+      "fecha": "2026-04-05",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Belgrano",
+      "goles_local": 3,
+      "goles_visitante": 0
+    },
+    {
+      "fecha": "2024-05-18",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Belgrano",
+      "goles_local": 3,
+      "goles_visitante": 0
+    },
+    {
+      "fecha": "2023-12-03",
+      "torneo": "Copa De La Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Belgrano",
+      "goles_local": 2,
+      "goles_visitante": 1
+    },
+    {
+      "fecha": "2023-02-04",
+      "torneo": "Liga Profesional",
+      "local": "Belgrano",
+      "visitante": "River Plate",
+      "goles_local": 2,
+      "goles_visitante": 1
+    }
+  ],
+  "puesto_a": 3,
+  "puesto_b": 12,
+  "tanda": {
+    "a": [
+      {
+        "nombre": "Gonzalo Montiel",
+        "convertidos": 19,
+        "pateados": 21,
+        "conversion": 0.8548387096774194
+      },
+      {
+        "nombre": "Ángel Correa",
+        "convertidos": 2,
+        "pateados": 2,
+        "conversion": 0.7916666666666666
+      },
+      {
+        "nombre": "Thiago Almada",
+        "convertidos": 3,
+        "pateados": 4,
+        "conversion": 0.75
+      },
+      {
+        "nombre": "Sebastián Driussi",
+        "convertidos": 2,
+        "pateados": 5,
+        "conversion": 0.6333333333333333
+      },
+      {
+        "nombre": "Marcos Acuña",
+        "convertidos": 0,
+        "pateados": 0,
+        "conversion": 0.75
+      }
+    ],
+    "b": [
+      {
+        "nombre": "Lucas Passerini",
+        "convertidos": 1,
+        "pateados": 3,
+        "conversion": 0.6538461538461539
+      },
+      {
+        "nombre": "Lucas Zelarayán",
+        "convertidos": 0,
+        "pateados": 2,
+        "conversion": 0.625
+      },
+      {
+        "nombre": "Franco Vázquez",
+        "convertidos": 0,
+        "pateados": 1,
+        "conversion": 0.6818181818181818
+      },
+      {
+        "nombre": "Ramiro Hernandes",
+        "convertidos": 0,
+        "pateados": 0,
+        "conversion": 0.75
+      },
+      {
+        "nombre": "A. Sánchez",
+        "convertidos": 0,
+        "pateados": 0,
+        "conversion": 0.75
+      }
+    ],
+    "gana_a": 0.5862982483392049,
+    "campeon_a": 0.6734246003715361,
+    "campeon_b": 0.32657539962846394,
+    "fuente": "https://elintransigente.com/2026/12/02/maldicion-penales-river-buscara-evitar-independiente/",
+    "nota": null
+  },
+  "temporada": {
+    "desde": "2026-01-01",
+    "n_partidos": 508,
+    "aciertos": 227,
+    "log_loss": 1.0567782804581656,
+    "log_loss_uniforme": 1.0986122886681122,
+    "ultimos": []
+  }
+}

@@ -9,8 +9,8 @@ gente le importa.
 
 ## Requisitos (EARS)
 Los requisitos completos están en el SRS v1.3 (RF-020 y RF-021). Esta spec fija cómo se cumplen:
-- **R1:** `horizonte-de-gol datos importar-football-data ORIGEN` convierte el CSV de
-  football-data.co.uk al esquema de martj42 (solo resultados) en `data/raw/clubes/argentina.csv`.
+- **R1:** (enmendado el 2026-12-28, ADR-014) `horizonte-de-gol datos importar-futbol-argentino ORIGEN` convierte los CSV de
+  futbol-argentino-data al esquema de martj42 (solo resultados) en `data/raw/clubes/argentina.csv`.
 - **R2:** `config/clubes.yaml` = `default.yaml` con K=16 y ventaja local 60 (ADR-013).
 - **R3:** `probabilidades_eliminacion(noventa, alargue)` devuelve los cinco desenlaces y
   `pasa_local`/`pasa_visitante`; `simulador._p_elimina` la usa.
@@ -19,15 +19,15 @@ Los requisitos completos están en el SRS v1.3 (RF-020 y RF-021). Esta spec fija
   (aciertos del modelo retro en la temporada).
 - **R5:** `/clubes` muestra los destacados, las métricas de la temporada y el ranking de clubes
   activos en los últimos 365 días.
-- **R6:** el inicio muestra en vitrina el próximo destacado de eliminación (fecha ≥ "datos
-  hasta" del modelo de clubes); si no hay, el partido entre los dos primeros del ranking.
+- **R6:** el inicio muestra en vitrina el próximo destacado de eliminación (sin resultado y con fecha ≥
+  "datos hasta" del modelo de clubes); si no hay, el partido entre los dos primeros del ranking.
 - **R7:** nombres de clubes en castellano solo para mostrar (`web/nombres.py`).
 - **R8:** el Dockerfile genera los artefactos de clubes (actual y retro 2026-01-01) en el build.
 
 ## Comportamiento no deseado (obligatorio)
 - **N1:** SI el CSV de origen tiene columnas faltantes, nulos, goles negativos o no enteros,
   fechas ilegibles, un equipo contra sí mismo o partidos duplicados, ENTONCES la importación
-  falla con `FootballDataInvalidoError`.
+  falla con `FutbolArgentinoInvalidoError`.
 - **N2:** SI `destacados.yaml` no cumple el esquema (campo extra o faltante, sede inválida, hora
   mal escrita, fuente no https, slug repetido), ENTONCES la web no arranca
   (`DestacadosInvalidosError`).

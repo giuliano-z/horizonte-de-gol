@@ -26,6 +26,7 @@ class ConfiguracionWeb:
     config_clubes: Path
     dataset_clubes: Path
     destacados: Path
+    congelados: Path
     n_simulaciones: int
     seed: int
     hosts_permitidos: tuple[str, ...]
@@ -83,6 +84,7 @@ class ConfiguracionWeb:
             config_clubes=Path(texto("CONFIG_CLUBES", "config/clubes.yaml")),
             dataset_clubes=Path(texto("DATASET_CLUBES", "data/raw/clubes/argentina.csv")),
             destacados=Path(texto("DESTACADOS", "data/destacados.yaml")),
+            congelados=Path(texto("CONGELADOS", "data/destacados_congelados")),
             n_simulaciones=entero("N_SIMULACIONES", 100_000),
             seed=entero("SEED", 2026),
             hosts_permitidos=hosts,

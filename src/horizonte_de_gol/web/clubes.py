@@ -29,11 +29,18 @@ from horizonte_de_gol.infrastructure.data_loaders.destacados import (
 )
 from horizonte_de_gol.infrastructure.data_loaders.historico import cargar_partidos_jugados
 from horizonte_de_gol.web.configuracion import ConfiguracionWeb
+from horizonte_de_gol.web.destacado import (
+    EliminacionAB,
+    EnfrentamientoPrevio,
+    PateadorVista,
+    VistaDestacado,
+    VistaTanda,
+    cargar_congelado,
+)
 from horizonte_de_gol.web.snapshot import (
     NIVELES,
     FilaRanking,
     HistorialAciertos,
-    VistaPartido,
     contexto_ab,
     historial_aciertos,
     ranking_elo,
@@ -41,83 +48,14 @@ from horizonte_de_gol.web.snapshot import (
 )
 
 NIVEL_FINAL_CLUBES = 1
-"""ADR-013: en clubes la Capa 2 no mejora fuera de muestra; manda Elo + Dixon-Coles."""
+"""ADR-013: en clubes los niveles rinden casi igual; manda el mas simple que estima goles."""
 
 DIAS_ACTIVO = 365
 """Un club entra al ranking si jugo en el ultimo anio (los descendidos salen solos)."""
 
 N_PREVIOS = 6
-FUENTE_CLUBES = "football-data.co.uk (Liga Profesional argentina)"
-URL_FUENTE_CLUBES = "https://www.football-data.co.uk/argentina.php"
-
-
-@dataclass(frozen=True)
-class EliminacionAB:
-    """RF-020: como se define un partido que no puede terminar empatado, desde A."""
-
-    a_90: float
-    b_90: float
-    a_alargue: float
-    b_alargue: float
-    penales: float
-    alargue: float
-    pasa_a: float
-    pasa_b: float
-
-
-@dataclass(frozen=True)
-class EnfrentamientoPrevio:
-    fecha: date
-    torneo: str
-    local: str
-    visitante: str
-    goles_local: int
-    goles_visitante: int
-
-
-@dataclass(frozen=True)
-class PateadorVista:
-    nombre: str
-    convertidos: int
-    pateados: int
-    conversion: float
-
-
-@dataclass(frozen=True)
-class VistaTanda:
-    """Tanda por pateador (RF-022): reemplaza la moneda de los penales para el campeon."""
-
-    a: tuple[PateadorVista, ...]
-    b: tuple[PateadorVista, ...]
-    gana_a: float
-    campeon_a: float
-    campeon_b: float
-    fuente: str
-    nota: str | None = None
-
-
-@dataclass(frozen=True)
-class VistaDestacado:
-    destacado: PartidoDestacado
-    vista: VistaPartido
-    eliminacion: EliminacionAB | None
-    previos: tuple[EnfrentamientoPrevio, ...]
-    puesto_a: int | None
-    puesto_b: int | None
-    tanda: VistaTanda | None = None
-
-    @property
-    def campeon_a(self) -> float | None:
-        """Probabilidad de campeon de A: con la tanda por pateador si la hay (RF-022)."""
-        if self.tanda is not None:
-            return self.tanda.campeon_a
-        return self.eliminacion.pasa_a if self.eliminacion is not None else None
-
-    @property
-    def campeon_b(self) -> float | None:
-        if self.tanda is not None:
-            return self.tanda.campeon_b
-        return self.eliminacion.pasa_b if self.eliminacion is not None else None
+FUENTE_CLUBES = "futbol-argentino-data, desde Wikipedia (CC BY-SA 4.0)"
+URL_FUENTE_CLUBES = "https://github.com/rhinoah/futbol-argentino-data"
 
 
 @dataclass(frozen=True)
@@ -134,8 +72,15 @@ class SnapshotClubes:
 
     @property
     def proximo(self) -> VistaDestacado | None:
-        """El primer destacado que todavia no se jugo segun los datos del modelo."""
-        return next((d for d in self.destacados if d.destacado.fecha >= self.datos_hasta), None)
+        """El primer destacado sin resultado y posterior a los datos del modelo."""
+        return next(
+            (
+                d
+                for d in self.destacados
+                if d.destacado.resultado is None and d.destacado.fecha >= self.datos_hasta
+            ),
+            None,
+        )
 
 
 def _eliminacion(
@@ -220,6 +165,7 @@ def construir_clubes(config: ConfiguracionWeb) -> SnapshotClubes:
     Raises:
         ErrorDeAplicacion: si falta un artefacto.
         DestacadosInvalidosError: si el archivo de destacados no es valido.
+        CongeladoInvalidoError: si un destacado ya jugado no tiene un pronostico congelado valido.
         ValueError: si el dataset falta, los artefactos no dicen su corte o un destacado
             nombra un club que el modelo no conoce.
     """
@@ -251,6 +197,10 @@ def construir_clubes(config: ConfiguracionWeb) -> SnapshotClubes:
     historial = HistorialPartidos(jugados, actual.config.capa2)
     vistas = []
     for d in cargar_destacados(config.destacados):
+        congelada = cargar_congelado(config.congelados, d)
+        if congelada is not None:
+            vistas.append(congelada)
+            continue
         desconocidos = [
             e for e in (d.local, d.visitante) if Equipo(e) not in actual.artefactos.capa0.ratings
         ]

@@ -1,4 +1,5 @@
 # Partidos destacados de la web (RF-020, ADR-013). Se cargan a mano: son pocos y se eligen.
+# Uno con `resultado` necesita su pronostico congelado en data/destacados_congelados/ (RF-025, R17).
 # Los nombres de los equipos son los del dataset del modelo (data/raw/clubes/argentina.csv).
 destacados:
   - slug: final-clausura-2026
@@ -13,6 +14,12 @@ destacados:
     eliminacion: true
     modelo: clubes
     fuente: https://442.perfil.com/noticias/futbol/river-y-rosario-central-definen-el-clausura-2026-fecha-sede-y-como-se-juega-la-final.phtml
+    resultado:
+      goles_local: 0
+      goles_visitante: 0
+      gana: local
+      detalle: River ganó 4-2 por penales, después de 120 minutos sin goles.
+      fuente: https://es.wikipedia.org/wiki/Anexo:Torneo_Clausura_2026_(Argentina)
   - slug: trofeo-de-campeones-2026
     titulo: Trofeo de Campeones 2026
     competicion: Trofeo de Campeones
@@ -25,19 +32,8 @@ destacados:
     eliminacion: true
     modelo: clubes
     fuente: https://442.perfil.com/noticias/futbol/river-y-belgrano-trofeo-de-campeones-dia-hora-tv-entradas-y-reglamento.phtml
-    # RF-022: titulares confirmados (FotMob) con penales en partido de toda la carrera (Transfermarkt).
-    penales:
-      fuente: https://www.transfermarkt.com/gonzalo-montiel/elfmetertore/spieler/402733
-      nota: "Actualizado el 19/12 a las 19:29, con el partido por empezar: antes usaba registros de prensa mezclados y daba 58,6 % para River en la tanda y 67,3 % campeón."
-      local:
-        - {nombre: Gonzalo Montiel, convertidos: 9, pateados: 10}
-        - {nombre: Sebastián Driussi, convertidos: 15, pateados: 20}
-        - {nombre: Marcos Acuña, convertidos: 0, pateados: 0}
-        - {nombre: Thiago Almada, convertidos: 15, pateados: 22}
-        - {nombre: Nicolás Otamendi, convertidos: 2, pateados: 4}
-      visitante:
-        - {nombre: Lucas Passerini, convertidos: 18, pateados: 22}
-        - {nombre: Franco Vázquez, convertidos: 9, pateados: 11}
-        - {nombre: Lisandro López, convertidos: 4, pateados: 5}
-        - {nombre: Ramiro Hernandes, convertidos: 0, pateados: 0}
-        - {nombre: Adrián Sánchez, convertidos: 0, pateados: 0}
+    resultado:
+      goles_local: 4
+      goles_visitante: 0
+      gana: local
+      fuente: https://www.infobae.com/deportes/2026/12/19/river-plate-y-belgrano-disputaran-la-final-del-trofeo-de-campeones-en-cordoba-hora-tv-posibles-formaciones-y-lo-que-hay-que-saber/

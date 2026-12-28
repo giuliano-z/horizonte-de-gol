@@ -38,7 +38,7 @@ que se jugó después. Log-loss: más bajo es mejor; 1,099 es tirar una moneda d
 | Selecciones, todos los partidos | 649 | 1,099 | 0,871 | 0,861 | **0,856** |
 | Mundial 2026 | 104 | 1,099 | 0,851 | 0,851 | **0,818** |
 | Mundial 2026 (aciertos) | 104 | 33 % | 65,4 % | 65,4 % | **66,3 %** |
-| Liga argentina 2026 (modelo congelado el 01/01) | 508 | 1,099 | 1,075 | **1,056** | 1,058 |
+| Liga argentina 2026 (modelo congelado el 01/01) | 510 | 1,099 | **1,053** | 1,055 | **1,053** |
 
 España, el campeón, era la 2ª favorita del modelo, y Argentina–España, la final real, era la
 final más probable.
@@ -56,8 +56,8 @@ final más probable.
 
 Cada capa se activa por configuración y se evalúa por separado
 ([ADR-010](docs/F2_adr/ADR-010-backtesting-partidos-y-torneo.md)): si una capa no mejora
-fuera de muestra, no se usa. En clubes, por ejemplo, los factores no mejoraron y la
-predicción final es Elo + Dixon-Coles ([ADR-013](docs/F2_adr/ADR-013-modelo-de-clubes.md)).
+fuera de muestra, no se usa. En clubes, por ejemplo, los tres niveles rinden casi igual y la
+predicción final es la más simple que estima goles, Elo + Dixon-Coles ([ADR-013](docs/F2_adr/ADR-013-modelo-de-clubes.md)).
 
 ![Final del Clausura 2026](docs/img/final-clausura.png)
 
@@ -84,7 +84,7 @@ predicción final es Elo + Dixon-Coles ([ADR-013](docs/F2_adr/ADR-013-modelo-de-
   el sistema dice qué y se detiene.
 - **Web segura por defecto.** Sin JavaScript ni base de datos, CSP estricta, solo `GET`,
   límite de pedidos por IP, contenedor sin root. Ver [SECURITY.md](SECURITY.md).
-- **Decisiones documentadas.** Requisitos en EARS ([SRS](docs/F1_srs.md)), 13 ADRs con su
+- **Decisiones documentadas.** Requisitos en EARS ([SRS](docs/F1_srs.md)), 15 ADRs con su
   señal de cambio ([docs/F2_adr/](docs/F2_adr/)) y una
   [constitución](docs/constitucion.md) con los principios que no se negocian.
 
@@ -147,7 +147,7 @@ uv run pip-audit --skip-editable
 ## Datos
 
 - Selecciones: [martj42/international_results](https://github.com/martj42/international_results) (CC0).
-- Liga argentina: [football-data.co.uk](https://www.football-data.co.uk/argentina.php), solo resultados.
+- Liga argentina: [futbol-argentino-data](https://github.com/rhinoah/futbol-argentino-data), armado desde Wikipedia (CC BY-SA 4.0).
 
 Los datasets están versionados en `data/raw/` con su checksum ([detalle](data/README.md)).
 
@@ -155,8 +155,9 @@ Los datasets están versionados en `data/raw/` con su checksum ([detalle](data/R
 
 El código está bajo licencia [MIT](LICENSE). Los datos y los recursos de terceros conservan las
 suyas: resultados de selecciones CC0, banderas de flag-icons (MIT), tipografías SIL OFL 1.1
-(ver `src/horizonte_de_gol/web/estaticos/`). Los resultados de la liga argentina vienen de
-football-data.co.uk, que no publica licencia: se usan citando la fuente.
+(ver `src/horizonte_de_gol/web/estaticos/`). El dataset de la liga argentina
+(`data/raw/clubes/argentina.csv`) deriva de futbol-argentino-data y se comparte con su misma
+licencia, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
 
 ## Autor
 

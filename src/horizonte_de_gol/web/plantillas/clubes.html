@@ -19,6 +19,9 @@
     {{ barra2(d.campeon_a, d.campeon_b, d.vista.a | es, d.vista.b | es, "sale campeón") }}
     <p class="nota">Probabilidad de salir campeón (90 minutos, alargue y penales).</p>
     {% endif %}
+    {% if d.destacado.resultado %}{% set r = d.destacado.resultado %}
+    <p>Terminó {{ r.goles_local }}-{{ r.goles_visitante }}.{% if r.detalle %} {{ r.detalle }}{% endif %}</p>
+    {% endif %}
     <a class="lk" href="/clubes/{{ d.destacado.slug }}">Ver el partido <span aria-hidden="true">→</span></a>
   </article>
   {% endfor %}
@@ -50,5 +53,6 @@
 </table>
 </div>
 <p class="nota">Resultados de <a href="{{ url_fuente_clubes }}" rel="noopener">{{ fuente_clubes }}</a>: Liga
-  Profesional y Copa de la Liga, sin copas internacionales ni Copa Argentina.</p>
+  Profesional y Copa de la Liga, sin copas internacionales ni Copa Argentina. Los datos derivados se comparten con la
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="noopener">misma licencia</a>.</p>
 {% endblock %}

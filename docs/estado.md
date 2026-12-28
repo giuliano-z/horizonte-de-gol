@@ -51,16 +51,16 @@ con CI verde. Ideas nuevas o cambios de alcance se charlan antes. Ver [CLAUDE.md
 - ✅ **Publicada** en Railway (cuenta Zelwex, OK de Giuliano el 2026-12-10):
   https://web-production-3faf86b5.up.railway.app — autodeploy desde `main`.
 - ✅ Clubes argentinos (SRS v1.3, RF-020/021, [ADR-013](F2_adr/ADR-013-modelo-de-clubes.md)):
-  mismo motor con datos de football-data.co.uk, K=16/V=60 elegidos en 2025, nivel final 0+1.
-  Temporada 2026 fuera de muestra (508 partidos): 44,7 % de aciertos, log-loss 1,057 (uniforme
-  1,099). Página de la final del Clausura (River–Central) con 90'/alargue/penales.
+  mismo motor con datos de futbol-argentino-data desde el 2026-12-28 (ADR-014), K=16/V=60 elegidos en 2025, nivel
+  final 0+1. Temporada 2026 fuera de muestra (510 partidos): 45,7 % de aciertos, log-loss 1,055 (uniforme
+  1,099); los tres niveles rinden casi igual. Página de la final del Clausura (River–Central) con 90'/alargue/penales.
 - ✅ Repo público y protegido (2026-12-12): MIT, `SECURITY.md`, Dependabot, secret scanning con
   push protection, CodeQL y ruleset `proteger-main` (PR obligatorio con CI verde y rama al día,
   sin force push ni borrado). Railway espera a CI antes de desplegar.
 
 ## Próximo paso inmediato
 Construir los [pronósticos automáticos](specs/RF-023-025-pronosticos-automaticos.md) (RF-023 a RF-025, aprobados
-el 2026-12-28; ADR-014 y ADR-015). Orden: dataset de clubes, dominio y CLI, corrida diaria, web. Listo antes
+el 2026-12-28; ADR-014 y ADR-015). Orden: dataset de clubes y destacados congelados (hecho), dominio y CLI, corrida diaria, web. Listo antes
 del jueves 21/01/2027. Después, en el orden acordado con Giuliano: fixture automático por API (RF-018), altitud y clima
 como factores, Champions/Libertadores (después de enero). Datos oficiales FIFA para el Anexo C.
 Decisiones abiertas para Giuliano: tabla oficial de terceros (Anexo C) y desempates sin
@@ -83,12 +83,12 @@ enfrentamiento directo ni fair play (ADR-009).
 13b. [x] Estética de la web con el lenguaje visual de Zelwex (ADR-012)
 14. [x] Deploy en Railway (OK de Giuliano, cuenta Zelwex)
 15. [x] RF-020/021: clubes argentinos, partido destacado con 90'/120'/penales (ADR-013)
-16. [ ] Resultado de destacados como acierto/fallo
+16. [x] Resultado de destacados como acierto/fallo, con el pronóstico congelado
 17. [ ] RF-018 con fixture por API (football-data.org o API-Football, a verificar)
 18. [ ] Factores altitud y clima (Open-Meteo)
 19. [ ] Champions y Libertadores
 20. [ ] Pronósticos automáticos por fecha, publicados antes del partido y puntuados después
-    ([spec](specs/RF-023-025-pronosticos-automaticos.md) aprobada, en construcción. Incluye el ítem 16)
+    ([spec](specs/RF-023-025-pronosticos-automaticos.md) aprobada, en construcción)
 
 ## Ideas para después (no ahora)
 F1 (ranking de autos, Plackett-Luce), mercados y cripto, riesgo país en año electoral.

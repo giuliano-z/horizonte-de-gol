@@ -24,6 +24,7 @@ COPY config ./config
 COPY data/raw ./data/raw
 COPY data/torneos ./data/torneos
 COPY data/destacados.yaml ./data/destacados.yaml
+COPY data/destacados_congelados ./data/destacados_congelados
 COPY scripts ./scripts
 RUN uv sync --frozen --no-dev
 

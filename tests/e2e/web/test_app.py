@@ -204,26 +204,38 @@ def test_inicio_muestra_a_los_dos_primeros_del_ranking(
     assert cliente.get(enlace.replace("&amp;", "&")).status_code == 200
 
 
-@pytest.fixture
-def app_sin_proximo(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
-    sin_destacados = replace(clubes, destacados=())
+def _cliente(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
     seguridad = OpcionesSeguridad(
         hosts_permitidos=("*",),
         proxy_de_confianza=False,
         limite_por_minuto=10_000,
         limite_estaticos_por_minuto=10_000,
     )
-    return TestClient(crear_app(snapshot, sin_destacados, seguridad))
+    return TestClient(crear_app(snapshot, clubes, seguridad))
 
 
-def test_inicio_muestra_el_proximo_destacado(cliente: TestClient, clubes: SnapshotClubes) -> None:
+@pytest.fixture
+def app_sin_proximo(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
+    return _cliente(snapshot, replace(clubes, destacados=()))
+
+
+def test_inicio_muestra_el_proximo_destacado(
+    snapshot: SnapshotWeb, clubes_por_jugar: SnapshotClubes
+) -> None:
     """RF-020: si hay un destacado por jugarse, la vitrina es ese partido."""
-    proximo = clubes.proximo
+    proximo = clubes_por_jugar.proximo
     assert proximo is not None and proximo.eliminacion is not None
-    texto = cliente.get("/").text
+    texto = _cliente(snapshot, clubes_por_jugar).get("/").text
     assert proximo.destacado.titulo in texto
     assert f"/clubes/{proximo.destacado.slug}" in texto
     assert _pct(proximo.eliminacion.pasa_a) in texto
+
+
+def test_inicio_no_ofrece_como_proximo_un_destacado_ya_jugado(
+    cliente: TestClient, clubes: SnapshotClubes
+) -> None:
+    assert clubes.proximo is None
+    assert "Los dos primeros del ranking" in cliente.get("/").text
 
 
 def test_ranking_muestra_banderas_servidas_por_la_app(cliente: TestClient) -> None:

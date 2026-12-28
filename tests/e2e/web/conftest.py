@@ -18,7 +18,7 @@ from horizonte_de_gol.web.snapshot import SnapshotWeb, construir_snapshot
 CORTE_ACTUAL = "2026-11-18"
 CORTE_RETRO = "2026-06-11"
 N_SIMULACIONES = 2000
-CORTE_CLUBES = "2026-12-07"
+CORTE_CLUBES = "2026-12-13"
 CORTE_CLUBES_RETRO = "2026-01-01"
 DATASET_CLUBES = "data/raw/clubes/argentina.csv"
 CONFIG_CLUBES = "config/clubes.yaml"
@@ -77,6 +77,52 @@ def snapshot(config_web: ConfiguracionWeb) -> SnapshotWeb:
 @pytest.fixture(scope="session")
 def clubes(config_web: ConfiguracionWeb) -> SnapshotClubes:
     return construir_clubes(config_web)
+
+
+DESTACADOS_POR_JUGAR = """
+destacados:
+  - slug: final-de-prueba
+    titulo: Final de prueba
+    competicion: Liga Profesional
+    fecha: 2027-06-06
+    hora: "16:00"
+    local: River Plate
+    visitante: Rosario Central
+    sede: neutral
+    eliminacion: true
+    modelo: clubes
+    fuente: https://ejemplo.com/previa
+    penales:
+      fuente: https://ejemplo.com/penales
+      nota: Nota de prueba.
+      local: &pateadores
+        - {nombre: Uno, convertidos: 9, pateados: 10}
+        - {nombre: Dos, convertidos: 15, pateados: 20}
+        - {nombre: Tres, convertidos: 0, pateados: 0}
+        - {nombre: Cuatro, convertidos: 15, pateados: 22}
+        - {nombre: Cinco, convertidos: 2, pateados: 4}
+      visitante: *pateadores
+  - slug: final-sin-pateadores
+    titulo: Otra final
+    competicion: Liga Profesional
+    fecha: 2027-12-19
+    local: River Plate
+    visitante: Rosario Central
+    sede: neutral
+    eliminacion: true
+    modelo: clubes
+    fuente: https://ejemplo.com/previa
+"""
+
+
+@pytest.fixture(scope="session")
+def clubes_por_jugar(
+    config_web: ConfiguracionWeb, tmp_path_factory: pytest.TempPathFactory
+) -> SnapshotClubes:
+    """Destacados sin jugar ni congelar: los calcula el modelo al arrancar."""
+    archivo = tmp_path_factory.mktemp("destacados") / "destacados.yaml"
+    archivo.write_text(DESTACADOS_POR_JUGAR, encoding="utf-8")
+    return construir_clubes(replace(config_web, destacados=archivo))
 
 
 @pytest.fixture(scope="session")

@@ -1,0 +1,169 @@
+{
+  "version": "a9dce3a",
+  "publicado": "2026-12-11T22:42:36-03:00",
+  "pr": "https://github.com/giuliano-z/horizonte-de-gol/pull/17",
+  "nota": null,
+  "fuente_datos": "football-data.co.uk (Liga Profesional argentina)",
+  "url_fuente_datos": "https://www.football-data.co.uk/argentina.php",
+  "vista": {
+    "a": "River Plate",
+    "b": "Rosario Central",
+    "sede": "neutral",
+    "final": {
+      "gana_a": 0.3852513730878424,
+      "empate": 0.32723078267136646,
+      "gana_b": 0.2875178442407909
+    },
+    "por_nivel": [
+      [
+        "Elo",
+        {
+          "gana_a": 0.318637437366793,
+          "empate": 0.30711914821389397,
+          "gana_b": 0.37424341441931314
+        }
+      ],
+      [
+        "Elo + Dixon-Coles",
+        {
+          "gana_a": 0.3852513730878424,
+          "empate": 0.32723078267136646,
+          "gana_b": 0.2875178442407909
+        }
+      ],
+      [
+        "Elo + Dixon-Coles + factores",
+        {
+          "gana_a": 0.39134484921900664,
+          "empate": 0.32663824544068454,
+          "gana_b": 0.2820169053403089
+        }
+      ]
+    ],
+    "goles_a": 1.1087301114561514,
+    "goles_b": 0.9206843027205743,
+    "marcadores": [
+      [
+        1,
+        1,
+        0.14579424997773385
+      ],
+      [
+        0,
+        0,
+        0.1430621226469715
+      ],
+      [
+        1,
+        0,
+        0.13405214732204745
+      ],
+      [
+        0,
+        1,
+        0.1093405084426134
+      ],
+      [
+        2,
+        0,
+        0.08077176629946363
+      ]
+    ],
+    "factores": [
+      {
+        "nombre": "descanso",
+        "aplicado": true,
+        "cambio_a": 5.551115123125783e-17,
+        "cambio_empate": 5.551115123125783e-17,
+        "cambio_b": 5.551115123125783e-17
+      },
+      {
+        "nombre": "forma",
+        "aplicado": true,
+        "cambio_a": 0.006093476131164233,
+        "cambio_empate": -0.0005925372306819221,
+        "cambio_b": -0.005500938900482033
+      },
+      {
+        "nombre": "h2h",
+        "aplicado": true,
+        "cambio_a": 5.551115123125783e-17,
+        "cambio_empate": 5.551115123125783e-17,
+        "cambio_b": 5.551115123125783e-17
+      }
+    ],
+    "pocos_datos": [],
+    "datos_hasta": "2026-12-07"
+  },
+  "eliminacion": {
+    "a_90": 0.3852513730878424,
+    "b_90": 0.2875178442407909,
+    "a_alargue": 0.07677993377102361,
+    "b_alargue": 0.06139555354944583,
+    "penales": 0.18905529535089702,
+    "alargue": 0.32723078267136646,
+    "pasa_a": 0.5565589545343145,
+    "pasa_b": 0.4434410454656855
+  },
+  "previos": [
+    {
+      "fecha": "2026-08-02",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Rosario Central",
+      "goles_local": 0,
+      "goles_visitante": 1
+    },
+    {
+      "fecha": "2026-05-16",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Rosario Central",
+      "goles_local": 1,
+      "goles_visitante": 0
+    },
+    {
+      "fecha": "2026-02-01",
+      "torneo": "Liga Profesional",
+      "local": "Rosario Central",
+      "visitante": "River Plate",
+      "goles_local": 0,
+      "goles_visitante": 0
+    },
+    {
+      "fecha": "2025-10-05",
+      "torneo": "Liga Profesional",
+      "local": "Rosario Central",
+      "visitante": "River Plate",
+      "goles_local": 2,
+      "goles_visitante": 1
+    },
+    {
+      "fecha": "2025-03-29",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Rosario Central",
+      "goles_local": 2,
+      "goles_visitante": 2
+    },
+    {
+      "fecha": "2024-12-08",
+      "torneo": "Liga Profesional",
+      "local": "River Plate",
+      "visitante": "Rosario Central",
+      "goles_local": 4,
+      "goles_visitante": 0
+    }
+  ],
+  "puesto_a": 3,
+  "puesto_b": 2,
+  "tanda": null,
+  "temporada": {
+    "desde": "2026-01-01",
+    "n_partidos": 508,
+    "aciertos": 227,
+    "log_loss": 1.0567782804581656,
+    "log_loss_uniforme": 1.0986122886681122,
+    "ultimos": []
+  }
+}

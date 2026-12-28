@@ -54,7 +54,18 @@ esquema de martj42 (fecha, local, visitante, goles, torneo, neutral) y devuelve 
 
 ## Enmienda (2026-12-28): fuente de datos
 [ADR-014](ADR-014-fuentes-fixture-y-resultados.md) reemplaza football-data.co.uk por futbol-argentino-data, que tiene
-licencia abierta. El resto de esta decisión sigue igual.
+licencia abierta. Vuelto a medir con esa fuente (cada año, con corte el 1 de enero; log-loss, más bajo es mejor):
+
+| Año | Partidos | Capa 0 | Capa 0+1 | Capa 0+1+2 |
+|---|---|---|---|---|
+| 2023 | 582 | 1,070 | 1,072 | 1,073 |
+| 2024 | 581 | 1,063 | 1,061 | 1,060 |
+| 2025 | 510 | 1,089 | 1,083 | 1,081 |
+| 2026 | 510 | 1,053 | 1,055 | 1,053 |
+
+**Los tres niveles rinden casi igual** y ninguno gana todos los años, así que ya no vale decir que la Capa 2 "no
+mejora": mejora o empeora en la tercera cifra. Se mantiene 0+1 porque es el nivel más simple que además estima goles
+(el Elo solo no los da), y porque cambiarlo mirando 2026 sería sobreajustar.
 
 ## Señal de cambio
 Revisar si la Capa 2 empieza a mejorar el log-loss de clubes en una temporada nueva, si

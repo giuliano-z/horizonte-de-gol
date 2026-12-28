@@ -45,6 +45,9 @@ def test_carga_los_destacados_del_repo() -> None:
     assert (trofeo.local, trofeo.visitante, trofeo.sede) == ("River Plate", "Belgrano", "neutral")
     assert trofeo.eliminacion
     assert trofeo.fecha == date(2026, 12, 19)
+    assert final.resultado is not None and trofeo.resultado is not None
+    assert (final.resultado.goles_local, final.resultado.goles_visitante) == (0, 0)
+    assert final.resultado.gana == trofeo.resultado.gana == "local"
 
 
 def test_carga_un_archivo_valido(tmp_path: Path) -> None:
@@ -113,3 +116,35 @@ def test_rechaza_mas_goles_que_tiros(tmp_path: Path) -> None:
     malo = _CINCO.replace("convertidos: 1, pateados: 2", "convertidos: 3, pateados: 2", 1)
     with pytest.raises(DestacadosInvalidosError, match="esquema"):
         cargar_destacados(_archivo(tmp_path, _con_penales(malo, _CINCO)))
+
+
+_RESULTADO = """    resultado:
+      goles_local: 2
+      goles_visitante: 1
+      gana: local
+      fuente: https://ejemplo.com/cronica
+"""
+
+
+def test_carga_el_resultado(tmp_path: Path) -> None:
+    (d,) = cargar_destacados(_archivo(tmp_path, _VALIDO + _RESULTADO))
+    assert d.resultado is not None
+    assert (d.resultado.goles_local, d.resultado.goles_visitante, d.resultado.gana) == (
+        2,
+        1,
+        "local",
+    )
+
+
+@pytest.mark.parametrize(
+    ("viejo", "nuevo"),
+    [
+        ("goles_local: 2", "goles_local: -2"),
+        ("gana: local", "gana: visitante"),
+        ("      gana: local\n", ""),
+        ("fuente: https://ejemplo.com/cronica", "fuente: ejemplo"),
+    ],
+)
+def test_rechaza_resultados_incoherentes(tmp_path: Path, viejo: str, nuevo: str) -> None:
+    with pytest.raises(DestacadosInvalidosError, match="esquema"):
+        cargar_destacados(_archivo(tmp_path, _VALIDO + _RESULTADO.replace(viejo, nuevo)))
