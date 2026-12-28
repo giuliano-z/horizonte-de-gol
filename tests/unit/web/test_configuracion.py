@@ -26,12 +26,16 @@ def test_lee_variables_hdg() -> None:
             "HDG_HOSTS": "a.example, b.example",
             "HDG_PROXY_DE_CONFIANZA": "1",
             "HDG_URL_REPO": "https://github.com/x/y",
+            "HDG_LIMITE_POR_MINUTO": "20",
+            "HDG_LIMITE_ESTATICOS_POR_MINUTO": "90",
         }
     )
     assert c.n_simulaciones == 5000
     assert c.hosts_permitidos == ("a.example", "b.example")
     assert c.proxy_de_confianza
     assert c.url_repo == "https://github.com/x/y"
+    assert c.limite_por_minuto == 20
+    assert c.limite_estaticos_por_minuto == 90
 
 
 @pytest.mark.parametrize(

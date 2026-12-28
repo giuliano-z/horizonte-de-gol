@@ -93,8 +93,9 @@ In-play: no por ahora (Giuliano, 2026-12-10).
 
 ## Última sesión
 2026-12-28 — Revisión de seguridad con Giuliano. Decidió que la web siga en la cuenta de Railway
-de Zelwex, con mejoras: límite de estáticos por IP, imágenes por hash, tope de recursos y caché
-en el borde. El límite de gasto de la cuenta sigue compartido con sus otros proyectos. Próximo
+de Zelwex, con mejoras. En el repo: límite de estáticos por IP e imágenes por hash. En la
+configuración de Railway, fuera del repo: tope de recursos y caché en el borde, que se activan y
+prueban después del deploy. El límite de gasto de la cuenta sigue compartido con sus otros proyectos. Próximo
 paso: especificar los pronósticos automáticos y esperar su OK antes de construir.
 
 2026-12-19 — Destacado del Trofeo de Campeones 2026 (River Plate vs Belgrano, Kempes, sede
