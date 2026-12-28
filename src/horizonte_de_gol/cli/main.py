@@ -10,6 +10,7 @@ from horizonte_de_gol.cli.comandos import (
     elo,
     pipeline,
     predecir,
+    registro,
     simular,
 )
 
@@ -26,6 +27,7 @@ app.add_typer(pipeline.app, name="pipeline")
 app.add_typer(backtest.app, name="backtest")
 app.add_typer(simular.app, name="simular")
 app.add_typer(datos.app, name="datos")
+app.add_typer(registro.app, name="registro")
 
 
 if __name__ == "__main__":

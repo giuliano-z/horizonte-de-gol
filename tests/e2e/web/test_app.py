@@ -12,8 +12,10 @@ from horizonte_de_gol.domain.entities import Equipo
 from horizonte_de_gol.web.app import AQUI, _pct, crear_app
 from horizonte_de_gol.web.clubes import SnapshotClubes
 from horizonte_de_gol.web.nombres import nombre_es
+from horizonte_de_gol.web.pronosticos import LectorHistorial, ahora_utc
 from horizonte_de_gol.web.seguridad import OpcionesSeguridad
 from horizonte_de_gol.web.snapshot import SnapshotWeb
+from tests.e2e.web.conftest import sin_registro
 
 PAGINAS = [
     "/",
@@ -211,7 +213,9 @@ def _cliente(snapshot: SnapshotWeb, clubes: SnapshotClubes) -> TestClient:
         limite_por_minuto=10_000,
         limite_estaticos_por_minuto=10_000,
     )
-    return TestClient(crear_app(snapshot, clubes, seguridad))
+    return TestClient(
+        crear_app(snapshot, clubes, seguridad, LectorHistorial(sin_registro, ahora_utc))
+    )
 
 
 @pytest.fixture
