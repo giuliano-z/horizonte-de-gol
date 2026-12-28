@@ -137,6 +137,9 @@ def _inicio(destacado: PartidoDestacado) -> datetime:
 def cargar_congelado(carpeta: Path, destacado: PartidoDestacado) -> VistaDestacado | None:
     """La vista congelada de `destacado`, o None si no tiene archivo en `carpeta`.
 
+    Se lee aca y no en `infrastructure/` porque el archivo guarda vistas de la web, y la
+    infraestructura no puede depender de ellas.
+
     Raises:
         CongeladoInvalidoError: si ya se jugo y falta, el archivo no respeta el esquema, es
             de otro partido o no se publico antes de que empezara.

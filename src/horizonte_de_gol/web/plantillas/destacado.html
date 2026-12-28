@@ -94,7 +94,8 @@
   </tbody>
 </table>
 </div>
-<p class="nota">Registro: penales en partido de toda la carrera (<a href="{{ t.fuente }}" rel="noopener">fuente</a>). Con pocos tiros, el número queda cerca del promedio.</p>
+{% if d.congelado %}<p class="nota"><a href="{{ t.fuente }}" rel="noopener">Fuente de los registros</a>.</p>
+{% else %}<p class="nota">Registro: penales en partido de toda la carrera (<a href="{{ t.fuente }}" rel="noopener">fuente</a>). Con pocos tiros, el número queda cerca del promedio.</p>{% endif %}
 {% if t.nota %}<p class="nota">{{ t.nota }}</p>{% endif %}
 {% else %}
 <p class="nota">Hay alargue en el {{ e.alargue | pct }} de los casos. El alargue usa los mismos goles esperados en

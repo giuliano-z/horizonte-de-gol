@@ -193,6 +193,7 @@ def test_la_pagina_de_un_jugado_dice_resultado_y_congelado(cliente: TestClient) 
     assert "Resultado: River Plate 4-0 Belgrano" in trofeo
     assert "19/12/2026 a las 19:07" in trofeo and "65,1 %" in trofeo
     assert "Si hay penales" in trofeo and "19/21" in trofeo
+    assert "Registros de prensa" in trofeo and "toda la carrera" not in trofeo
 
 
 def test_la_final_sin_pateadores_sigue_siendo_moneda(clubes_por_jugar: SnapshotClubes) -> None:
